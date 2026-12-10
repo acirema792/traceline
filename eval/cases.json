@@ -1,0 +1,79 @@
+{
+  "about": "Held-out eval cases for the Traceline gate. Written and committed before eval/run.ts existed. Each case patches the clean base release and states the expected release verdict and the exact set of rules that must fire. 'gap' cases plant one or more real problems; 'lookalike' cases look like problems but are acceptable and must not be flagged; 'unknown' cases lack information and must never come back READY.",
+  "base": {
+    "projectKey": "EV",
+    "version": "3.1.0",
+    "approverRole": "Quality",
+    "people": [
+      { "accountId": "dev1", "displayName": "Dev One", "roles": ["Developers"] },
+      { "accountId": "dev2", "displayName": "Dev Two", "roles": ["Developers", "Quality"] },
+      { "accountId": "qa1", "displayName": "QA One", "roles": ["Quality"] },
+      { "accountId": "po1", "displayName": "PO One", "roles": ["Product"] }
+    ],
+    "requirements": [
+      { "key": "EV-1", "summary": "Alarm when infusion pressure exceeds limit", "safetyClass": "C", "changedAt": "2026-11-01T09:00:00Z", "authorId": "dev1", "status": "Done", "readable": true },
+      { "key": "EV-2", "summary": "Show remaining volume", "safetyClass": "B", "changedAt": "2026-11-02T09:00:00Z", "authorId": "dev1", "status": "Done", "readable": true },
+      { "key": "EV-3", "summary": "Export therapy report", "safetyClass": "A", "changedAt": "2026-11-03T09:00:00Z", "authorId": "dev2", "status": "Done", "readable": true }
+    ],
+    "tests": [
+      { "key": "EV-11", "summary": "Pressure alarm thresholds", "runs": [{ "version": "3.1.0", "result": "PASS", "executedAt": "2026-11-20T09:00:00Z" }], "status": "Done", "readable": true },
+      { "key": "EV-12", "summary": "Remaining volume display", "runs": [{ "version": "3.1.0", "result": "PASS", "executedAt": "2026-11-20T10:00:00Z" }], "status": "Done", "readable": true },
+      { "key": "EV-13", "summary": "Report export", "runs": [{ "version": "3.1.0", "result": "PASS", "executedAt": "2026-11-20T11:00:00Z" }], "status": "Done", "readable": true }
+    ],
+    "hazards": [
+      { "key": "EV-21", "summary": "Occlusion not detected", "controlledBy": ["EV-1"], "readable": true }
+    ],
+    "links": [
+      { "from": "EV-11", "to": "EV-1", "type": "verifies" },
+      { "from": "EV-12", "to": "EV-2", "type": "verifies" },
+      { "from": "EV-13", "to": "EV-3", "type": "verifies" }
+    ],
+    "approvals": [
+      { "requirementKey": "EV-1", "approverId": "qa1", "approvedAt": "2026-11-21T09:00:00Z" },
+      { "requirementKey": "EV-2", "approverId": "qa1", "approvedAt": "2026-11-21T09:00:00Z" },
+      { "requirementKey": "EV-3", "approverId": "qa1", "approvedAt": "2026-11-21T09:00:00Z" }
+    ],
+    "anomalies": []
+  },
+  "cases": [
+    { "id": "C00", "group": "control", "title": "Clean release", "patch": [], "expect": { "verdict": "READY", "rules": [] } },
+
+    { "id": "G01", "group": "gap", "title": "Requirement with no test link at all", "patch": [{ "op": "remove", "path": "links/1" }], "expect": { "verdict": "BLOCKED", "rules": ["NO_TEST"] } },
+    { "id": "G02", "group": "gap", "title": "Test linked as 'relates to' instead of 'verifies'", "patch": [{ "op": "set", "path": "links/1/type", "value": "relates" }], "expect": { "verdict": "BLOCKED", "rules": ["NO_TEST"] } },
+    { "id": "G03", "group": "gap", "title": "Latest run failed", "patch": [{ "op": "push", "path": "tests/1/runs", "value": { "version": "3.1.0", "result": "FAIL", "executedAt": "2026-11-22T09:00:00Z" } }], "expect": { "verdict": "BLOCKED", "rules": ["TEST_NOT_PASSED"] } },
+    { "id": "G04", "group": "gap", "title": "Latest run blocked", "patch": [{ "op": "push", "path": "tests/1/runs", "value": { "version": "3.1.0", "result": "BLOCKED", "executedAt": "2026-11-22T09:00:00Z" } }], "expect": { "verdict": "BLOCKED", "rules": ["TEST_NOT_PASSED"] } },
+    { "id": "G05", "group": "gap", "title": "Test never executed", "patch": [{ "op": "set", "path": "tests/1/runs", "value": [] }], "expect": { "verdict": "BLOCKED", "rules": ["TEST_NOT_PASSED"] } },
+    { "id": "G06", "group": "gap", "title": "Test passed only on the previous version", "patch": [{ "op": "set", "path": "tests/1/runs/0/version", "value": "3.0.2" }], "expect": { "verdict": "BLOCKED", "rules": ["TEST_WRONG_VERSION"] } },
+    { "id": "G07", "group": "gap", "title": "Requirement edited after its test passed", "patch": [{ "op": "set", "path": "requirements/1/changedAt", "value": "2026-11-20T12:00:00Z" }], "expect": { "verdict": "BLOCKED", "rules": ["STALE_VERIFICATION", "APPROVAL_STALE"] } },
+    { "id": "G08", "group": "gap", "title": "Requirement edited after approval but before the test", "patch": [{ "op": "set", "path": "requirements/1/changedAt", "value": "2026-11-19T12:00:00Z" }, { "op": "set", "path": "approvals/1/approvedAt", "value": "2026-11-18T09:00:00Z" }], "expect": { "verdict": "BLOCKED", "rules": ["APPROVAL_STALE"] } },
+    { "id": "G09", "group": "gap", "title": "No approval", "patch": [{ "op": "remove", "path": "approvals/1" }], "expect": { "verdict": "BLOCKED", "rules": ["NO_APPROVAL"] } },
+    { "id": "G10", "group": "gap", "title": "Approved by the product owner", "patch": [{ "op": "set", "path": "approvals/1/approverId", "value": "po1" }], "expect": { "verdict": "BLOCKED", "rules": ["APPROVER_NOT_AUTHORIZED"] } },
+    { "id": "G11", "group": "gap", "title": "Class B requirement approved by its author, who is in Quality", "patch": [{ "op": "set", "path": "requirements/1/authorId", "value": "dev2" }, { "op": "set", "path": "approvals/1/approverId", "value": "dev2" }], "expect": { "verdict": "BLOCKED", "rules": ["SELF_APPROVAL"] } },
+    { "id": "G12", "group": "gap", "title": "Class C control requirement self-approved, so its hazard is unverified", "patch": [{ "op": "set", "path": "requirements/0/authorId", "value": "dev2" }, { "op": "set", "path": "approvals/0/approverId", "value": "dev2" }], "expect": { "verdict": "BLOCKED", "rules": ["SELF_APPROVAL", "HAZARD_CONTROL_UNVERIFIED"] } },
+    { "id": "G13", "group": "gap", "title": "Open Major defect without residual-risk rationale", "patch": [{ "op": "push", "path": "anomalies", "value": { "key": "EV-31", "summary": "Volume rounds up", "severity": "Major", "open": true, "affects": ["EV-2"], "readable": true } }], "expect": { "verdict": "BLOCKED", "rules": ["OPEN_ANOMALY_NO_RATIONALE"] } },
+    { "id": "G14", "group": "gap", "title": "Open Critical defect without rationale on the safety control", "patch": [{ "op": "push", "path": "anomalies", "value": { "key": "EV-32", "summary": "Alarm delayed 4 s", "severity": "Critical", "open": true, "affects": ["EV-1"], "readable": true } }], "expect": { "verdict": "BLOCKED", "rules": ["OPEN_ANOMALY_NO_RATIONALE", "HAZARD_CONTROL_UNVERIFIED"] } },
+    { "id": "G15", "group": "gap", "title": "Hazard with no risk control", "patch": [{ "op": "push", "path": "hazards", "value": { "key": "EV-22", "summary": "Free flow on door open", "controlledBy": [], "readable": true } }], "expect": { "verdict": "BLOCKED", "rules": ["NO_RISK_CONTROL_LINK"] } },
+    { "id": "G16", "group": "gap", "title": "Control requirement's test failed, so its hazard is unverified", "patch": [{ "op": "push", "path": "tests/0/runs", "value": { "version": "3.1.0", "result": "FAIL", "executedAt": "2026-11-22T09:00:00Z" } }], "expect": { "verdict": "BLOCKED", "rules": ["TEST_NOT_PASSED", "HAZARD_CONTROL_UNVERIFIED"] } },
+    { "id": "G17", "group": "gap", "title": "Two tests verify one requirement; one fails", "patch": [{ "op": "push", "path": "tests", "value": { "key": "EV-14", "summary": "Volume at empty", "runs": [{ "version": "3.1.0", "result": "FAIL", "executedAt": "2026-11-20T12:00:00Z" }], "status": "Done", "readable": true } }, { "op": "push", "path": "links", "value": { "from": "EV-14", "to": "EV-2", "type": "verifies" } }], "expect": { "verdict": "BLOCKED", "rules": ["TEST_NOT_PASSED"] } },
+    { "id": "G18", "group": "gap", "title": "Hazard controlled via a 'mitigates' link whose requirement has no test", "patch": [{ "op": "push", "path": "hazards", "value": { "key": "EV-23", "summary": "Battery dies silently", "controlledBy": [], "readable": true } }, { "op": "push", "path": "links", "value": { "from": "EV-23", "to": "EV-2", "type": "mitigates" } }, { "op": "remove", "path": "links/1" }], "expect": { "verdict": "BLOCKED", "rules": ["NO_TEST", "HAZARD_CONTROL_UNVERIFIED"] } },
+    { "id": "G19", "group": "gap", "title": "Issues all Done, but three separate gaps", "patch": [{ "op": "set", "path": "tests/2/runs/0/version", "value": "3.0.2" }, { "op": "set", "path": "approvals/1/approverId", "value": "po1" }, { "op": "set", "path": "requirements/0/changedAt", "value": "2026-11-25T09:00:00Z" }], "expect": { "verdict": "BLOCKED", "rules": ["TEST_WRONG_VERSION", "APPROVER_NOT_AUTHORIZED", "STALE_VERIFICATION", "APPROVAL_STALE", "HAZARD_CONTROL_UNVERIFIED"] } },
+
+    { "id": "L01", "group": "lookalike", "title": "Class A requirement approved by its author in Quality", "patch": [{ "op": "set", "path": "approvals/2/approverId", "value": "dev2" }], "expect": { "verdict": "READY", "rules": [] } },
+    { "id": "L02", "group": "lookalike", "title": "Open Minor defect, no rationale", "patch": [{ "op": "push", "path": "anomalies", "value": { "key": "EV-33", "summary": "Typo in report footer", "severity": "Minor", "open": true, "affects": ["EV-3"], "readable": true } }], "expect": { "verdict": "READY", "rules": [] } },
+    { "id": "L03", "group": "lookalike", "title": "Open Major defect with a documented rationale", "patch": [{ "op": "push", "path": "anomalies", "value": { "key": "EV-34", "summary": "Report PDF slow", "severity": "Major", "open": true, "affects": ["EV-3"], "residualRiskRationale": "Performance only; no therapy data altered.", "readable": true } }], "expect": { "verdict": "READY", "rules": [] } },
+    { "id": "L04", "group": "lookalike", "title": "Closed Critical defect", "patch": [{ "op": "push", "path": "anomalies", "value": { "key": "EV-35", "summary": "Alarm silent at max rate", "severity": "Critical", "open": false, "affects": ["EV-1"], "readable": true } }], "expect": { "verdict": "READY", "rules": [] } },
+    { "id": "L05", "group": "lookalike", "title": "Failed then re-run and passed", "patch": [{ "op": "push", "path": "tests/0/runs", "value": { "version": "3.1.0", "result": "FAIL", "executedAt": "2026-11-15T09:00:00Z" } }], "expect": { "verdict": "READY", "rules": [] } },
+    { "id": "L06", "group": "lookalike", "title": "Passed on an old version and again on this one", "patch": [{ "op": "push", "path": "tests/1/runs", "value": { "version": "3.0.2", "result": "PASS", "executedAt": "2026-10-01T09:00:00Z" } }], "expect": { "verdict": "READY", "rules": [] } },
+    { "id": "L07", "group": "lookalike", "title": "Extra 'relates to' link alongside a real 'verifies' link", "patch": [{ "op": "push", "path": "links", "value": { "from": "EV-13", "to": "EV-2", "type": "relates" } }], "expect": { "verdict": "READY", "rules": [] } },
+    { "id": "L08", "group": "lookalike", "title": "Re-approved after the requirement changed and the test re-ran", "patch": [{ "op": "set", "path": "requirements/1/changedAt", "value": "2026-11-20T12:00:00Z" }, { "op": "push", "path": "tests/1/runs", "value": { "version": "3.1.0", "result": "PASS", "executedAt": "2026-11-23T09:00:00Z" } }, { "op": "push", "path": "approvals", "value": { "requirementKey": "EV-2", "approverId": "qa1", "approvedAt": "2026-11-23T10:00:00Z" } }], "expect": { "verdict": "READY", "rules": [] } },
+    { "id": "L09", "group": "lookalike", "title": "Open Major defect on a requirement outside the release", "patch": [{ "op": "push", "path": "anomalies", "value": { "key": "EV-36", "summary": "Legacy screen glitch", "severity": "Major", "open": true, "affects": ["EV-99"], "readable": true } }], "expect": { "verdict": "READY", "rules": [] } },
+    { "id": "L10", "group": "lookalike", "title": "Workflow status not Done, but fully traced", "patch": [{ "op": "set", "path": "requirements/2/status", "value": "In Review" }], "expect": { "verdict": "READY", "rules": [] } },
+
+    { "id": "U01", "group": "unknown", "title": "A verifying test cannot be read", "patch": [{ "op": "set", "path": "tests/2/readable", "value": false }], "expect": { "verdict": "INCONCLUSIVE", "rules": ["UNREADABLE"] } },
+    { "id": "U02", "group": "unknown", "title": "Verifying link points at a test that is not in the data", "patch": [{ "op": "set", "path": "links/2/from", "value": "EV-404" }], "expect": { "verdict": "INCONCLUSIVE", "rules": ["UNREADABLE"] } },
+    { "id": "U03", "group": "unknown", "title": "Approver account no longer exists", "patch": [{ "op": "set", "path": "approvals/2/approverId", "value": "gone" }], "expect": { "verdict": "INCONCLUSIVE", "rules": ["APPROVER_NOT_AUTHORIZED"] } },
+    { "id": "U04", "group": "unknown", "title": "Hazard control lives outside this release", "patch": [{ "op": "push", "path": "hazards", "value": { "key": "EV-24", "summary": "Wrong drug library", "controlledBy": ["EV-77"], "readable": true } }], "expect": { "verdict": "INCONCLUSIVE", "rules": ["HAZARD_CONTROL_UNVERIFIED"] } },
+    { "id": "U05", "group": "unknown", "title": "Release has no requirements", "patch": [{ "op": "set", "path": "requirements", "value": [] }, { "op": "set", "path": "hazards", "value": [] }], "expect": { "verdict": "INCONCLUSIVE", "rules": [] } },
+    { "id": "U06", "group": "unknown", "title": "A linked defect cannot be read", "patch": [{ "op": "push", "path": "anomalies", "value": { "key": "EV-37", "summary": "(restricted)", "severity": "Minor", "open": true, "affects": [], "readable": false } }], "expect": { "verdict": "INCONCLUSIVE", "rules": ["UNREADABLE"] } }
+  ]
+}
