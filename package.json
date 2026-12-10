@@ -1,0 +1,20 @@
+{
+  "name": "traceline",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Release gate for regulated software on Jira: requirement, risk, test and approval traced before you ship.",
+  "license": "MIT",
+  "type": "commonjs",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "eval": "tsx eval/run.ts",
+    "demo": "tsx scripts/demo.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "vitest": "^4.0.0"
+  }
+}
