@@ -1,0 +1,860 @@
+{
+  "summary": {
+    "engineVersion": "0.1.0",
+    "cases": 36,
+    "exact": 35,
+    "verdictCorrect": 36,
+    "falseReady": 0,
+    "gapsBlocked": {
+      "traceline": 19,
+      "statusOnly": 0,
+      "linkOnly": 2,
+      "of": 19
+    },
+    "cleanCleared": {
+      "traceline": 11,
+      "of": 11
+    },
+    "unknownNeverReady": {
+      "traceline": 6,
+      "statusOnly": 0,
+      "linkOnly": 2,
+      "of": 6
+    }
+  },
+  "rows": [
+    {
+      "id": "C00",
+      "group": "control",
+      "title": "Clean release",
+      "expected": {
+        "verdict": "READY",
+        "rules": []
+      },
+      "got": {
+        "verdict": "READY",
+        "rules": []
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "G01",
+      "group": "gap",
+      "title": "Requirement with no test link at all",
+      "expected": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "NO_TEST"
+        ]
+      },
+      "got": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "NO_TEST"
+        ]
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "BLOCKED"
+      }
+    },
+    {
+      "id": "G02",
+      "group": "gap",
+      "title": "Test linked as 'relates to' instead of 'verifies'",
+      "expected": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "NO_TEST"
+        ]
+      },
+      "got": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "NO_TEST"
+        ]
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "G03",
+      "group": "gap",
+      "title": "Latest run failed",
+      "expected": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "TEST_NOT_PASSED"
+        ]
+      },
+      "got": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "TEST_NOT_PASSED"
+        ]
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "G04",
+      "group": "gap",
+      "title": "Latest run blocked",
+      "expected": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "TEST_NOT_PASSED"
+        ]
+      },
+      "got": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "TEST_NOT_PASSED"
+        ]
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "G05",
+      "group": "gap",
+      "title": "Test never executed",
+      "expected": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "TEST_NOT_PASSED"
+        ]
+      },
+      "got": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "TEST_NOT_PASSED"
+        ]
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "G06",
+      "group": "gap",
+      "title": "Test passed only on the previous version",
+      "expected": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "TEST_WRONG_VERSION"
+        ]
+      },
+      "got": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "TEST_WRONG_VERSION"
+        ]
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "G07",
+      "group": "gap",
+      "title": "Requirement edited after its test passed",
+      "expected": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "APPROVAL_STALE",
+          "STALE_VERIFICATION"
+        ]
+      },
+      "got": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "STALE_VERIFICATION"
+        ]
+      },
+      "verdictOk": true,
+      "rulesOk": false,
+      "pass": false,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "G08",
+      "group": "gap",
+      "title": "Requirement edited after approval but before the test",
+      "expected": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "APPROVAL_STALE"
+        ]
+      },
+      "got": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "APPROVAL_STALE"
+        ]
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "G09",
+      "group": "gap",
+      "title": "No approval",
+      "expected": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "NO_APPROVAL"
+        ]
+      },
+      "got": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "NO_APPROVAL"
+        ]
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "G10",
+      "group": "gap",
+      "title": "Approved by the product owner",
+      "expected": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "APPROVER_NOT_AUTHORIZED"
+        ]
+      },
+      "got": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "APPROVER_NOT_AUTHORIZED"
+        ]
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "G11",
+      "group": "gap",
+      "title": "Class B requirement approved by its author, who is in Quality",
+      "expected": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "SELF_APPROVAL"
+        ]
+      },
+      "got": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "SELF_APPROVAL"
+        ]
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "G12",
+      "group": "gap",
+      "title": "Class C control requirement self-approved, so its hazard is unverified",
+      "expected": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "HAZARD_CONTROL_UNVERIFIED",
+          "SELF_APPROVAL"
+        ]
+      },
+      "got": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "HAZARD_CONTROL_UNVERIFIED",
+          "SELF_APPROVAL"
+        ]
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "G13",
+      "group": "gap",
+      "title": "Open Major defect without residual-risk rationale",
+      "expected": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "OPEN_ANOMALY_NO_RATIONALE"
+        ]
+      },
+      "got": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "OPEN_ANOMALY_NO_RATIONALE"
+        ]
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "G14",
+      "group": "gap",
+      "title": "Open Critical defect without rationale on the safety control",
+      "expected": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "HAZARD_CONTROL_UNVERIFIED",
+          "OPEN_ANOMALY_NO_RATIONALE"
+        ]
+      },
+      "got": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "HAZARD_CONTROL_UNVERIFIED",
+          "OPEN_ANOMALY_NO_RATIONALE"
+        ]
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "G15",
+      "group": "gap",
+      "title": "Hazard with no risk control",
+      "expected": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "NO_RISK_CONTROL_LINK"
+        ]
+      },
+      "got": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "NO_RISK_CONTROL_LINK"
+        ]
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "G16",
+      "group": "gap",
+      "title": "Control requirement's test failed, so its hazard is unverified",
+      "expected": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "HAZARD_CONTROL_UNVERIFIED",
+          "TEST_NOT_PASSED"
+        ]
+      },
+      "got": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "HAZARD_CONTROL_UNVERIFIED",
+          "TEST_NOT_PASSED"
+        ]
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "G17",
+      "group": "gap",
+      "title": "Two tests verify one requirement; one fails",
+      "expected": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "TEST_NOT_PASSED"
+        ]
+      },
+      "got": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "TEST_NOT_PASSED"
+        ]
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "G18",
+      "group": "gap",
+      "title": "Hazard controlled via a 'mitigates' link whose requirement has no test",
+      "expected": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "HAZARD_CONTROL_UNVERIFIED",
+          "NO_TEST"
+        ]
+      },
+      "got": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "HAZARD_CONTROL_UNVERIFIED",
+          "NO_TEST"
+        ]
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "BLOCKED"
+      }
+    },
+    {
+      "id": "G19",
+      "group": "gap",
+      "title": "Issues all Done, but three separate gaps",
+      "expected": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "APPROVAL_STALE",
+          "APPROVER_NOT_AUTHORIZED",
+          "HAZARD_CONTROL_UNVERIFIED",
+          "STALE_VERIFICATION",
+          "TEST_WRONG_VERSION"
+        ]
+      },
+      "got": {
+        "verdict": "BLOCKED",
+        "rules": [
+          "APPROVAL_STALE",
+          "APPROVER_NOT_AUTHORIZED",
+          "HAZARD_CONTROL_UNVERIFIED",
+          "STALE_VERIFICATION",
+          "TEST_WRONG_VERSION"
+        ]
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "L01",
+      "group": "lookalike",
+      "title": "Class A requirement approved by its author in Quality",
+      "expected": {
+        "verdict": "READY",
+        "rules": []
+      },
+      "got": {
+        "verdict": "READY",
+        "rules": []
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "L02",
+      "group": "lookalike",
+      "title": "Open Minor defect, no rationale",
+      "expected": {
+        "verdict": "READY",
+        "rules": []
+      },
+      "got": {
+        "verdict": "READY",
+        "rules": []
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "L03",
+      "group": "lookalike",
+      "title": "Open Major defect with a documented rationale",
+      "expected": {
+        "verdict": "READY",
+        "rules": []
+      },
+      "got": {
+        "verdict": "READY",
+        "rules": []
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "L04",
+      "group": "lookalike",
+      "title": "Closed Critical defect",
+      "expected": {
+        "verdict": "READY",
+        "rules": []
+      },
+      "got": {
+        "verdict": "READY",
+        "rules": []
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "L05",
+      "group": "lookalike",
+      "title": "Failed then re-run and passed",
+      "expected": {
+        "verdict": "READY",
+        "rules": []
+      },
+      "got": {
+        "verdict": "READY",
+        "rules": []
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "L06",
+      "group": "lookalike",
+      "title": "Passed on an old version and again on this one",
+      "expected": {
+        "verdict": "READY",
+        "rules": []
+      },
+      "got": {
+        "verdict": "READY",
+        "rules": []
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "L07",
+      "group": "lookalike",
+      "title": "Extra 'relates to' link alongside a real 'verifies' link",
+      "expected": {
+        "verdict": "READY",
+        "rules": []
+      },
+      "got": {
+        "verdict": "READY",
+        "rules": []
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "L08",
+      "group": "lookalike",
+      "title": "Re-approved after the requirement changed and the test re-ran",
+      "expected": {
+        "verdict": "READY",
+        "rules": []
+      },
+      "got": {
+        "verdict": "READY",
+        "rules": []
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "L09",
+      "group": "lookalike",
+      "title": "Open Major defect on a requirement outside the release",
+      "expected": {
+        "verdict": "READY",
+        "rules": []
+      },
+      "got": {
+        "verdict": "READY",
+        "rules": []
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "L10",
+      "group": "lookalike",
+      "title": "Workflow status not Done, but fully traced",
+      "expected": {
+        "verdict": "READY",
+        "rules": []
+      },
+      "got": {
+        "verdict": "READY",
+        "rules": []
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "BLOCKED",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "U01",
+      "group": "unknown",
+      "title": "A verifying test cannot be read",
+      "expected": {
+        "verdict": "INCONCLUSIVE",
+        "rules": [
+          "UNREADABLE"
+        ]
+      },
+      "got": {
+        "verdict": "INCONCLUSIVE",
+        "rules": [
+          "UNREADABLE"
+        ]
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "U02",
+      "group": "unknown",
+      "title": "Verifying link points at a test that is not in the data",
+      "expected": {
+        "verdict": "INCONCLUSIVE",
+        "rules": [
+          "UNREADABLE"
+        ]
+      },
+      "got": {
+        "verdict": "INCONCLUSIVE",
+        "rules": [
+          "UNREADABLE"
+        ]
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "BLOCKED"
+      }
+    },
+    {
+      "id": "U03",
+      "group": "unknown",
+      "title": "Approver account no longer exists",
+      "expected": {
+        "verdict": "INCONCLUSIVE",
+        "rules": [
+          "APPROVER_NOT_AUTHORIZED"
+        ]
+      },
+      "got": {
+        "verdict": "INCONCLUSIVE",
+        "rules": [
+          "APPROVER_NOT_AUTHORIZED"
+        ]
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "U04",
+      "group": "unknown",
+      "title": "Hazard control lives outside this release",
+      "expected": {
+        "verdict": "INCONCLUSIVE",
+        "rules": [
+          "HAZARD_CONTROL_UNVERIFIED"
+        ]
+      },
+      "got": {
+        "verdict": "INCONCLUSIVE",
+        "rules": [
+          "HAZARD_CONTROL_UNVERIFIED"
+        ]
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    },
+    {
+      "id": "U05",
+      "group": "unknown",
+      "title": "Release has no requirements",
+      "expected": {
+        "verdict": "INCONCLUSIVE",
+        "rules": []
+      },
+      "got": {
+        "verdict": "INCONCLUSIVE",
+        "rules": []
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "BLOCKED"
+      }
+    },
+    {
+      "id": "U06",
+      "group": "unknown",
+      "title": "A linked defect cannot be read",
+      "expected": {
+        "verdict": "INCONCLUSIVE",
+        "rules": [
+          "UNREADABLE"
+        ]
+      },
+      "got": {
+        "verdict": "INCONCLUSIVE",
+        "rules": [
+          "UNREADABLE"
+        ]
+      },
+      "verdictOk": true,
+      "rulesOk": true,
+      "pass": true,
+      "baselines": {
+        "statusOnly": "READY",
+        "linkOnly": "READY"
+      }
+    }
+  ]
+}
