@@ -5,7 +5,7 @@ import { DEFAULT_POLICY, evaluateRelease, gapsToClose } from './engine/evaluate'
 import { linkOnly, statusOnly } from './engine/baselines';
 import type { ReleaseResult, ReleaseSnapshot } from './engine/types';
 import { AnomalyRecord, JiraFetch, keys, ProjectConfig, RequirementRecord, ROLE_PROPERTY, RoleProperty, RoleRecord, Store, TestRecord } from './jira/ports';
-import { buildSnapshot, fingerprint, JiraIssue, loadConfig, observeRequirement, roleFor } from './jira/snapshot';
+import { buildSnapshot, fingerprint, JiraIssue, loadConfig, observeRequirement, roleFor, searchAll } from './jira/snapshot';
 
 export interface Deps { jira: JiraFetch; store: Store; now: () => Date }
 
@@ -242,4 +242,44 @@ export async function saveSettings(
   const sampleIds = config.approverIds.filter((id) => config.samplePeople?.some((p) => p.accountId === id));
   await deps.store.set(keys.config(projectKey), { ...config, approverRole: role, approverIds: [...ids, ...sampleIds] });
   return getSettings(deps, projectKey);
+}
+
+// ---------- Edit trigger and workflow validator (called by Forge in index.ts) ----------
+const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/;
+
+/** A summary or description edit re-fingerprints the requirement, so earlier passes and approvals go stale. */
+export async function requirementEdited(deps: Deps, event: any): Promise<void> {
+  const fields: string[] = (event?.changelog?.items ?? []).map((i: any) => i.field);
+  if (!fields.some((f) => f === 'summary' || f === 'description')) return;
+  const key = String(event?.issue?.key ?? '');
+  if (!ISSUE_KEY.test(key)) return;
+  const [issue] = await searchAll(deps.jira, `key = "${key}"`);
+  if (issue && (await roleFor(deps.store, issue))?.role === 'requirement') await observeRequirement(deps.store, issue, deps.now());
+}
+
+/** Blocks a workflow transition unless every release in the issue's fix versions is READY. Fails closed. */
+export async function validateIssueRelease(deps: Deps, issueKey: string): Promise<{ result: boolean; errorMessage?: string }> {
+  try {
+    if (!ISSUE_KEY.test(issueKey)) return { result: false, errorMessage: 'Traceline: this is not an issue key, so the transition is blocked.' };
+    const [issue] = await searchAll(deps.jira, `key = "${issueKey}"`);
+    const projectKey = issue?.key.split('-')[0];
+    const versions: string[] = (issue?.fields.fixVersions ?? []).map((v: any) => v.name);
+    if (!issue || versions.length === 0) {
+      return { result: false, errorMessage: 'Traceline: set the Fix version to the release being approved, then try again.' };
+    }
+    for (const v of versions) {
+      const { result } = await checkRelease(deps, projectKey, v);
+      if (result.verdict !== 'READY') {
+        const first = [...result.requirements.flatMap((q) => q.findings), ...result.releaseFindings].slice(0, 3).map((f) => f.message).join(' ');
+        return {
+          result: false,
+          errorMessage: `Traceline: ${projectKey} ${v} is ${result.verdict}: ${gapsToClose(result)} gaps to close, ${result.counts.inconclusive} requirements inconclusive. ${first} Open Traceline in the project for the full list.`.slice(0, 1000),
+        };
+      }
+    }
+    return { result: true };
+  } catch (e: any) {
+    console.error('Validator error', e?.stack ?? e);
+    return { result: false, errorMessage: 'Traceline could not check the release, so the transition is blocked. Try again, or ask an admin.' };
+  }
 }

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { seedSample } from '../src/jira/seed';
 import { gapsToClose } from '../src/engine/evaluate';
-import { approve, assertCanCreateSample, checkRelease, getSettings, recordRun, Refused, reportText, saveSettings, setRationale, setRole } from '../src/service';
+import { approve, assertCanCreateSample, requirementEdited, validateIssueRelease, checkRelease, getSettings, recordRun, Refused, reportText, saveSettings, setRationale, setRole } from '../src/service';
 import { EXPECTED } from '../src/sample/glucodose';
 import { FakeJira, MemStore } from './fake-jira';
 import type { JiraFetch } from '../src/jira/ports';
@@ -196,6 +196,60 @@ describe('roles live in app storage, not in the editable issue property (audit F
     expect((await reqOf('GLU-12'))?.safetyClass).toBe('B');
     await setRole(deps(), 'GLU-12', { role: 'requirement', safetyClass: 'A' }, 'me');
     expect((await reqOf('GLU-12'))?.safetyClass).toBe('A');
+  });
+});
+
+describe('workflow validator and edit trigger (audit F4)', () => {
+  const appDeps = () => ({ jira: jira.fetch, store, now: () => clock });
+
+  it('blocks a transition while the release has gaps, and says why', async () => {
+    const out = await validateIssueRelease(appDeps(), keyMap['GLU-101']);
+    expect(out.result).toBe(false);
+    expect(out.errorMessage).toMatch(/GLU 2\.4\.0 is BLOCKED: 12 gaps to close/);
+  });
+
+  it('blocks when the issue has no fix version', async () => {
+    jira.issues.get(keyMap['GLU-101'])!.fields.fixVersions = [];
+    expect((await validateIssueRelease(appDeps(), keyMap['GLU-101'])).errorMessage).toMatch(/Fix version/);
+  });
+
+  it('fails closed when Traceline cannot read the release', async () => {
+    const broken = { ...appDeps(), jira: async () => ({ ok: false, status: 500, json: async () => ({}), text: async () => 'down' }) };
+    const out = await validateIssueRelease(broken, keyMap['GLU-101']);
+    expect(out.result).toBe(false);
+    expect(out.errorMessage).toMatch(/could not check/);
+  });
+
+  it('refuses a malformed key without searching', async () => {
+    const n = jira.calls.length;
+    const out = await validateIssueRelease(appDeps(), 'GLU-1" OR key != "x');
+    expect(out.result).toBe(false);
+    expect(jira.calls.length).toBe(n);
+  });
+
+  it('lets the transition through once the release is READY', async () => {
+    const d = deps();
+    clock = new Date('2026-12-11T09:00:00Z');
+    await recordRun(d, keyMap['GLU-202'], '2.4.0', 'PASS', 'me', 'manual');
+    await recordRun(d, keyMap['GLU-204'], '2.4.0', 'PASS', 'me', 'manual');
+    jira.links.push({ type: 'Verifies', a: keyMap['GLU-208'], b: keyMap['GLU-108'] });
+    await setRationale(d, keyMap['GLU-301'], 'Stale flag is redrawn within 5 s of wake; dosing screen re-reads CGM before suggesting.', 'me');
+    jira.links.push({ type: 'Mitigates', a: keyMap['GLU-111'], b: keyMap['GLU-406'] });
+    clock = new Date('2026-12-11T10:00:00Z');
+    for (const k of ['GLU-102', 'GLU-105', 'GLU-111']) await approve(d, keyMap[k], 'me');
+    expect(await validateIssueRelease(appDeps(), keyMap['GLU-101'])).toEqual({ result: true });
+  });
+
+  it('a summary edit re-fingerprints the requirement; a status change does not', async () => {
+    const key = keyMap['GLU-112'];
+    const id = jira.issues.get(key)!.id;
+    const before: any = await store.get(`req-${id}`);
+    clock = new Date('2026-12-12T08:00:00Z');
+    await requirementEdited(appDeps(), { issue: { key }, changelog: { items: [{ field: 'status' }] } });
+    expect(((await store.get(`req-${id}`)) as any).changedAt).toBe(before.changedAt);
+    jira.issues.get(key)!.fields.summary += ' (all screens)';
+    await requirementEdited(appDeps(), { issue: { key }, changelog: { items: [{ field: 'summary' }] } });
+    expect(((await store.get(`req-${id}`)) as any).changedAt).toBe('2026-12-12T08:00:00.000Z');
   });
 });
 

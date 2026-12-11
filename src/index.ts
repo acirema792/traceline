@@ -1,9 +1,8 @@
 import Resolver from '@forge/resolver';
 import { jiraAsApp, jiraAsUser, kvsStore } from './forge/adapters';
 import { newSeedState, SEED_STEPS, SeedState, seedStep } from './jira/seed';
-import { observeRequirement, roleFor, searchAll } from './jira/snapshot';
 import {
-  approve, assertCanCreateSample, checkRelease, getSettings, issueState, recordRun, Refused, reportText, saveSettings, setRationale, setRole,
+  approve, assertCanCreateSample, checkRelease, requirementEdited, validateIssueRelease, getSettings, issueState, recordRun, Refused, reportText, saveSettings, setRationale, setRole,
 } from './service';
 
 const now = () => new Date();
@@ -125,34 +124,10 @@ export async function traceRequirementAction(payload: any): Promise<string> {
 
 // ---------- Requirement edits make earlier passes and approvals stale ----------
 export async function onIssueUpdated(event: any): Promise<void> {
-  const fields = (event?.changelog?.items ?? []).map((i: any) => i.field);
-  if (!fields.some((f: string) => f === 'summary' || f === 'description')) return;
-  const [issue] = await searchAll(jiraAsApp, `key = "${event.issue.key}"`);
-  if (issue && (await roleFor(kvsStore, issue))?.role === 'requirement') await observeRequirement(kvsStore, issue, now());
+  await requirementEdited(appDeps(), event);
 }
 
 // ---------- Workflow validator: block a transition while the release has gaps ----------
 export async function validateRelease(args: any): Promise<{ result: boolean; errorMessage?: string }> {
-  try {
-    const [issue] = await searchAll(jiraAsApp, `key = "${args.issue.key}"`);
-    const projectKey = issue?.key.split('-')[0];
-    const versions: string[] = (issue?.fields.fixVersions ?? []).map((v: any) => v.name);
-    if (!issue || versions.length === 0) {
-      return { result: false, errorMessage: 'Traceline: set the Fix version to the release being approved, then try again.' };
-    }
-    for (const v of versions) {
-      const { result } = await checkRelease(appDeps(), projectKey, v);
-      if (result.verdict !== 'READY') {
-        const first = [...result.requirements.flatMap((q) => q.findings), ...result.releaseFindings].slice(0, 3).map((f) => f.message).join(' ');
-        return {
-          result: false,
-          errorMessage: `Traceline: ${projectKey} ${v} is ${result.verdict} (${result.counts.gap} requirements with gaps, ${result.counts.inconclusive} inconclusive). ${first} Open Traceline in the project for the full list.`.slice(0, 1000),
-        };
-      }
-    }
-    return { result: true };
-  } catch (e: any) {
-    console.error('Validator error', e?.stack ?? e);
-    return { result: false, errorMessage: 'Traceline could not check the release, so the transition is blocked. Try again, or ask an admin.' };
-  }
+  return validateIssueRelease(appDeps(), String(args?.issue?.key ?? ''));
 }
