@@ -53,7 +53,7 @@ function VerdictBanner({ out }: { out: CheckOutput }) {
       {shortcut ? (
         <Text>
           <Strong>Why a status check misses this:</Strong>{' '}
-          {out.baselines.allDone ? 'every issue in this release is Done' : ''}
+          {out.baselines.allDone ? 'every requirement and test in this release is Done' : ''}
           {out.baselines.allDone && out.baselines.everyRequirementHasATest ? ' and ' : ''}
           {out.baselines.everyRequirementHasATest ? 'every requirement has a test linked' : ''}.
         </Text>
@@ -157,7 +157,7 @@ function SampleSetup({ onDone }: { onDone: () => void }) {
   if (status?.state === 'done') {
     return (
       <SectionMessage appearance="success" title={`Sample project ${status.projectKey} is ready`}>
-        <Text>Release {status.version} of GlucoDose: 12 requirements, 12 tests, 6 hazards and 4 defects, every issue Done.</Text>
+        <Text>Release {status.version} of GlucoDose: 12 requirements, 12 tests, 6 hazards and 4 defects. Every requirement and test is Done.</Text>
         <Link href={tracelineUrl(ctx, status.projectKey)}>Open Traceline in {status.projectKey}</Link>
       </SectionMessage>
     );

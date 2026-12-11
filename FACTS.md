@@ -8,13 +8,13 @@ Jira Cloud developer site, recorded below), **not claimed**.
 | # | Claim | Source | Tier |
 |---|---|---|---|
 | F1 | 36 pre-registered cases: 36/36 correct verdicts, 35/36 exact (verdict and every rule), 0 false READY | `eval/results/latest.json` → `summary`; `npm run eval` | reproducible |
-| F2 | Planted gaps blocked: Traceline 19/19, "all issues Done" 0/19, "every requirement has a test link" 2/19 | same, `gapsBlocked` | reproducible |
+| F2 | Planted gaps blocked: Traceline 19/19, "requirements and tests all Done" 0/19, "every requirement has a test link" 2/19 | same, `gapsBlocked` | reproducible |
 | F3 | Clean and look-alike releases cleared: 11/11 | same, `cleanCleared` | reproducible |
 | F4 | Missing-information cases never called READY: Traceline 6/6, baselines 0/6 and 2/6 | same, `unknownNeverReady` | reproducible |
 | F5 | The one miss, G07, is an error in the case, not the engine (below) | `eval/cases.json` G07 | reproducible |
 | F6 | The cases were committed before the runner and its first results, and never edited | `git log --diff-filter=A -- eval/cases.json eval/run.ts` (below) | reproducible |
 | F7 | The GlucoDose sample has 12 requirements, 12 tests, 6 hazards and 4 defects (34 issues) | `src/sample/glucodose.ts`; `test/service.test.ts` | reproducible |
-| F8 | In the sample's release 2.4.0, every issue is Done and every requirement has a test linked, yet it is BLOCKED with 12 gaps to close | `test/service.test.ts` ("states the same gap count…", "reproduces every expected verdict…") | reproducible, and verified live |
+| F8 | In the sample's release 2.4.0, every requirement and test is Done and every requirement has a test linked, yet it is BLOCKED with 12 gaps to close | `test/service.test.ts` ("states the same gap count…", "reproduces every expected verdict…") | reproducible, and verified live |
 | F9 | 12 rules decide; none involves a language model | `RuleId` in `src/engine/types.ts`; `src/engine/evaluate.ts` imports nothing but types | reproducible |
 | F10 | The Rovo agent's gap count is the engine's, not the model's | `reportText` in `src/service.ts` states `Gaps to close: N`; prompt forbids counting | reproducible (text), verified live (agent) |
 | F11 | Only approvers can approve; authors can't approve their own class B or C requirement; only project or Jira admins can name approvers | `src/service.ts`; `test/service.test.ts` "rules enforced on the server", "project settings" | reproducible |
@@ -63,7 +63,7 @@ Earlier build (before the round-1 and round-2 fixes), 2026-12-11 00:30–01:50 U
 |---|---|
 | Create the sample from the Traceline page | Seven steps; project, 2 releases, 34 issues, links, roles, records. When the key GLU was held by a project in the trash, the sample used GLU2 |
 | Release gate on 2.4.0 | BLOCKED, "12 gaps to close", 6 traced and 6 with gaps; the trace matrix matches the expected verdicts |
-| "Why a status check misses this" | "every issue in this release is Done and every requirement has a test linked" (on a Spanish-language site, where Done is "Finalizada") |
+| "Why a status check misses this" | "every issue in this release is Done and every requirement has a test linked" (on a Spanish-language site, where Done is "Finalizada"). That wording overstated it: hazards and open defects in the release are not Done. Since 2026-12-11 the banner says "every requirement and test in this release is Done" |
 | Approve GLU2-2 in the panel | Recorded; APPROVAL_STALE cleared; STALE_VERIFICATION stayed |
 | Edit GLU2-12's summary in Jira | The trigger re-fingerprinted it; the panel then showed "Changed after its test passed" and "Changed after approval" |
 | Ask the Traceline agent in Rovo | BLOCKED, "Gaps to close: 13" (matching the page after the two changes above), every gap covered, only keys from the result cited |

@@ -5,10 +5,10 @@ checks the whole chain: requirement → risk control → a test that passed *on 
 approval by someone allowed to give it. **Code decides; Rovo explains.**
 
 > On 36 pre-registered cases (written down, with expected verdicts, before the runner existed): **36/36 correct verdicts, 0 false READY**.
-> A "every issue is Done" gate blocked **0 of 19** planted gaps; Traceline blocked **19 of 19**.
+> A "requirements and tests all Done" gate blocked **0 of 19** planted gaps; Traceline blocked **19 of 19**.
 > ([eval/results/latest.md](eval/results/latest.md), rerun with `npm run eval`)
 
-In the GlucoDose sample, **every issue is Done and every requirement has a test linked**, and the
+In the GlucoDose sample, **every requirement and test is Done and every requirement has a test linked**, and the
 release still has **12 gaps**: a requirement edited after its test passed, a test run only on the
 previous version, a class C requirement approved by its own author, and more. A status board says
 ship. Traceline says **BLOCKED**, names each gap with the issue keys that prove it, and gives the

@@ -2,7 +2,7 @@
 
 Engine 0.1.0. Cases: `eval/cases.json` (committed before this runner). Rerun: `npm run eval`.
 
-| | Traceline | "All issues Done" | "Every requirement has a test link" |
+| | Traceline | "Requirements and tests all Done" | "Every requirement has a test link" |
 |---|---|---|---|
 | Planted gaps blocked | 19/19 | 0/19 | 2/19 |
 | Clean and look-alike releases cleared | 11/11 | | |

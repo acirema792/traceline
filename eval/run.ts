@@ -69,7 +69,7 @@ const md = [
   '',
   `Engine ${ENGINE_VERSION}. Cases: \`eval/cases.json\` (committed before this runner). Rerun: \`npm run eval\`.`,
   '',
-  '| | Traceline | "All issues Done" | "Every requirement has a test link" |',
+  '| | Traceline | "Requirements and tests all Done" | "Every requirement has a test link" |',
   '|---|---|---|---|',
   `| Planted gaps blocked | ${summary.gapsBlocked.traceline}/${summary.gapsBlocked.of} | ${summary.gapsBlocked.statusOnly}/${summary.gapsBlocked.of} | ${summary.gapsBlocked.linkOnly}/${summary.gapsBlocked.of} |`,
   `| Clean and look-alike releases cleared | ${summary.cleanCleared.traceline}/${summary.cleanCleared.of} | | |`,

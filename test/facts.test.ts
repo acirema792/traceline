@@ -19,7 +19,7 @@ describe('README claims match eval/results/latest.json', () => {
 
   it('FACTS.md table', () => {
     expect(facts).toContain(`${s.cases} pre-registered cases: ${s.verdictCorrect}/${s.cases} correct verdicts, ${s.exact}/${s.cases} exact`);
-    expect(facts).toContain(`Traceline ${s.gapsBlocked.traceline}/${s.gapsBlocked.of}, "all issues Done" ${s.gapsBlocked.statusOnly}/${s.gapsBlocked.of}, "every requirement has a test link" ${s.gapsBlocked.linkOnly}/${s.gapsBlocked.of}`);
+    expect(facts).toContain(`Traceline ${s.gapsBlocked.traceline}/${s.gapsBlocked.of}, "requirements and tests all Done" ${s.gapsBlocked.statusOnly}/${s.gapsBlocked.of}, "every requirement has a test link" ${s.gapsBlocked.linkOnly}/${s.gapsBlocked.of}`);
     expect(facts).toContain(`cleared: ${s.cleanCleared.traceline}/${s.cleanCleared.of}`);
     expect(facts).toContain(`Traceline ${s.unknownNeverReady.traceline}/${s.unknownNeverReady.of}, baselines ${s.unknownNeverReady.statusOnly}/${s.unknownNeverReady.of} and ${s.unknownNeverReady.linkOnly}/${s.unknownNeverReady.of}`);
   });

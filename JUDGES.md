@@ -43,8 +43,9 @@ link types stay until you delete them in Jira settings → Issues → Issue link
 On a freshly created sample, the issue keys are the ones below.
 
 1. **The verdict.** GLU → Traceline: *2.4.0 is blocked: 12 gaps to close.* Under it, *Why a status
-   check misses this: every issue in this release is Done and every requirement has a test
-   linked.* Open the board if you want to check that every card is Done.
+   check misses this: every requirement and test in this release is Done and every requirement
+   has a test linked.* Open the board if you want to check: every requirement and test card is in
+   Done (the hazards and open defects are not, and the gate reports them).
 2. **Gaps to close** lists hazards first, then class C, B, A, each with the issue keys and the
    next step. **Trace matrix** shows each requirement's class, tests, hazards, approver and
    verdict. **How it decides** lists the rules.
