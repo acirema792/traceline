@@ -88,6 +88,11 @@ export async function recordRun(
   if (!['PASS', 'FAIL', 'BLOCKED'].includes(result)) throw new Refused('Result must be PASS, FAIL or BLOCKED.');
   const issue = await getIssue(deps.userJira, issueKey);
   if (roleOf(issue)?.role !== 'test') throw new Refused(`${issue.key} is not marked as a test.`);
+  // A result is evidence: only someone Jira lets edit the test may record one (asked as the user).
+  const perm = await deps.userJira(`/rest/api/3/mypermissions?issueKey=${encodeURIComponent(issue.key)}&permissions=EDIT_ISSUES`);
+  if (!perm.ok || (await perm.json())?.permissions?.EDIT_ISSUES?.havePermission !== true) {
+    throw new Refused(`You cannot edit ${issue.key}, so you cannot record its result.`);
+  }
   const projectKey = issue.fields.project?.key;
   const versions = await deps.jira(`/rest/api/3/project/${projectKey}/versions`);
   if (!versions.ok || !(await versions.json()).some((v: any) => v.name === version)) {

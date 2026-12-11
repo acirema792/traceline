@@ -4,12 +4,23 @@ import { gapsToClose } from '../src/engine/evaluate';
 import { approve, assertCanCreateSample, checkRelease, getSettings, recordRun, Refused, reportText, saveSettings, setRationale, setRole } from '../src/service';
 import { EXPECTED } from '../src/sample/glucodose';
 import { FakeJira, MemStore } from './fake-jira';
+import type { JiraFetch } from '../src/jira/ports';
 
 let jira: FakeJira; let store: MemStore; let clock: Date; let keyMap: Record<string, string>;
-const deps = () => ({ jira: jira.fetch, store, now: () => clock, userJira: jira.fetch });
+/** Issues the calling user may not edit. The user-side fetch answers EDIT_ISSUES from this; everything else goes to the fake. */
+let noEdit: Set<string>;
+const userFetch: JiraFetch = async (path, init) => {
+  const m = path.match(/^\/rest\/api\/3\/mypermissions\?issueKey=([^&]+)&permissions=EDIT_ISSUES$/);
+  if (m) {
+    const has = !noEdit.has(decodeURIComponent(m[1]));
+    return { ok: true, status: 200, json: async () => ({ permissions: { EDIT_ISSUES: { havePermission: has } } }), text: async () => '' };
+  }
+  return jira.fetch(path, init);
+};
+const deps = () => ({ jira: jira.fetch, store, now: () => clock, userJira: userFetch });
 
 beforeEach(async () => {
-  jira = new FakeJira(); store = new MemStore(); clock = new Date('2026-12-10T12:00:00Z');
+  jira = new FakeJira(); store = new MemStore(); clock = new Date('2026-12-10T12:00:00Z'); noEdit = new Set();
   ({ keyMap } = await seedSample(jira.fetch, store, 'me'));
 });
 
@@ -178,6 +189,13 @@ describe('rules enforced on the server', () => {
     await expect(recordRun(deps(), keyMap['GLU-101'], '2.4.0', 'PASS', 'me', 'manual')).rejects.toThrow(/not marked as a test/);
     await expect(recordRun(deps(), keyMap['GLU-201'], '9.9.9', 'PASS', 'me', 'manual')).rejects.toThrow(/no version/);
   });
+  it('only someone who can edit the test can record its result (audit F2)', async () => {
+    noEdit.add(keyMap['GLU-202']);
+    await expect(recordRun(deps(), keyMap['GLU-202'], '2.4.0', 'PASS', 'me', 'manual')).rejects.toThrow(/cannot edit/);
+    const rec: any = await store.get(`test-${jira.issues.get(keyMap['GLU-202'])!.id}`);
+    expect(rec.runs.some((r: any) => r.version === '2.4.0' && r.recordedBy === 'me')).toBe(false);
+  });
+
   it('a one-word rationale is refused', async () => {
     await expect(setRationale(deps(), keyMap['GLU-301'], 'fine', 'me')).rejects.toThrow(/at least a sentence/);
   });
