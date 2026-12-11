@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { seedSample } from '../src/jira/seed';
 import { gapsToClose } from '../src/engine/evaluate';
-import { approve, checkRelease, recordRun, Refused, reportText, setRationale, setRole } from '../src/service';
+import { approve, checkRelease, getSettings, recordRun, Refused, reportText, saveSettings, setRationale, setRole } from '../src/service';
 import { EXPECTED } from '../src/sample/glucodose';
 import { FakeJira, MemStore } from './fake-jira';
 
@@ -71,6 +71,42 @@ describe('the agent report', () => {
     const out = await checkRelease(deps(), 'GLU', '2.4.0');
     expect(reportText(out)).toContain(`Gaps to close: ${gapsToClose(out.result)} `);
     expect(gapsToClose(out.result)).toBe(12);
+  });
+});
+
+describe('project settings: who may approve', () => {
+  it('a real project starts with no approvers, so nobody can approve until an admin names them', async () => {
+    const s = await getSettings(deps(), 'ACME');
+    expect(s).toEqual({ approverRole: 'Quality', approverIds: [], canEdit: false, isSample: false });
+  });
+
+  it('refuses a change from someone who does not administer the project', async () => {
+    await expect(saveSettings(deps(), 'ACME', { approverRole: 'Quality', approverIds: ['me'] })).rejects.toThrow(Refused);
+  });
+
+  it('a project admin names approvers, and then they can approve', async () => {
+    jira.adminOf.add('GLU');
+    const s = await saveSettings(deps(), 'GLU', { approverRole: 'QA lead', approverIds: ['me', 'someone-else', 'me'] });
+    expect(s.approverRole).toBe('QA lead');
+    expect(s.approverIds).toEqual(['me', 'someone-else']);
+    // The sample approvers are kept behind the scenes, so the sample's story still holds.
+    const cfg: any = await store.get('config-GLU');
+    expect(cfg.approverIds).toEqual(expect.arrayContaining(['me', 'someone-else', 'sample-daniel', 'sample-priya']));
+  });
+
+  it('a Jira administrator may change it even without the project role (the app created the sample project)', async () => {
+    jira.jiraAdmin = true;
+    expect((await getSettings(deps(), 'GLU')).canEdit).toBe(true);
+  });
+
+  it('cannot smuggle in a sample person or a malformed account', async () => {
+    jira.adminOf.add('GLU');
+    const s = await saveSettings(deps(), 'GLU', { approverRole: 'Quality', approverIds: ['sample-maya'] });
+    const cfg: any = await store.get('config-GLU');
+    expect(cfg.approverIds).not.toContain('sample-maya');
+    expect(s.approverIds).toEqual([]);
+    await expect(saveSettings(deps(), 'GLU', { approverRole: 'Quality', approverIds: ['a/../b'] })).rejects.toThrow(Refused);
+    await expect(saveSettings(deps(), 'GLU', { approverRole: 'Q', approverIds: [] })).rejects.toThrow(Refused);
   });
 });
 

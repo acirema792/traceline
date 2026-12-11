@@ -22,6 +22,10 @@ export class FakeJira {
   hidden = new Set<string>();
   /** Keys held by projects in the trash: GET says 404, create says it exists. */
   trashed = new Set<string>();
+  /** Projects the calling user administers. */
+  adminOf = new Set<string>();
+  /** The calling user has the global "Administer Jira" permission. */
+  jiraAdmin = false;
   calls: string[] = [];
   private nextId = 10000;
 
@@ -55,6 +59,10 @@ export class FakeJira {
     const qs = new URLSearchParams(q ?? '');
     let m: RegExpMatchArray | null;
 
+    if (p === '/rest/api/3/mypermissions') {
+      const has = this.adminOf.has(qs.get('projectKey') ?? '');
+      return resp(200, { permissions: { ADMINISTER_PROJECTS: { havePermission: has }, ADMINISTER: { havePermission: this.jiraAdmin } } });
+    }
     if (p === '/rest/api/3/issueLinkType') {
       if (method === 'GET') return resp(200, { issueLinkTypes: this.linkTypes });
       this.linkTypes.push(body); return resp(201, body);

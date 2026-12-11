@@ -3,7 +3,7 @@ import { jiraAsApp, jiraAsUser, kvsStore } from './forge/adapters';
 import { newSeedState, SEED_STEPS, SeedState, seedStep } from './jira/seed';
 import { observeRequirement, roleOf, searchAll } from './jira/snapshot';
 import {
-  approve, checkRelease, issueState, recordRun, Refused, reportText, setRationale, setRole,
+  approve, checkRelease, getSettings, issueState, recordRun, Refused, reportText, saveSettings, setRationale, setRole,
 } from './service';
 
 const now = () => new Date();
@@ -45,6 +45,11 @@ resolver.define('recordRun', ({ payload, context }) =>
 
 resolver.define('setRationale', ({ payload, context }) =>
   guarded(() => setRationale(userDeps(), payload.issueKey, payload.text, context.accountId)));
+
+resolver.define('getSettings', ({ payload }) => guarded(() => getSettings(userDeps(), String(payload.projectKey ?? ''))));
+
+resolver.define('saveSettings', ({ payload }) =>
+  guarded(() => saveSettings(userDeps(), String(payload.projectKey ?? ''), { approverRole: payload.approverRole, approverIds: payload.approverIds })));
 
 // The sample project is built in short steps that the page calls one after another,
 // so no single invocation comes near Forge's time limit.

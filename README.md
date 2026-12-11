@@ -1,0 +1,125 @@
+# Traceline
+
+**A release gate for regulated software in Jira.** For every requirement in a release, Traceline
+checks the whole chain: requirement → risk control → a test that passed *on this version* → an
+approval by someone allowed to give it. **Code decides; Rovo explains.**
+
+> On 36 held-out cases written before the runner existed: **36/36 correct verdicts, 0 false READY**.
+> A "every issue is Done" gate blocked **0 of 19** planted gaps; Traceline blocked **19 of 19**.
+> ([eval/results/latest.md](eval/results/latest.md), rerun with `npm run eval`)
+
+In the GlucoDose sample, **every issue is Done and every requirement has a test linked**, and the
+release still has **12 gaps**: a requirement edited after its test passed, a test run only on the
+previous version, a class C requirement approved by its own author, and more. A status board says
+ship. Traceline says **BLOCKED**, names each gap with the issue keys that prove it, and gives the
+next step.
+
+## For judges: five minutes
+
+| Minute | Do this | What you should see |
+|---|---|---|
+| 1 | Install from the link on the Devpost page, open any Jira project, click the **Traceline** tab | An empty state with **Create the GlucoDose sample project** |
+| 2 | Click it (needs Jira admin; about a minute, seven steps shown) | "Sample project GLU is ready", then **Open Traceline in GLU** |
+| 3 | Read the banner and the **Gaps to close** tab | **2.4.0 is blocked: 12 gaps to close**, and "Why a status check misses this" |
+| 4 | Open **GLU-2**, open the **Traceline** panel (apps button under the title), click **Approve for release** | The approval is recorded; the stale-test gap stays, because approving doesn't re-run a test |
+| 5 | Ask Rovo: switch to the **Traceline** agent and ask "Is GLU 2.4.0 ready to release?" | **BLOCKED**, "Gaps to close" with the page's number, fixes in safety order, citing only real keys |
+
+Step-by-step setup, what the sample changes on your site, and more things to try:
+[JUDGES.md](JUDGES.md). Every number on this page and where it comes from: [FACTS.md](FACTS.md).
+
+## The problem
+
+Teams building medical-device software under IEC 62304 have to show, for each release, that
+every requirement is verified and every hazard's risk control is verified, with an approval
+trail. In Jira the pieces exist (issues, links, fix versions, statuses) but nothing checks the
+chain. "Done" means someone moved a card. A test linked with "relates to" looks the same as one
+that verifies. A requirement can be edited the day after its test passed, and the old pass still
+shows green. The gap surfaces at audit time, or later.
+
+Traceline is for the quality lead or release manager who has to sign that the release record is
+complete, and for the engineers who need to know exactly what to fix before that.
+
+## How it decides
+
+A pure, deterministic engine ([src/engine/evaluate.ts](src/engine/evaluate.ts)) evaluates a
+snapshot of the release. No language model is involved in any verdict.
+
+| Rule | A requirement or hazard has a gap when… |
+|---|---|
+| `NO_TEST` | No test is linked with **verifies** ("relates to" doesn't count) |
+| `TEST_NOT_PASSED` | A verifying test's latest run on this version failed, was blocked, or never ran |
+| `TEST_WRONG_VERSION` | The only passing run was on another version |
+| `STALE_VERIFICATION` | The requirement's text changed after its test passed |
+| `NO_APPROVAL` | Nobody approved it |
+| `SELF_APPROVAL` | Class B or C, approved by its own author |
+| `APPROVER_NOT_AUTHORIZED` | The approver isn't in the project's approver group |
+| `APPROVAL_STALE` | The text changed after the approval |
+| `OPEN_ANOMALY_NO_RATIONALE` | An open Major or Critical defect affects it with no residual-risk rationale |
+| `NO_RISK_CONTROL_LINK` | A hazard has no requirement that **mitigates** it |
+| `HAZARD_CONTROL_UNVERIFIED` | A hazard's control requirement isn't fully traced |
+| `UNREADABLE` | Traceline can't see something it needs, so it says **INCONCLUSIVE**, never READY |
+
+What makes the verdict hard to fake:
+- **Approvals and test runs live in app storage, not in editable fields.** They are recorded only
+  through the Traceline panel, where the server checks the rules: only approvers can approve, an
+  author can't approve their own class B or C requirement, and a run must name a real version.
+  Who counts as an approver is set per project under **Approvers**, and only someone Jira says
+  administers the project can change it. A new project has none, so nothing counts as approved
+  until an admin names them.
+- **Requirement text is fingerprinted** (SHA-256 of summary and description). When a requirement
+  changes, a trigger records the time, and every earlier pass and approval becomes stale.
+- **Missing information is never READY.** An unreadable test, an approver whose account is gone,
+  or a hazard whose control is outside the release gives INCONCLUSIVE with the reason.
+
+The Rovo agent and the MCP tools call the same engine. The action result states the verdict and
+the gap count; the agent's instructions forbid changing either or citing keys that aren't in the
+result.
+
+## What's in the app
+
+| Surface | Forge module | What it does |
+|---|---|---|
+| Release gate | `jira:projectPage` | Verdict banner, gaps with next steps, trace matrix, how it decides; **Approvers** (project or Jira admins only) |
+| Issue panel | `jira:issuePanel` | Mark an issue as requirement, test, hazard; approve; record a run; write a defect rationale |
+| Rovo agent | `rovo:agent` + 2 `action`s | Answers "is it ready, and what do we fix first?" from the engine's result |
+| MCP tools | `rovo:mcp` | The same two actions as MCP tools ([skill](skills/traceline/SKILL.md)) |
+| Edit tracking | `trigger` on issue updates | Re-fingerprints a requirement when its summary or description changes |
+| Workflow gate | `jira:workflowValidator` | Can block a transition while the issue's release has gaps |
+
+Storage is `@forge/kvs` (app-owned). Everything runs on Atlassian's Forge platform; there is no
+external server and no data leaves Atlassian.
+
+## What's real and what's sample
+
+| | Status |
+|---|---|
+| Engine, rules, verdicts | Real, deterministic, unit-tested |
+| Jira reads (issues, links, versions, users) and writes (sample, roles) | Real Jira REST API through Forge |
+| Approvals, test runs, rationales | Real, stored by the app, rules enforced on the server |
+| GlucoDose project | **Sample**: a fictional insulin dosing app. People marked "(sample)" don't exist |
+| Test execution | Traceline doesn't run tests. Results are recorded in the panel (a test-management integration is future work) |
+
+## Limits
+
+- One project per release check. Requirements, tests and hazards must be in the same project.
+- Test results are recorded in Traceline, not imported from Xray, Zephyr or CI yet.
+- Approvers are a list of people per project, not a Jira group or project role yet.
+- Workflow validator: verified by unit test; add it to a transition yourself to use it.
+- Large releases: a check reads every issue in the fix version; expect several seconds.
+
+## Develop
+
+```bash
+npm install
+npm test           # engine, adapter (against a fake Jira) and service rules
+npm run typecheck
+npm run eval       # rewrites eval/results/latest.{json,md}
+forge deploy -e development && forge install
+```
+
+Node 24 and Forge CLI 16 or later. [eval/cases.json](eval/cases.json) was committed before
+[eval/run.ts](eval/run.ts); see [FACTS.md](FACTS.md) for the commit order.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

@@ -67,7 +67,7 @@ export async function approve(deps: Deps & { userJira: JiraFetch }, issueKey: st
   const projectKey = issue.fields.project?.key;
   const config = await loadConfig(deps.store, projectKey);
   if (!config.approverIds.includes(accountId)) {
-    throw new Refused(`Only ${config.approverRole} approvers for ${projectKey} can approve requirements. Ask a project admin to add you in Traceline settings.`);
+    throw new Refused(`Only ${config.approverRole} approvers for ${projectKey} can approve requirements. Ask a project admin to add you under Approvers on the project's Traceline page.`);
   }
   const rec = await observeRequirement(deps.store, issue, deps.now());
   const authorId = rec.sampleAuthorId ?? issue.fields.reporter?.accountId;
@@ -165,4 +165,50 @@ export function reportText(out: CheckOutput): string {
     for (const f of r.releaseFindings) lines.push(`  - ${f.kind} ${f.rule}: ${f.message} (evidence: ${f.evidence.join(', ')})`);
   }
   return lines.join('\n');
+}
+
+// ---------- Project settings: who may approve ----------
+export interface Settings { approverRole: string; approverIds: string[]; canEdit: boolean; isSample: boolean }
+
+const PROJECT_KEY = /^[A-Z][A-Z0-9_]{0,19}$/;
+
+/**
+ * True when Jira says the user administers the project, or is a Jira administrator (who can
+ * configure any project in Jira anyway). Asked as the user, so it cannot be claimed.
+ */
+async function administers(userJira: JiraFetch, projectKey: string): Promise<boolean> {
+  const res = await userJira(`/rest/api/3/mypermissions?projectKey=${projectKey}&permissions=ADMINISTER_PROJECTS,ADMINISTER`);
+  if (!res.ok) return false;
+  const p: any = (await res.json())?.permissions ?? {};
+  return p.ADMINISTER_PROJECTS?.havePermission === true || p.ADMINISTER?.havePermission === true;
+}
+
+export async function getSettings(deps: Deps & { userJira: JiraFetch }, projectKey: string): Promise<Settings> {
+  if (!PROJECT_KEY.test(projectKey)) throw new Refused(`"${projectKey}" is not a Jira project key.`);
+  const config = await loadConfig(deps.store, projectKey);
+  const isSamplePerson = (id: string) => !!config.samplePeople?.some((p) => p.accountId === id);
+  return {
+    approverRole: config.approverRole,
+    // Sample people are not real accounts; the settings form only shows and keeps real ones.
+    approverIds: config.approverIds.filter((id) => !isSamplePerson(id)),
+    canEdit: await administers(deps.userJira, projectKey),
+    isSample: !!config.samplePeople,
+  };
+}
+
+export async function saveSettings(
+  deps: Deps & { userJira: JiraFetch }, projectKey: string, input: { approverRole?: unknown; approverIds?: unknown },
+): Promise<Settings> {
+  if (!PROJECT_KEY.test(projectKey)) throw new Refused(`"${projectKey}" is not a Jira project key.`);
+  if (!(await administers(deps.userJira, projectKey))) throw new Refused(`Only administrators of ${projectKey} can change who approves.`);
+  const role = String(input.approverRole ?? '').trim();
+  if (role.length < 2 || role.length > 40) throw new Refused('Name the approver role in 2 to 40 characters, for example Quality.');
+  const ids = Array.isArray(input.approverIds) ? [...new Set(input.approverIds.map(String))].filter((id) => !id.startsWith('sample-')) : [];
+  if (ids.length > 50) throw new Refused('At most 50 approvers.');
+  if (ids.some((id) => !/^[A-Za-z0-9:_-]{1,128}$/.test(id))) throw new Refused('An approver is not a valid Atlassian account.');
+  const config = await loadConfig(deps.store, projectKey);
+  // Sample approvers stay, so the sample keeps its story after a real person is added.
+  const sampleIds = config.approverIds.filter((id) => config.samplePeople?.some((p) => p.accountId === id));
+  await deps.store.set(keys.config(projectKey), { ...config, approverRole: role, approverIds: [...ids, ...sampleIds] });
+  return getSettings(deps, projectKey);
 }

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
-  Box, Button, DynamicTable, EmptyState, Heading, Inline, Link, Lozenge, ProgressBar, SectionMessage, Select, Spinner,
-  Stack, Strong, Tab, TabList, TabPanel, Tabs, Text, useProductContext, xcss,
+  Box, Button, DynamicTable, EmptyState, Heading, Inline, Label, Link, Lozenge, ProgressBar, SectionMessage, Select, Spinner,
+  Stack, Strong, Tab, TabList, TabPanel, Tabs, Text, Textfield, useProductContext, UserPicker, xcss,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import type { Finding, ReleaseResult, RequirementResult } from '../engine/types';
@@ -172,6 +172,62 @@ function SampleSetup({ onDone }: { onDone: () => void }) {
   );
 }
 
+interface Settings { approverRole: string; approverIds: string[]; canEdit: boolean; isSample: boolean }
+
+/** Who may approve requirements in this project. Only project admins can change it; the server checks. */
+function SettingsView({ projectKey, onBack }: { projectKey: string; onBack: () => void }) {
+  const [s, setS] = useState<Settings | null>(null);
+  const [role, setRole] = useState('');
+  const [ids, setIds] = useState<string[]>([]);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    call<Settings>('getSettings', { projectKey }).then((r) => {
+      if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
+      setS(r.data); setRole(r.data.approverRole); setIds(r.data.approverIds);
+    });
+  }, [projectKey]);
+  const save = async () => {
+    setSaving(true); setMsg(null);
+    const r = await call<Settings>('saveSettings', { projectKey, approverRole: role, approverIds: ids });
+    setSaving(false);
+    if (r.ok) { setS(r.data); setIds(r.data.approverIds); setMsg({ ok: true, text: 'Saved. The next check uses these approvers.' }); }
+    else setMsg({ ok: false, text: r.error });
+  };
+  if (!s) return msg ? <SectionMessage appearance="error"><Text>{msg.text}</Text></SectionMessage> : <Spinner label="Loading settings" />;
+  return (
+    <Stack space="space.200">
+      <Heading size="medium">Who approves requirements in {projectKey}</Heading>
+      <Text>An approval only counts when it comes from someone listed here. For safety class B and C, the approver must also not be the requirement's author.</Text>
+      {s.isSample ? <Text size="small" color="color.text.subtle">This is the sample project: its invented approvers (Daniel and Priya) stay in place behind the scenes.</Text> : null}
+      {!s.canEdit ? (
+        <SectionMessage appearance="information" title="Only project administrators can change this">
+          <Text>Approver role: {s.approverRole}. {s.approverIds.length} approver{s.approverIds.length === 1 ? '' : 's'} named.</Text>
+        </SectionMessage>
+      ) : (
+        <Stack space="space.150">
+          <Stack space="space.050">
+            <Label labelFor="approverRole">Approver role (shown in messages, for example Quality)</Label>
+            <Textfield id="approverRole" name="approverRole" value={role} onChange={(e: any) => setRole(e.target.value)} />
+          </Stack>
+          <UserPicker
+            label="Approvers"
+            name="approvers"
+            isMulti
+            defaultValue={ids}
+            onChange={(u: any) => setIds((Array.isArray(u) ? u : u ? [u] : []).map((x: any) => x.id ?? x.accountId).filter(Boolean))}
+          />
+          <Inline space="space.100">
+            <Button appearance="primary" onClick={save} isDisabled={saving}>Save approvers</Button>
+          </Inline>
+        </Stack>
+      )}
+      {msg ? <SectionMessage appearance={msg.ok ? 'success' : 'error'}><Text>{msg.text}</Text></SectionMessage> : null}
+      <Inline><Button appearance="subtle" onClick={onBack}>Back to the release gate</Button></Inline>
+    </Stack>
+  );
+}
+
 function App() {
   const ctx = useProductContext();
   const projectKey: string | undefined = (ctx?.extension as any)?.project?.key;
@@ -181,6 +237,7 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showSample, setShowSample] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
 
   useEffect(() => {
     if (!projectKey) return;
@@ -202,6 +259,8 @@ function App() {
   useEffect(() => { if (version) check(version); }, [version]);
 
   if (!ctx || versions === null) return error ? <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage> : <Spinner label="Loading releases" />;
+
+  if (showSettings && projectKey) return <SettingsView projectKey={projectKey} onBack={() => { setShowSettings(false); check(); }} />;
 
   const noVersions = versions.length === 0;
   const empty = out && out.result.counts.total === 0;
@@ -226,6 +285,7 @@ function App() {
             </Box>
           ) : null}
           <Button onClick={() => check()} isDisabled={busy || !version}>Re-check</Button>
+          <Button appearance="subtle" onClick={() => setShowSettings(true)}>Approvers</Button>
         </Inline>
       </Inline>
 
