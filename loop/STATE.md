@@ -27,7 +27,7 @@ Updated: 2026-12-11 00:56 UTC
 - F9 S2 rationale only on "Bug"; never expires on severity rise
 - F12, F14, F11(README part), F13(Text nesting) S1: fix
 - F15, F17 S1: deferred (note in README limits)
-- Verifier round 1: APPROVE F3, F4, F6, F9, F5; REJECT F1, F7, F8, docs; ESCALATE F2. Attempt 2 for F1, F6-residual, F7, F8, F5-cap, docs: commits a2a0c62..9c051de, awaiting verifier.
+- Verifier round 1: APPROVE F3, F4, F6, F9, F5. Attempt 2: APPROVE F7, F8, F5 cap; REJECT F1 (property still trusted), README. F1 attempt 3 (final under the cap) awaiting verifier.
 - F12 team-managed URL: no change needed (the sample is always a company-managed software project; "Open Traceline in GLU2" verified live).
 
 ## Escalations (for the person)
