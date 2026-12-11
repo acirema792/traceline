@@ -70,11 +70,13 @@ What makes the verdict hard to fake:
   changes, a trigger records the time, and every earlier pass and approval becomes stale.
 - **Missing information is never READY.** An unreadable test, an approver whose account is gone,
   a hazard whose control is outside the release, or a requirement in the release that the person
-  checking can't see gives INCONCLUSIVE with the reason.
+  checking can't see (or a defect linked to it), or a requirement whose Jira history couldn't be
+  read gives INCONCLUSIVE with the reason.
 - **Roles and safety classes are app records too.** Marking an issue as a requirement writes an
   issue property for search, but the check reads the app's record, so editing the property can't
-  drop a requirement or lower its class. Only an approver can unmark a requirement or lower its
-  class in the panel.
+  drop a requirement or lower its class. A requirement Traceline tracked before it had a role
+  record is held at class C until its role is set in the panel. Only an approver who didn't write
+  it can unmark a requirement or lower its class.
 - **An author is anyone who wrote the text:** the creator, the reporter, and anyone Jira's own
   history shows editing the summary or description. None of them can approve a class B or C
   requirement, or lower its class or unmark it.
