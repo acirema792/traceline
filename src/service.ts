@@ -1,7 +1,7 @@
 // Everything the UI, Rovo actions, MCP tools and the workflow validator call.
 // Permission rules live here, on the server, never in the UI.
 
-import { DEFAULT_POLICY, evaluateRelease } from './engine/evaluate';
+import { DEFAULT_POLICY, evaluateRelease, gapsToClose } from './engine/evaluate';
 import { linkOnly, statusOnly } from './engine/baselines';
 import type { ReleaseResult, ReleaseSnapshot } from './engine/types';
 import { AnomalyRecord, JiraFetch, keys, ProjectConfig, RequirementRecord, ROLE_PROPERTY, RoleProperty, Store, TestRecord } from './jira/ports';
@@ -149,6 +149,7 @@ export function reportText(out: CheckOutput): string {
   const name = (id?: string) => (id ? out.people[id] ?? id : '');
   const lines = [
     `Traceline verdict for ${r.projectKey} ${r.version}: ${r.verdict}.`,
+    `Gaps to close: ${gapsToClose(r)} (this is the count to report; do not count the lines yourself).`,
     `Requirements: ${r.counts.traced} traced, ${r.counts.gap} with gaps, ${r.counts.inconclusive} inconclusive, of ${r.counts.total}.`,
     `Checked at ${r.checkedAt} by engine ${r.engineVersion}. The verdict comes from fixed rules, not from a language model.`,
     '',

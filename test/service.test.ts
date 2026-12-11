@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { seedSample } from '../src/jira/seed';
+import { gapsToClose } from '../src/engine/evaluate';
 import { approve, checkRelease, recordRun, Refused, reportText, setRationale, setRole } from '../src/service';
 import { EXPECTED } from '../src/sample/glucodose';
 import { FakeJira, MemStore } from './fake-jira';
@@ -62,6 +63,14 @@ describe('sample project through the Jira adapter', () => {
     const { result } = await checkRelease(d, 'GLU', '2.4.0');
     expect(reportText({ result, people: {}, approverRole: 'Quality', baselines: { allDone: true, everyRequirementHasATest: true } })).toContain('READY');
     expect(result.verdict).toBe('READY');
+  });
+});
+
+describe('the agent report', () => {
+  it('states the same gap count the page shows, so the agent never has to count', async () => {
+    const out = await checkRelease(deps(), 'GLU', '2.4.0');
+    expect(reportText(out)).toContain(`Gaps to close: ${gapsToClose(out.result)} `);
+    expect(gapsToClose(out.result)).toBe(12);
   });
 });
 

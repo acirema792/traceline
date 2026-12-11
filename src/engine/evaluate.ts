@@ -250,3 +250,8 @@ export function evaluateRelease(
     checkedAt: now.toISOString(), engineVersion: ENGINE_VERSION,
   };
 }
+
+/** Every GAP finding in the release, on requirements and on hazards or defects: the number people are told to close. */
+export function gapsToClose(r: ReleaseResult): number {
+  return [...r.requirements.flatMap((q) => q.findings), ...r.releaseFindings].filter((f) => f.kind === 'GAP').length;
+}

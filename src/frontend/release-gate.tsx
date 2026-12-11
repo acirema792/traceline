@@ -6,6 +6,7 @@ import ForgeReconciler, {
 import { invoke } from '@forge/bridge';
 import type { Finding, ReleaseResult, RequirementResult } from '../engine/types';
 import { RULE_FIX, RULE_LABEL, VERDICT_APPEARANCE } from './labels';
+import { gapsToClose } from '../engine/evaluate';
 
 type Res<T> = { ok: true; data: T } | { ok: false; error: string; refused: boolean };
 interface CheckOutput { result: ReleaseResult; people: Record<string, string>; approverRole: string; baselines: { allDone: boolean; everyRequirementHasATest: boolean } }
@@ -24,7 +25,7 @@ function priority(f: Finding, reqs: Map<string, RequirementResult>): number {
 
 function VerdictBanner({ out }: { out: CheckOutput }) {
   const r = out.result;
-  const gaps = [...r.requirements.flatMap((q) => q.findings), ...r.releaseFindings].filter((f) => f.kind === 'GAP').length;
+  const gaps = gapsToClose(r);
   const shortcut = out.baselines.allDone || out.baselines.everyRequirementHasATest;
   if (r.verdict === 'READY') {
     return (
