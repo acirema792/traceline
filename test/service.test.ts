@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { seedSample } from '../src/jira/seed';
 import { gapsToClose } from '../src/engine/evaluate';
-import { approve, assertCanCreateSample, requirementEdited, validateIssueRelease, checkRelease, getSettings, recordRun, Refused, reportText, saveSettings, setRationale, setRole } from '../src/service';
+import { approve, assertCanCreateSample, issueState, requirementEdited, validateIssueRelease, checkRelease, getSettings, recordRun, Refused, reportText, saveSettings, setRationale, setRole } from '../src/service';
 import { EXPECTED } from '../src/sample/glucodose';
 import { FakeJira, MemStore } from './fake-jira';
 import type { JiraFetch } from '../src/jira/ports';
@@ -270,6 +270,25 @@ describe('an author is anyone who wrote the text, not just the reporter (audit F
     await store.set(`req-${issue.id}`, rec);
     const { result } = await checkRelease(deps(), 'GLU', '2.4.0');
     expect(result.requirements.find((q) => q.key === 'GLU-1')!.findings.map((f) => f.rule)).toContain('SELF_APPROVAL');
+  });
+});
+
+describe('defects and their rationales (audit F9)', () => {
+  it('any issue that affects a requirement is treated as a defect, whatever its type is called', async () => {
+    const bug = jira.issues.get(keyMap['GLU-301'])!;
+    bug.fields.issuetype = { name: 'Incidencia' };
+    expect((await issueState(deps(), bug.key, 'me')).isDefect).toBe(true);
+    expect((await issueState(deps(), keyMap['GLU-101'], 'me')).isDefect).toBe(false);
+    await expect(setRationale(deps(), keyMap['GLU-101'], 'A requirement is not a defect, so no rationale.', 'me')).rejects.toThrow(/not a defect/);
+  });
+
+  it('a rationale written for a Major defect stops counting when it becomes Critical', async () => {
+    const d = deps();
+    await setRationale(d, keyMap['GLU-301'], 'Stale flag is redrawn within 5 s of wake; dosing re-reads CGM first.', 'me');
+    const gapsOn9 = async () => (await checkRelease(d, 'GLU', '2.4.0')).result.requirements.find((q) => q.key === keyMap['GLU-109'])!.findings.map((f) => f.rule);
+    expect(await gapsOn9()).toEqual([]);
+    jira.issues.get(keyMap['GLU-301'])!.fields.priority = { name: 'Highest' };
+    expect(await gapsOn9()).toEqual(['OPEN_ANOMALY_NO_RATIONALE']);
   });
 });
 

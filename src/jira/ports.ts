@@ -41,7 +41,8 @@ export interface RoleRecord {
 }
 
 export interface AnomalyRecord {
-  rationale?: { text: string; by: string; at: string };
+  /** `severity` is the defect's severity when the rationale was written; a later rise voids it. */
+  rationale?: { text: string; by: string; at: string; severity?: 'Minor' | 'Major' | 'Critical' };
 }
 
 export interface ProjectConfig {

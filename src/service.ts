@@ -5,7 +5,7 @@ import { DEFAULT_POLICY, evaluateRelease, gapsToClose } from './engine/evaluate'
 import { linkOnly, statusOnly } from './engine/baselines';
 import type { ReleaseResult, ReleaseSnapshot } from './engine/types';
 import { AnomalyRecord, JiraFetch, keys, ProjectConfig, RequirementRecord, ROLE_PROPERTY, RoleProperty, RoleRecord, Store, TestRecord } from './jira/ports';
-import { authorsOf, buildSnapshot, fingerprint, JiraIssue, loadConfig, observeRequirement, roleFor, searchAll } from './jira/snapshot';
+import { authorsOf, isDefect, severityOf, buildSnapshot, fingerprint, JiraIssue, loadConfig, observeRequirement, roleFor, searchAll } from './jira/snapshot';
 
 export interface Deps { jira: JiraFetch; store: Store; now: () => Date; appJira?: JiraFetch }
 
@@ -124,11 +124,12 @@ export async function recordRun(
 
 export async function setRationale(deps: Deps & { userJira: JiraFetch }, issueKey: string, text: string, accountId: string): Promise<void> {
   const issue = await getIssue(deps.userJira, issueKey);
+  if (!isDefect(issue)) throw new Refused(`${issue.key} is not a defect: it neither affects a requirement nor is a bug.`);
   const config = await loadConfig(deps.store, issue.fields.project?.key);
   if (!config.approverIds.includes(accountId)) throw new Refused(`Only ${config.approverRole} approvers can record a residual-risk rationale.`);
   const clean = text.trim().slice(0, 2000);
   if (clean.length < 20) throw new Refused('Write at least a sentence: why does this open defect not add unacceptable risk?');
-  const rec: AnomalyRecord = { rationale: { text: clean, by: accountId, at: deps.now().toISOString() } };
+  const rec: AnomalyRecord = { rationale: { text: clean, by: accountId, at: deps.now().toISOString(), severity: severityOf(issue) } };
   await deps.store.set(keys.anomaly(issue.id), rec);
 }
 
@@ -153,7 +154,7 @@ export async function issueState(deps: Deps & { userJira: JiraFetch }, issueKey:
   const role = await roleFor(deps.store, issue);
   const state: IssueState = {
     key: issue.key, projectKey, role, isApprover: config.approverIds.includes(accountId),
-    isDefect: issue.fields.issuetype?.name === 'Bug', approverRole: config.approverRole,
+    isDefect: isDefect(issue), approverRole: config.approverRole,
     versions: (issue.fields.fixVersions ?? []).map((v: any) => v.name), textChangedSinceLastSeen: false,
   };
   if (role?.role === 'requirement') {

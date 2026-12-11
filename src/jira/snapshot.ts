@@ -43,6 +43,22 @@ export async function roleFor(store: Store, issue: JiraIssue): Promise<RolePrope
   return roleOf(issue);
 }
 
+const SEVERITY_RANK = { Minor: 0, Major: 1, Critical: 2 } as const;
+
+/** A rationale covers the severity it was written for, or lower. Older records without one still count. */
+export function rationaleStillCovers(rec: AnomalyRecord | undefined, issue: JiraIssue): string | undefined {
+  const r = rec?.rationale;
+  if (!r) return undefined;
+  if (r.severity && SEVERITY_RANK[severityOf(issue)] > SEVERITY_RANK[r.severity]) return undefined;
+  return r.text;
+}
+
+/** A defect is anything that affects a requirement, or any issue type called a bug or defect. */
+export function isDefect(issue: JiraIssue): boolean {
+  if (/bug|defect|defecto|error/i.test(String(issue.fields.issuetype?.name ?? ''))) return true;
+  return linksOf(issue).some((l) => l.type === LINK_TYPES.affects.name && l.direction === 'outward');
+}
+
 export function severityOf(issue: JiraIssue): Severity {
   const p = String(issue.fields.priority?.name ?? '').toLowerCase();
   if (p === 'highest' || p === 'blocker' || p === 'critical') return 'Critical';
@@ -223,7 +239,7 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
         const a = anomalies.get(l.other) ?? {
           key: l.other, summary: other.fields.summary, severity: severityOf(other),
           open: other.fields.status?.statusCategory?.key !== 'done', affects: [] as string[], readable: true,
-          residualRiskRationale: (await store.get<AnomalyRecord>(keys.anomaly(other.id)))?.rationale?.text,
+          residualRiskRationale: rationaleStillCovers(await store.get<AnomalyRecord>(keys.anomaly(other.id)), other),
         };
         a.affects.push(issue.key);
         anomalies.set(l.other, a);
