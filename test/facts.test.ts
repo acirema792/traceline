@@ -1,9 +1,10 @@
 // The README's numbers must match their sources. If this fails, fix the doc, not the source.
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GLUCODOSE } from '../src/sample/glucodose';
 
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const read = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8');
 const readme = read('README.md');
 const facts = read('FACTS.md');
 const s = JSON.parse(read('eval/results/latest.json')).summary;
