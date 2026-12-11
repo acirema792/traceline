@@ -33,6 +33,8 @@ export class FakeJira {
   adminOf = new Set<string>();
   /** The calling user has the global "Administer Jira" permission. */
   jiraAdmin = false;
+  /** Issues the calling user may not edit (EDIT_ISSUES). */
+  noEdit = new Set<string>();
   calls: string[] = [];
   private nextId = 10000;
 
@@ -86,6 +88,12 @@ export class FakeJira {
     let m: RegExpMatchArray | null;
 
     if (p === '/rest/api/3/mypermissions') {
+      const issueKey = qs.get('issueKey');
+      if (issueKey) {
+        const i = this.issues.get(issueKey);
+        const can = !!i && !this.hidden.has(i.key) && !(asUser && (this.hiddenFromUser.has(i.key) || this.noEdit.has(i.key)));
+        return resp(200, { permissions: { EDIT_ISSUES: { havePermission: can } } });
+      }
       const has = this.adminOf.has(qs.get('projectKey') ?? '');
       return resp(200, { permissions: { ADMINISTER_PROJECTS: { havePermission: has }, ADMINISTER: { havePermission: this.jiraAdmin } } });
     }

@@ -48,7 +48,7 @@ resolver.define('setRationale', ({ payload, context }) =>
 resolver.define('getSettings', ({ payload }) => guarded(() => getSettings(userDeps(), String(payload.projectKey ?? ''))));
 
 resolver.define('saveSettings', ({ payload }) =>
-  guarded(() => saveSettings(userDeps(), String(payload.projectKey ?? ''), { approverRole: payload.approverRole, approverIds: payload.approverIds })));
+  guarded(() => saveSettings(userDeps(), String(payload.projectKey ?? ''), { approverRole: payload.approverRole, approverIds: payload.approverIds, testerIds: payload.testerIds })));
 
 // The sample project is built in short steps that the page calls one after another,
 // so no single invocation comes near Forge's time limit.
