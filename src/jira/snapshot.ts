@@ -94,11 +94,11 @@ const quote = (s: string) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"
 
 async function fetchByKeys(jira: JiraFetch, wanted: string[]): Promise<Map<string, JiraIssue>> {
   const found = new Map<string, JiraIssue>();
-  for (let i = 0; i < wanted.length; i += 50) {
-    const batch = wanted.slice(i, i + 50);
-    // Keys we cannot see simply do not come back; they are reported as unreadable.
-    for (const issue of await searchAll(jira, `key in (${batch.map(quote).join(',')})`)) found.set(issue.key, issue);
-  }
+  const batches: string[][] = [];
+  for (let i = 0; i < wanted.length; i += 50) batches.push(wanted.slice(i, i + 50));
+  // Keys we cannot see simply do not come back; they are reported as unreadable.
+  const results = await Promise.all(batches.map((b) => searchAll(jira, `key in (${b.map(quote).join(',')})`)));
+  for (const issue of results.flat()) found.set(issue.key, issue);
   return found;
 }
 
@@ -181,6 +181,18 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
   for (const i of inRelease) if (!reqKeys.has(i.key)) others.set(i.key, i);
   await resolveRoles([...others.values()]);
 
+  // Read every app record the check needs in parallel rounds, not one key at a time.
+  const reqRecords = new Map<string, RequirementRecord>();
+  const testRecords = new Map<string, TestRecord | undefined>();
+  const anomalyRecords = new Map<string, AnomalyRecord | undefined>();
+  await Promise.all([
+    ...reqIssues.map(async (i) => { reqRecords.set(i.key, await observeRequirement(store, i, now)); }),
+    ...[...others.values()].map(async (i) => {
+      const [t, a] = await Promise.all([store.get<TestRecord>(keys.test(i.id)), store.get<AnomalyRecord>(keys.anomaly(i.id))]);
+      testRecords.set(i.key, t); anomalyRecords.set(i.key, a);
+    }),
+  ]);
+
   const requirements: Requirement[] = [];
   const approvals: Approval[] = [];
   const links: TraceLink[] = [];
@@ -189,11 +201,11 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
   const anomalies = new Map<string, Anomaly>();
   const accountIds = new Set<string>(config.approverIds);
 
-  const ensureTest = async (key: string) => {
+  const ensureTest = (key: string) => {
     if (tests.has(key)) return;
     const issue = others.get(key);
     if (!issue) { tests.set(key, { key, summary: '(not visible)', runs: [], readable: false }); return; }
-    const rec = (await store.get<TestRecord>(keys.test(issue.id))) ?? { runs: [] };
+    const rec = testRecords.get(key) ?? { runs: [] };
     tests.set(key, {
       key, summary: issue.fields.summary, status: statusOf(issue), readable: true,
       runs: rec.runs.map(({ version: v, result, executedAt }) => ({ version: v, result, executedAt })),
@@ -201,7 +213,7 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
   };
 
   for (const issue of reqIssues) {
-    const rec = await observeRequirement(store, issue, now);
+    const rec = reqRecords.get(issue.key)!;
     const role = roleOfKey(issue.key)!;
     // The engine checks the latest approval against one author. If that approver wrote any of the
     // text, they are the author that matters.
@@ -223,7 +235,7 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
       const otherRole = other ? roleOfKey(other.key)?.role : undefined;
       if (l.type === LINK_TYPES.verifies.name && l.direction === 'inward') {
         links.push({ from: l.other, to: issue.key, type: 'verifies' });
-        await ensureTest(l.other);
+        ensureTest(l.other);
       } else if (l.type === LINK_TYPES.mitigates.name && l.direction === 'outward') {
         links.push({ from: l.other, to: issue.key, type: 'mitigates' });
         if (!hazards.has(l.other)) {
@@ -239,13 +251,13 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
         const a = anomalies.get(l.other) ?? {
           key: l.other, summary: other.fields.summary, severity: severityOf(other),
           open: other.fields.status?.statusCategory?.key !== 'done', affects: [] as string[], readable: true,
-          residualRiskRationale: rationaleStillCovers(await store.get<AnomalyRecord>(keys.anomaly(other.id)), other),
+          residualRiskRationale: rationaleStillCovers(anomalyRecords.get(other.key), other),
         };
         a.affects.push(issue.key);
         anomalies.set(l.other, a);
       } else if (l.type === 'Relates' && otherRole === 'test') {
         links.push({ from: l.other, to: issue.key, type: 'relates' });
-        await ensureTest(l.other);
+        ensureTest(l.other);
       }
     }
   }
@@ -256,8 +268,9 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
     const seen = new Set(inRelease.map((i) => i.key));
     const hidden = (await searchAll(deps.appJira, `project = ${quote(projectKey)} AND fixVersion = ${quote(version)} ORDER BY key ASC`))
       .filter((i) => !seen.has(i.key));
-    for (const i of hidden) {
-      const role = await roleFor(store, i);
+    const hiddenRoles = await Promise.all(hidden.map((i) => roleFor(store, i)));
+    for (const [n, i] of hidden.entries()) {
+      const role = hiddenRoles[n];
       if (role?.role === 'requirement') {
         requirements.push({ key: i.key, summary: '(not visible to you)', safetyClass: role.safetyClass ?? 'C', changedAt: now.toISOString(), authorId: 'unknown', readable: false });
       } else if (role?.role === 'hazard' && !hazards.has(i.key)) {
@@ -292,15 +305,13 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
 async function resolvePeople(jira: JiraFetch, config: ProjectConfig, ids: string[]): Promise<Person[]> {
   const approvers = new Set(config.approverIds);
   const sample = new Map((config.samplePeople ?? []).map((p) => [p.accountId, p]));
-  const people: Person[] = [];
-  for (const id of ids) {
-    if (id === 'unknown') continue;
+  const found = await Promise.all(ids.filter((id) => id !== 'unknown').map(async (id): Promise<Person | undefined> => {
     const s = sample.get(id);
-    if (s) { people.push({ ...s, displayName: `${s.displayName} (sample)` }); continue; }
+    if (s) return { ...s, displayName: `${s.displayName} (sample)` };
     const res = await jira(`/rest/api/3/user?accountId=${encodeURIComponent(id)}`);
-    if (!res.ok) continue; // unknown account: the engine reports approvals by it as INCONCLUSIVE
+    if (!res.ok) return undefined; // unknown account: the engine reports approvals by it as INCONCLUSIVE
     const u = await res.json();
-    people.push({ accountId: id, displayName: u.displayName ?? id, roles: approvers.has(id) ? [config.approverRole] : [] });
-  }
-  return people;
+    return { accountId: id, displayName: u.displayName ?? id, roles: approvers.has(id) ? [config.approverRole] : [] };
+  }));
+  return found.filter((p): p is Person => !!p);
 }

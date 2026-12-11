@@ -26,7 +26,6 @@ export async function checkRelease(deps: Deps, projectKey: string, version: stri
   if (!version || version.length > 255) throw new Refused('Give the release (fix version) name.');
   const snap: ReleaseSnapshot = await buildSnapshot(deps, projectKey, version);
   const result = evaluateRelease(snap, DEFAULT_POLICY, deps.now());
-  await deps.store.set(keys.lastResult(projectKey, version), { verdict: result.verdict, counts: result.counts, checkedAt: result.checkedAt });
   return {
     result,
     people: Object.fromEntries(snap.people.map((p) => [p.accountId, p.displayName])),

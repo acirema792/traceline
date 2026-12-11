@@ -60,7 +60,6 @@ export const keys = {
   role: (issueId: string) => `role-${issueId}`,
   anomaly: (issueId: string) => `bug-${issueId}`,
   config: (projectKey: string) => `config-${projectKey}`,
-  lastResult: (projectKey: string, version: string) => `result-${projectKey}-${version}`.slice(0, 128),
 };
 
 /** The issue property mirroring an issue's Traceline role (for search and other tools). The app's RoleRecord is what counts. */

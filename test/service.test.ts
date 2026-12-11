@@ -126,6 +126,22 @@ describe('the agent report treats Jira text as data (audit F8)', () => {
   });
 });
 
+describe('speed (audit F5)', () => {
+  it('reads storage in a few parallel rounds, not one key at a time (20 ms a read)', async () => {
+    let inFlight = 0; let most = 0;
+    const slow = {
+      get: async (k: string) => { inFlight++; most = Math.max(most, inFlight); await new Promise((r) => setTimeout(r, 20)); inFlight--; return store.get(k); },
+      set: (k: string, v: unknown) => store.set(k, v), delete: (k: string) => store.delete(k),
+    } as any;
+    const t0 = Date.now();
+    const { result } = await checkRelease({ ...deps(), store: slow }, 'GLU', '2.4.0');
+    expect(gapsToClose(result)).toBe(12);
+    expect(most).toBeGreaterThanOrEqual(10);
+    // About 30 reads: one at a time is over 600 ms; in parallel rounds, well under 300.
+    expect(Date.now() - t0).toBeLessThan(300);
+  });
+});
+
 describe('the agent report', () => {
   it('states the same gap count the page shows, so the agent never has to count', async () => {
     const out = await checkRelease(deps(), 'GLU', '2.4.0');
