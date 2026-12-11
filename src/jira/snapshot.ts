@@ -6,7 +6,7 @@
 import { createHash } from 'node:crypto';
 import type { Anomaly, Approval, Hazard, Person, ReleaseSnapshot, Requirement, Severity, TestCase, TraceLink } from '../engine/types';
 import {
-  AnomalyRecord, JiraFetch, keys, LINK_TYPES, ProjectConfig, RequirementRecord, ROLE_PROPERTY, RoleProperty, Store, TestRecord,
+  AnomalyRecord, JiraFetch, keys, LINK_TYPES, ProjectConfig, RequirementRecord, ROLE_PROPERTY, RoleProperty, RoleRecord, Store, TestRecord,
 } from './ports';
 
 const FIELDS = ['summary', 'description', 'reporter', 'issuelinks', 'status', 'priority', 'issuetype', 'fixVersions'];
@@ -30,6 +30,17 @@ export function roleOf(issue: JiraIssue): RoleProperty | undefined {
   const p = issue.properties?.[ROLE_PROPERTY];
   if (p && (p.role === 'requirement' || p.role === 'test' || p.role === 'hazard')) return p as RoleProperty;
   return undefined;
+}
+
+/**
+ * The role that counts: the one Traceline stored, if any; otherwise the issue property. An edit to
+ * the property can add a role (which only makes the check stricter) but cannot remove or lower one
+ * that Traceline recorded.
+ */
+export async function roleFor(store: Store, issue: JiraIssue): Promise<RoleProperty | undefined> {
+  const rec = await store.get<RoleRecord>(keys.role(issue.id));
+  if (rec) return rec.role ? { role: rec.role, ...(rec.role === 'requirement' ? { safetyClass: rec.safetyClass ?? 'C' } : {}) } : undefined;
+  return roleOf(issue);
 }
 
 export function severityOf(issue: JiraIssue): Severity {
@@ -119,7 +130,12 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
   const config = await loadConfig(store, projectKey);
 
   const inRelease = await searchAll(jira, `project = ${quote(projectKey)} AND fixVersion = ${quote(version)} ORDER BY key ASC`);
-  const reqIssues = inRelease.filter((i) => roleOf(i)?.role === 'requirement');
+  const roles = new Map<string, RoleProperty | undefined>();
+  const resolveRoles = (issues: JiraIssue[]) =>
+    Promise.all(issues.filter((i) => !roles.has(i.key)).map(async (i) => { roles.set(i.key, await roleFor(store, i)); }));
+  const roleOfKey = (key: string) => roles.get(key);
+  await resolveRoles(inRelease);
+  const reqIssues = inRelease.filter((i) => roleOfKey(i.key)?.role === 'requirement');
   const reqKeys = new Set(reqIssues.map((i) => i.key));
 
   // Everything linked to a requirement, plus hazards and tests placed in the release directly.
@@ -129,6 +145,7 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
   for (const k of reqKeys) linkedKeys.delete(k);
   const others = await fetchByKeys(jira, [...linkedKeys]);
   for (const i of inRelease) if (!reqKeys.has(i.key)) others.set(i.key, i);
+  await resolveRoles([...others.values()]);
 
   const requirements: Requirement[] = [];
   const approvals: Approval[] = [];
@@ -151,7 +168,7 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
 
   for (const issue of reqIssues) {
     const rec = await observeRequirement(store, issue, now);
-    const role = roleOf(issue)!;
+    const role = roleOfKey(issue.key)!;
     const authorId = rec.sampleAuthorId ?? issue.fields.reporter?.accountId ?? 'unknown';
     accountIds.add(authorId);
     requirements.push({
@@ -165,7 +182,7 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
 
     for (const l of linksOf(issue)) {
       const other = others.get(l.other);
-      const otherRole = other ? roleOf(other)?.role : undefined;
+      const otherRole = other ? roleOfKey(other.key)?.role : undefined;
       if (l.type === LINK_TYPES.verifies.name && l.direction === 'inward') {
         links.push({ from: l.other, to: issue.key, type: 'verifies' });
         await ensureTest(l.other);
@@ -197,7 +214,7 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
 
   // Hazards in the release with no control at all still count.
   for (const issue of others.values()) {
-    if (roleOf(issue)?.role === 'hazard' && !hazards.has(issue.key)) {
+    if (roleOfKey(issue.key)?.role === 'hazard' && !hazards.has(issue.key)) {
       hazards.set(issue.key, { key: issue.key, summary: issue.fields.summary, controlledBy: [], readable: true });
     }
   }

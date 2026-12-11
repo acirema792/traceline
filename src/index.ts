@@ -1,7 +1,7 @@
 import Resolver from '@forge/resolver';
 import { jiraAsApp, jiraAsUser, kvsStore } from './forge/adapters';
 import { newSeedState, SEED_STEPS, SeedState, seedStep } from './jira/seed';
-import { observeRequirement, roleOf, searchAll } from './jira/snapshot';
+import { observeRequirement, roleFor, searchAll } from './jira/snapshot';
 import {
   approve, assertCanCreateSample, checkRelease, getSettings, issueState, recordRun, Refused, reportText, saveSettings, setRationale, setRole,
 } from './service';
@@ -36,7 +36,7 @@ resolver.define('check', ({ payload }) => guarded(() => checkRelease(userDeps(),
 
 resolver.define('issueState', ({ payload, context }) => guarded(() => issueState(userDeps(), payload.issueKey, context.accountId)));
 
-resolver.define('setRole', ({ payload }) => guarded(() => setRole(userDeps(), payload.issueKey, payload.role)));
+resolver.define('setRole', ({ payload, context }) => guarded(() => setRole(userDeps(), payload.issueKey, payload.role, context.accountId)));
 
 resolver.define('approve', ({ payload, context }) => guarded(() => approve(userDeps(), payload.issueKey, context.accountId)));
 
@@ -128,7 +128,7 @@ export async function onIssueUpdated(event: any): Promise<void> {
   const fields = (event?.changelog?.items ?? []).map((i: any) => i.field);
   if (!fields.some((f: string) => f === 'summary' || f === 'description')) return;
   const [issue] = await searchAll(jiraAsApp, `key = "${event.issue.key}"`);
-  if (issue && roleOf(issue)?.role === 'requirement') await observeRequirement(kvsStore, issue, now());
+  if (issue && (await roleFor(kvsStore, issue))?.role === 'requirement') await observeRequirement(kvsStore, issue, now());
 }
 
 // ---------- Workflow validator: block a transition while the release has gaps ----------

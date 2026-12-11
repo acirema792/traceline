@@ -170,12 +170,41 @@ describe('sample project creation', () => {
   });
 });
 
+describe('roles live in app storage, not in the editable issue property (audit F1)', () => {
+  const reqOf = async (key: string) => (await checkRelease(deps(), 'GLU', '2.4.0')).result.requirements.find((q) => q.key === key);
+
+  it('lowering the class straight in the issue property changes nothing', async () => {
+    jira.issues.get('GLU-5')!.properties.traceline = { role: 'requirement', safetyClass: 'A' };
+    expect((await reqOf('GLU-5'))?.safetyClass).toBe('C');
+    expect((await reqOf('GLU-5'))?.verdict).toBe('GAP');
+  });
+
+  it('deleting the issue property does not drop the requirement from the release', async () => {
+    delete jira.issues.get('GLU-8')!.properties.traceline;
+    expect((await reqOf('GLU-8'))?.verdict).toBe('GAP');
+  });
+
+  it('someone who is not an approver cannot lower a class or unmark a requirement in the panel', async () => {
+    await expect(setRole(deps(), 'GLU-5', { role: 'requirement', safetyClass: 'A' }, 'stranger')).rejects.toThrow(/approver/);
+    await expect(setRole(deps(), 'GLU-8', null, 'stranger')).rejects.toThrow(/approver/);
+    await expect(setRole(deps(), 'GLU-8', { role: 'test' }, 'stranger')).rejects.toThrow(/approver/);
+    expect((await reqOf('GLU-5'))?.safetyClass).toBe('C');
+  });
+
+  it('anyone who can edit the issue may raise a class; an approver may lower it', async () => {
+    await setRole(deps(), 'GLU-12', { role: 'requirement', safetyClass: 'B' }, 'stranger');
+    expect((await reqOf('GLU-12'))?.safetyClass).toBe('B');
+    await setRole(deps(), 'GLU-12', { role: 'requirement', safetyClass: 'A' }, 'me');
+    expect((await reqOf('GLU-12'))?.safetyClass).toBe('A');
+  });
+});
+
 describe('rules enforced on the server', () => {
   it('only configured approvers can approve', async () => {
     await expect(approve(deps(), keyMap['GLU-102'], 'stranger')).rejects.toThrow(/Only Quality approvers/);
   });
   it('the author cannot approve their own class C requirement', async () => {
-    await setRole(deps(), 'GLU-1', { role: 'requirement', safetyClass: 'C' });
+    await setRole(deps(), 'GLU-1', { role: 'requirement', safetyClass: 'C' }, 'me');
     const issue = jira.issues.get('GLU-1')!; issue.fields.reporter = { accountId: 'me' };
     store.m.delete(`req-${issue.id}`); // a requirement the judge wrote themselves
     await expect(approve(deps(), 'GLU-1', 'me')).rejects.toBeInstanceOf(Refused);

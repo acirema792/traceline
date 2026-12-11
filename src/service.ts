@@ -4,8 +4,8 @@
 import { DEFAULT_POLICY, evaluateRelease, gapsToClose } from './engine/evaluate';
 import { linkOnly, statusOnly } from './engine/baselines';
 import type { ReleaseResult, ReleaseSnapshot } from './engine/types';
-import { AnomalyRecord, JiraFetch, keys, ProjectConfig, RequirementRecord, ROLE_PROPERTY, RoleProperty, Store, TestRecord } from './jira/ports';
-import { buildSnapshot, fingerprint, JiraIssue, loadConfig, observeRequirement, roleOf } from './jira/snapshot';
+import { AnomalyRecord, JiraFetch, keys, ProjectConfig, RequirementRecord, ROLE_PROPERTY, RoleProperty, RoleRecord, Store, TestRecord } from './jira/ports';
+import { buildSnapshot, fingerprint, JiraIssue, loadConfig, observeRequirement, roleFor } from './jira/snapshot';
 
 export interface Deps { jira: JiraFetch; store: Store; now: () => Date }
 
@@ -43,26 +43,45 @@ async function getIssue(jira: JiraFetch, key: string): Promise<JiraIssue> {
   return res.json();
 }
 
-export async function setRole(deps: Deps, issueKey: string, role: RoleProperty | null): Promise<void> {
+const CLASS_RANK = { A: 0, B: 1, C: 2 } as const;
+
+/**
+ * Sets an issue's role. Writing the issue property as the user proves they can edit the issue;
+ * the app's own record is what checks read. Unmarking a requirement, or lowering its safety class,
+ * would loosen the release check, so only an approver may do it.
+ */
+export async function setRole(deps: Deps, issueKey: string, role: RoleProperty | null, accountId: string): Promise<void> {
   const issue = await getIssue(deps.jira, issueKey);
-  if (role === null) {
-    const res = await deps.jira(`/rest/api/3/issue/${issue.key}/properties/${ROLE_PROPERTY}`, { method: 'DELETE' });
-    if (!res.ok && res.status !== 404) throw new Refused(`You cannot change ${issue.key} (${res.status}).`);
-    return;
+  if (role !== null && !['requirement', 'test', 'hazard'].includes(role.role)) throw new Refused('Unknown role.');
+  if (role?.role === 'requirement' && !['A', 'B', 'C'].includes(role.safetyClass ?? '')) throw new Refused('A requirement needs safety class A, B or C.');
+  const body: RoleProperty | null = role === null ? null
+    : role.role === 'requirement' ? { role: 'requirement', safetyClass: role.safetyClass } : { role: role.role };
+
+  const current = await roleFor(deps.store, issue);
+  const loosens = current?.role === 'requirement' && (
+    body?.role !== 'requirement' || CLASS_RANK[body.safetyClass!] < CLASS_RANK[current.safetyClass ?? 'C']);
+  if (loosens) {
+    const config = await loadConfig(deps.store, issue.fields.project?.key);
+    if (!config.approverIds.includes(accountId)) {
+      throw new Refused(`Only ${config.approverRole} approvers can unmark a requirement or lower its safety class.`);
+    }
   }
-  if (!['requirement', 'test', 'hazard'].includes(role.role)) throw new Refused('Unknown role.');
-  if (role.role === 'requirement' && !['A', 'B', 'C'].includes(role.safetyClass ?? '')) throw new Refused('A requirement needs safety class A, B or C.');
-  const body: RoleProperty = role.role === 'requirement' ? { role: 'requirement', safetyClass: role.safetyClass } : { role: role.role };
+
   // Written as the user: Jira refuses if they cannot edit the issue.
-  const res = await deps.jira(`/rest/api/3/issue/${issue.key}/properties/${ROLE_PROPERTY}`, { method: 'PUT', body });
-  if (!res.ok) throw new Refused(`You cannot change ${issue.key} (${res.status}).`);
-  if (body.role === 'requirement') await observeRequirement(deps.store, { ...issue, properties: { [ROLE_PROPERTY]: body } }, deps.now());
+  const res = body === null
+    ? await deps.jira(`/rest/api/3/issue/${issue.key}/properties/${ROLE_PROPERTY}`, { method: 'DELETE' })
+    : await deps.jira(`/rest/api/3/issue/${issue.key}/properties/${ROLE_PROPERTY}`, { method: 'PUT', body });
+  if (!res.ok && !(body === null && res.status === 404)) throw new Refused(`You cannot change ${issue.key} (${res.status}).`);
+
+  const rec: RoleRecord = { role: body?.role ?? null, ...(body?.safetyClass ? { safetyClass: body.safetyClass } : {}), by: accountId, at: deps.now().toISOString() };
+  await deps.store.set(keys.role(issue.id), rec);
+  if (body?.role === 'requirement') await observeRequirement(deps.store, issue, deps.now());
 }
 
 export async function approve(deps: Deps & { userJira: JiraFetch }, issueKey: string, accountId: string): Promise<{ approvedAt: string }> {
   // Read as the user, so someone who cannot see the issue cannot approve it.
   const issue = await getIssue(deps.userJira, issueKey);
-  const role = roleOf(issue);
+  const role = await roleFor(deps.store, issue);
   if (role?.role !== 'requirement') throw new Refused(`${issue.key} is not marked as a requirement.`);
   const projectKey = issue.fields.project?.key;
   const config = await loadConfig(deps.store, projectKey);
@@ -87,7 +106,7 @@ export async function recordRun(
 ): Promise<void> {
   if (!['PASS', 'FAIL', 'BLOCKED'].includes(result)) throw new Refused('Result must be PASS, FAIL or BLOCKED.');
   const issue = await getIssue(deps.userJira, issueKey);
-  if (roleOf(issue)?.role !== 'test') throw new Refused(`${issue.key} is not marked as a test.`);
+  if ((await roleFor(deps.store, issue))?.role !== 'test') throw new Refused(`${issue.key} is not marked as a test.`);
   // A result is evidence: only someone Jira lets edit the test may record one (asked as the user).
   const perm = await deps.userJira(`/rest/api/3/mypermissions?issueKey=${encodeURIComponent(issue.key)}&permissions=EDIT_ISSUES`);
   if (!perm.ok || (await perm.json())?.permissions?.EDIT_ISSUES?.havePermission !== true) {
@@ -132,7 +151,7 @@ export async function issueState(deps: Deps & { userJira: JiraFetch }, issueKey:
   const issue = await getIssue(deps.userJira, issueKey);
   const projectKey = issue.fields.project?.key;
   const config: ProjectConfig = await loadConfig(deps.store, projectKey);
-  const role = roleOf(issue);
+  const role = await roleFor(deps.store, issue);
   const state: IssueState = {
     key: issue.key, projectKey, role, isApprover: config.approverIds.includes(accountId),
     isDefect: issue.fields.issuetype?.name === 'Bug', approverRole: config.approverRole,

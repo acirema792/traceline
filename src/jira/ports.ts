@@ -26,6 +26,18 @@ export interface TestRecord {
   runs: Array<{ version: string; result: 'PASS' | 'FAIL' | 'BLOCKED' | 'NOT_RUN'; executedAt: string; recordedBy: string; source: 'manual' | 'ci' | 'sample' }>;
 }
 
+/**
+ * An issue's Traceline role as the app last set it. This, not the issue property, is what counts:
+ * anyone who can edit an issue can edit its properties, but only Traceline writes app storage.
+ * `role: null` means Traceline was told the issue has no role.
+ */
+export interface RoleRecord {
+  role: RoleProperty['role'] | null;
+  safetyClass?: RoleProperty['safetyClass'];
+  by: string;
+  at: string;
+}
+
 export interface AnomalyRecord {
   rationale?: { text: string; by: string; at: string };
 }
@@ -42,12 +54,13 @@ export interface ProjectConfig {
 export const keys = {
   requirement: (issueId: string) => `req-${issueId}`,
   test: (issueId: string) => `test-${issueId}`,
+  role: (issueId: string) => `role-${issueId}`,
   anomaly: (issueId: string) => `bug-${issueId}`,
   config: (projectKey: string) => `config-${projectKey}`,
   lastResult: (projectKey: string, version: string) => `result-${projectKey}-${version}`.slice(0, 128),
 };
 
-/** The issue property holding an issue's Traceline role; users set it from the issue panel. */
+/** The issue property mirroring an issue's Traceline role (for search and other tools). The app's RoleRecord is what counts. */
 export const ROLE_PROPERTY = 'traceline';
 export interface RoleProperty { role: 'requirement' | 'test' | 'hazard'; safetyClass?: 'A' | 'B' | 'C' }
 

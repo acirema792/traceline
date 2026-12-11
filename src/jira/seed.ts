@@ -2,7 +2,7 @@
 // Traceline on an empty Jira. Everything created is labelled as sample data.
 
 import { GLUCODOSE } from '../sample/glucodose';
-import { AnomalyRecord, JiraFetch, keys, LINK_TYPES, ProjectConfig, RequirementRecord, ROLE_PROPERTY, Store, TestRecord } from './ports';
+import { AnomalyRecord, JiraFetch, keys, LINK_TYPES, ProjectConfig, RequirementRecord, ROLE_PROPERTY, RoleRecord, Store, TestRecord } from './ports';
 import { fingerprint, JiraIssue, searchAll } from './snapshot';
 
 export const SAMPLE_LABEL = 'traceline-sample';
@@ -123,7 +123,10 @@ export async function seedStep(jira: JiraFetch, store: Store, st: SeedState): Pr
     }
     case 2: {
       for (const it of sampleItems()) {
-        if (it.role) await ok(await jira(`/rest/api/3/issue/${st.keyMap[it.sampleKey]}/properties/${ROLE_PROPERTY}`, { method: 'PUT', body: it.role }), 'Setting roles');
+        if (!it.role) continue;
+        await ok(await jira(`/rest/api/3/issue/${st.keyMap[it.sampleKey]}/properties/${ROLE_PROPERTY}`, { method: 'PUT', body: it.role }), 'Setting roles');
+        const rec: RoleRecord = { role: it.role.role, ...(it.role.safetyClass ? { safetyClass: it.role.safetyClass } : {}), by: 'sample', at: new Date().toISOString() };
+        await store.set(keys.role(st.idMap[it.sampleKey]), rec);
       }
       next.log.push('Requirements, tests and hazards marked');
       break;
