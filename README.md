@@ -115,8 +115,9 @@ external server and no data leaves Atlassian.
 - One project per release check. Requirements, tests and hazards must be in the same project.
 - Test results are recorded in Traceline, not imported from Xray, Zephyr or CI yet.
 - Approvers and testers are lists of people per project, not Jira groups or project roles yet.
-- Workflow validator: unit-tested (blocks while gaps remain, fails closed on errors); add it to a
-  transition yourself to use it.
+- Workflow validator: add it to your release-approval transition yourself. It blocks any issue
+  without a fix version, so it doesn't belong on every "Done". Unit-tested, and verified live on
+  the sample's Done transition (FACTS.md).
 - Edits to a test's own text don't yet make its earlier passes stale; only requirement edits do.
 - Taking a requirement out of the release (removing its fix version) is allowed and not flagged.
 - Issues marked only through the issue property (before roles were app records, or through the

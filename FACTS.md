@@ -47,7 +47,17 @@ commit (9789c79) appended `gapsToClose`, a count used for display.
 
 ## Verified live
 
-On a Jira Cloud developer site with the development build, 2026-12-11 (UTC):
+On a Jira Cloud developer site, development environment. Current build (b32f39f, all round-2 fixes),
+2026-12-11 02:55–03:05 UTC, on a site switched to English:
+
+| What | Result |
+|---|---|
+| Release gate on GLU3 2.4.0 (fresh sample) | BLOCKED, "12 gaps to close", 6 traced and 6 with gaps |
+| Workflow validator on GLU3's "Any status → Done" transition | A task in 2.4.0 was refused: "Traceline: GLU3 2.4.0 is BLOCKED: 12 gaps to close, 0 requirements inconclusive", followed by the first three gaps. Without a fix version: "set the Fix version to the release being approved" |
+| Ask the Traceline agent in Rovo "Is GLU3 release 2.4.0 ready to ship?" | "Verdict: BLOCKED", "Gaps to close: 12", hazards first; every key it cites is in the result |
+| Production | Deployed (version 2.0.0) and shared by installation link |
+
+Earlier build (before the round-1 and round-2 fixes), 2026-12-11 00:30–01:50 UTC, Spanish site:
 
 | What | Result |
 |---|---|
