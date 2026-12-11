@@ -1,1 +1,108 @@
-{"goal": "Auditor score >= 9.0 with no open S3, without gaming the score", "attempts": []}
+{
+ "goal": "Auditor score >= 9.0 with no open S3, without gaming the score",
+ "attempts": [
+  {
+   "round": 1,
+   "finding": "F3",
+   "action": "0e98fcb",
+   "outcome": "success"
+  },
+  {
+   "round": 1,
+   "finding": "F2",
+   "action": "e0d322d",
+   "outcome": "success",
+   "error": "verifier ESCALATE_HUMAN: EDIT_ISSUES vs tester list is a policy call"
+  },
+  {
+   "round": 1,
+   "finding": "F1",
+   "action": "39eb457",
+   "outcome": "failure",
+   "error": "verifier REJECT: approver-author could lower class then self-approve; no fallback for missing role records"
+  },
+  {
+   "round": 1,
+   "finding": "F4",
+   "action": "97b96b2",
+   "outcome": "success"
+  },
+  {
+   "round": 1,
+   "finding": "F6",
+   "action": "c499f96",
+   "outcome": "success",
+   "error": "residual: hidden defects missed (links omitted by Jira)"
+  },
+  {
+   "round": 1,
+   "finding": "F7",
+   "action": "ef56b65",
+   "outcome": "failure",
+   "error": "verifier REJECT: editors recorded only if trigger observed first"
+  },
+  {
+   "round": 1,
+   "finding": "F9",
+   "action": "a2cc136",
+   "outcome": "success"
+  },
+  {
+   "round": 1,
+   "finding": "F8",
+   "action": "7eef8c1",
+   "outcome": "failure",
+   "error": "verifier REJECT: engine messages carry hazard summaries and names unquoted"
+  },
+  {
+   "round": 1,
+   "finding": "F5",
+   "action": "ad5d446",
+   "outcome": "success",
+   "error": "caveat: uncapped fan-out"
+  },
+  {
+   "round": 1,
+   "finding": "F12-14",
+   "action": "73d5f5c",
+   "outcome": "failure",
+   "error": "verifier REJECT: README overclaimed F7"
+  },
+  {
+   "round": 1,
+   "finding": "F1",
+   "action": "a2a0c62",
+   "outcome": "pending"
+  },
+  {
+   "round": 1,
+   "finding": "F6",
+   "action": "a2a0c62",
+   "outcome": "pending"
+  },
+  {
+   "round": 1,
+   "finding": "F7",
+   "action": "844ddfc",
+   "outcome": "pending"
+  },
+  {
+   "round": 1,
+   "finding": "F8",
+   "action": "10d6a53",
+   "outcome": "pending"
+  },
+  {
+   "round": 1,
+   "finding": "F5",
+   "action": "74f1220",
+   "outcome": "pending"
+  },
+  {
+   "round": 1,
+   "finding": "F12-14",
+   "action": "9c051de",
+   "outcome": "pending"
+  }
+ ]
+}
