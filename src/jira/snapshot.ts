@@ -29,8 +29,10 @@ export function fingerprint(issue: JiraIssue): string {
 
 export function roleOf(issue: JiraIssue): RoleProperty | undefined {
   const p = issue.properties?.[ROLE_PROPERTY];
-  if (p && (p.role === 'requirement' || p.role === 'test' || p.role === 'hazard')) return p as RoleProperty;
-  return undefined;
+  if (!p || !(p.role === 'requirement' || p.role === 'test' || p.role === 'hazard')) return undefined;
+  // Anyone who can edit the issue can write the property: only a known class is taken, otherwise C.
+  if (p.role !== 'requirement') return { role: p.role };
+  return { role: 'requirement', safetyClass: ['A', 'B', 'C'].includes(p.safetyClass) ? p.safetyClass : 'C' };
 }
 
 /**
@@ -177,8 +179,8 @@ export async function textEditors(jira: JiraFetch, issueKey: string): Promise<st
  * description. Read from Jira each time, so it doesn't depend on which of Traceline's entry points
  * saw an edit first. In the sample, the invented author comes first.
  */
-export async function authorsOf(jira: JiraFetch, issue: JiraIssue, rec: RequirementRecord): Promise<string[]> {
-  const ids = [rec.sampleAuthorId, issue.fields.reporter?.accountId, issue.fields.creator?.accountId, ...(await textEditors(jira, issue.key))];
+export async function authorsOf(jira: JiraFetch, issue: JiraIssue, rec?: Pick<RequirementRecord, 'sampleAuthorId'>): Promise<string[]> {
+  const ids = [rec?.sampleAuthorId, issue.fields.reporter?.accountId, issue.fields.creator?.accountId, ...(await textEditors(jira, issue.key))];
   return [...new Set(ids.filter((x): x is string => !!x))];
 }
 
@@ -218,15 +220,27 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
   ]);
   // Jira leaves out links to issues the caller cannot browse. Add them back, so a hidden test,
   // hazard or open defect is reported as unreadable instead of silently missing.
+  // Their keys are replaced by "(hidden n)": the person checking learns that something is hidden,
+  // not what it is, and those keys are never searched as the user (Jira would refuse the search).
+  const aliases = new Map<string, string>();
+  const hide = (key: string) => {
+    if (!aliases.has(key)) aliases.set(key, `(hidden ${aliases.size + 1})`);
+    return aliases.get(key)!;
+  };
   const appByKey = new Map(appView.map((i) => [i.key, i]));
   for (const issue of inRelease) {
     const mine = new Set(linksOf(issue).map((l) => `${l.type}|${l.direction}|${l.other}`));
     const extra = (appByKey.get(issue.key)?.fields.issuelinks ?? []).filter((l: any) => {
       const v = linksOf({ ...issue, fields: { issuelinks: [l] } })[0];
       return v && !mine.has(`${v.type}|${v.direction}|${v.other}`);
-    });
+    }).map((l: any) => ({
+      type: l.type,
+      ...(l.inwardIssue ? { inwardIssue: { key: hide(l.inwardIssue.key) } } : {}),
+      ...(l.outwardIssue ? { outwardIssue: { key: hide(l.outwardIssue.key) } } : {}),
+    }));
     if (extra.length) issue.fields = { ...issue.fields, issuelinks: [...(issue.fields.issuelinks ?? []), ...extra] };
   }
+  const isAlias = (key: string) => key.startsWith('(hidden ');
   const roles = new Map<string, RoleProperty | undefined>();
   const resolveRoles = (issues: JiraIssue[]) =>
     Promise.all(issues.filter((i) => !roles.has(i.key)).map(async (i) => { roles.set(i.key, await roleFor(store, i)); }));
@@ -240,7 +254,7 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
   for (const r of reqIssues) for (const l of linksOf(r)) linkedKeys.add(l.other);
   for (const i of inRelease) if (!reqKeys.has(i.key)) linkedKeys.add(i.key);
   for (const k of reqKeys) linkedKeys.delete(k);
-  const others = await fetchByKeys(jira, [...linkedKeys]);
+  const others = await fetchByKeys(jira, [...linkedKeys].filter((k) => !isAlias(k)));
   for (const i of inRelease) if (!reqKeys.has(i.key)) others.set(i.key, i);
   await resolveRoles([...others.values()]);
 
@@ -352,9 +366,9 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
     for (const [n, i] of hidden.entries()) {
       const role = hiddenRoles[n];
       if (role?.role === 'requirement') {
-        requirements.push({ key: i.key, summary: '(not visible to you)', safetyClass: role.safetyClass ?? 'C', changedAt: now.toISOString(), authorId: 'unknown', readable: false });
-      } else if (role?.role === 'hazard' && !hazards.has(i.key)) {
-        hazards.set(i.key, { key: i.key, summary: '(not visible to you)', controlledBy: [], readable: false });
+        requirements.push({ key: hide(i.key), summary: '(not visible to you)', safetyClass: 'C', changedAt: now.toISOString(), authorId: 'unknown', readable: false });
+      } else if (role?.role === 'hazard' && !hazards.has(hide(i.key))) {
+        hazards.set(hide(i.key), { key: hide(i.key), summary: '(not visible to you)', controlledBy: [], readable: false });
       }
     }
   }

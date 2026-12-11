@@ -165,7 +165,7 @@ export async function seedStep(jira: JiraFetch, store: Store, st: SeedState): Pr
       }
       for (const a of s.anomalies) {
         if (a.residualRiskRationale) {
-          const rec: AnomalyRecord = { rationale: { text: a.residualRiskRationale, by: 'sample-daniel', at: '2026-12-05T16:00:00Z' } };
+          const rec: AnomalyRecord = { rationale: { text: a.residualRiskRationale, by: 'sample-daniel', at: '2026-12-05T16:00:00Z', severity: a.severity } };
           await store.set(keys.anomaly(st.idMap[a.key]), rec);
         }
       }

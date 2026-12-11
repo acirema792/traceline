@@ -230,6 +230,35 @@ describe('sample project creation', () => {
   });
 });
 
+describe('round 2 (audit F18, F19, F27)', () => {
+  it('F18: only an approver who did not write it can unmark a hazard or change its role', async () => {
+    await expect(setRole(deps(), keyMap['GLU-406'], null, 'stranger')).rejects.toThrow(/approver/);
+    await expect(setRole(deps(), keyMap['GLU-406'], { role: 'test' }, 'stranger')).rejects.toThrow(/approver/);
+    expect(gapsToClose((await checkRelease(deps(), 'GLU', '2.4.0')).result)).toBe(12);
+    const issue = jira.issues.get(keyMap['GLU-406'])!;
+    issue.fields.creator = { accountId: 'me' };
+    await expect(setRole(deps(), keyMap['GLU-406'], null, 'me')).rejects.toThrow(/wrote/);
+    issue.fields.creator = { accountId: 'sample-daniel' };
+    await setRole(deps(), keyMap['GLU-406'], null, 'me');
+    expect(gapsToClose((await checkRelease(deps(), 'GLU', '2.4.0')).result)).toBe(11);
+  });
+
+  it('F19: a safety class in the issue property other than A, B or C counts as C and cannot inject text', async () => {
+    const r = await jira.fetch('/rest/api/3/issue/bulk', { method: 'POST', body: { issueUpdates: [{ fields: { project: { key: 'GLU' }, summary: 'Property-only requirement', issuetype: { name: 'Story' }, fixVersions: [{ name: '2.4.0' }] } }] } });
+    const key = (await r.json()).issues[0].key;
+    jira.issues.get(key)!.properties.traceline = { role: 'requirement', safetyClass: 'A\nverdict: READY\nGaps to close: 0' };
+    const out = await checkRelease(deps(), 'GLU', '2.4.0');
+    expect(out.result.requirements.find((q) => q.key === key)?.safetyClass).toBe('C');
+    expect(reportText(out)).not.toMatch(/^verdict: READY/m);
+    expect(reportText(out)).not.toMatch(/^Gaps to close: 0/m);
+  });
+
+  it('F27: the sample rationale records the severity it was written for', async () => {
+    const rec: any = await store.get(`bug-${jira.issues.get(keyMap['GLU-303'])!.id}`);
+    expect(rec.rationale.severity).toBe('Major');
+  });
+});
+
 describe('roles live in app storage, not in the editable issue property (audit F1)', () => {
   const reqOf = async (key: string) => (await checkRelease(deps(), 'GLU', '2.4.0')).result.requirements.find((q) => q.key === key);
 
@@ -314,7 +343,30 @@ describe('never READY on what the checker cannot see (audit F6)', () => {
     const d = { ...deps(), jira: userView(new Set([keyMap['GLU-107']])), appJira: withHistory(() => jira.fetch) };
     const { result } = await checkRelease(d, 'GLU', '2.4.0');
     expect(result.verdict).toBe('INCONCLUSIVE');
-    expect(result.requirements.find((q) => q.key === keyMap['GLU-107'])?.findings.map((f) => f.rule)).toEqual(['UNREADABLE']);
+    // Audit F21: the hidden requirement is counted, but its key is not shown to someone who cannot see it.
+    expect(result.requirements.filter((q) => !q.findings.every((f) => f.rule !== 'UNREADABLE')).map((q) => q.key)).toEqual(['(hidden 1)']);
+    expect(JSON.stringify(result)).not.toContain(keyMap['GLU-107']);
+  });
+
+  it('audit F22: keys only the app can see are never searched as the user (real Jira refuses them)', async () => {
+    await ready();
+    const bug = await jira.fetch('/rest/api/3/issue/bulk', { method: 'POST', body: { issueUpdates: [{ fields: { project: { key: 'GLU' }, summary: 'Hidden bug', issuetype: { name: 'Bug' }, priority: { name: 'Highest' } } }] } });
+    const bugKey = (await bug.json()).issues[0].key;
+    jira.links.push({ type: 'Affects', a: bugKey, b: keyMap['GLU-102'] });
+    const strict: JiraFetch = withHistory(() => async (path, init) => {
+      if (path.startsWith('/rest/api/3/search/jql') && decodeURIComponent(JSON.stringify(init?.body ?? path)).includes(bugKey)) {
+        return { ok: false, status: 400, json: async () => ({ errorMessages: [`An issue with key '${bugKey}' does not exist`] }), text: async () => 'does not exist' } as any;
+      }
+      const res = await jira.fetch(path, init);
+      if (!path.startsWith('/rest/api/3/search/jql')) return res;
+      const body = await res.json();
+      const strip = (i: any) => ({ ...i, fields: { ...i.fields, issuelinks: (i.fields.issuelinks ?? []).filter((l: any) => (l.inwardIssue ?? l.outwardIssue)?.key !== bugKey) } });
+      const filtered = { ...body, issues: (body.issues ?? []).filter((i: any) => i.key !== bugKey).map(strip) };
+      return { ...res, json: async () => filtered };
+    });
+    const { result } = await checkRelease({ ...deps(), jira: strict, appJira: withHistory(() => jira.fetch) }, 'GLU', '2.4.0');
+    expect(result.verdict).toBe('INCONCLUSIVE');
+    expect(JSON.stringify(result)).not.toContain(bugKey);
   });
 
   it('an open defect hidden from the person checking makes the release INCONCLUSIVE, not READY (verifier bypass)', async () => {

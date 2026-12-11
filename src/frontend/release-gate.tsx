@@ -13,7 +13,10 @@ interface CheckOutput { result: ReleaseResult; people: Record<string, string>; a
 interface Version { name: string; released: boolean }
 
 const call = <T,>(name: string, payload: object = {}) => invoke(name, payload as any) as Promise<Res<T>>;
-const issueLink = (key: string) => <Link href={`/browse/${key}`} openNewTab={false}>{key}</Link>;
+/** A hidden issue's placeholder, "(hidden 1)", has no page to link to. */
+const issueLink = (key: string) => key.startsWith('(hidden ')
+  ? <Text>{key}</Text>
+  : <Link href={`/browse/${key}`} openNewTab={false}>{key}</Link>;
 
 const classOrder = { C: 0, B: 1, A: 2 } as const;
 /** Fix order: hazards first, then class C, B, A. */
