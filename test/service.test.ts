@@ -199,6 +199,46 @@ describe('roles live in app storage, not in the editable issue property (audit F
   });
 });
 
+describe('never READY on what the checker cannot see (audit F6)', () => {
+  /** The user's view of Jira: the fake, minus some issues in search results. The app still sees them. */
+  const userView = (hide: Set<string>): JiraFetch => async (path, init) => {
+    const res = await jira.fetch(path, init);
+    if (!path.startsWith('/rest/api/3/search/jql')) return res;
+    const body = await res.json();
+    const filtered = { ...body, issues: (body.issues ?? []).filter((i: any) => !hide.has(i.key)) };
+    return { ...res, json: async () => filtered };
+  };
+  const ready = async () => {
+    // Close every gap, so only visibility can stop READY.
+    const d = deps();
+    clock = new Date('2026-12-11T09:00:00Z');
+    await recordRun(d, keyMap['GLU-202'], '2.4.0', 'PASS', 'me', 'manual');
+    await recordRun(d, keyMap['GLU-204'], '2.4.0', 'PASS', 'me', 'manual');
+    jira.links.push({ type: 'Verifies', a: keyMap['GLU-208'], b: keyMap['GLU-108'] });
+    await setRationale(d, keyMap['GLU-301'], 'Stale flag is redrawn within 5 s of wake; dosing screen re-reads CGM before suggesting.', 'me');
+    jira.links.push({ type: 'Mitigates', a: keyMap['GLU-111'], b: keyMap['GLU-406'] });
+    clock = new Date('2026-12-11T10:00:00Z');
+    for (const k of ['GLU-102', 'GLU-105', 'GLU-111']) await approve(d, keyMap[k], 'me');
+    expect((await checkRelease(d, 'GLU', '2.4.0')).result.verdict).toBe('READY');
+  };
+
+  it('a requirement hidden from the person checking makes the release INCONCLUSIVE, not READY', async () => {
+    await ready();
+    const d = { ...deps(), jira: userView(new Set([keyMap['GLU-107']])), appJira: jira.fetch };
+    const { result } = await checkRelease(d, 'GLU', '2.4.0');
+    expect(result.verdict).toBe('INCONCLUSIVE');
+    expect(result.requirements.find((q) => q.key === keyMap['GLU-107'])?.findings.map((f) => f.rule)).toEqual(['UNREADABLE']);
+  });
+
+  it('a release too large to read completely is refused, not judged on part of it', async () => {
+    const endless: JiraFetch = async (path, init) => {
+      if (!path.startsWith('/rest/api/3/search/jql')) return jira.fetch(path, init);
+      return { ok: true, status: 200, json: async () => ({ issues: [], nextPageToken: 'more', isLast: false }), text: async () => '' };
+    };
+    await expect(checkRelease({ ...deps(), jira: endless }, 'GLU', '2.4.0')).rejects.toThrow(/more than/);
+  });
+});
+
 describe('workflow validator and edit trigger (audit F4)', () => {
   const appDeps = () => ({ jira: jira.fetch, store, now: () => clock });
 

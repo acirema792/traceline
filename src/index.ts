@@ -6,7 +6,7 @@ import {
 } from './service';
 
 const now = () => new Date();
-const userDeps = () => ({ jira: jiraAsUser, store: kvsStore, now, userJira: jiraAsUser });
+const userDeps = () => ({ jira: jiraAsUser, store: kvsStore, now, userJira: jiraAsUser, appJira: jiraAsApp });
 const appDeps = () => ({ jira: jiraAsApp, store: kvsStore, now });
 const SEED_STATUS = 'seed-status';
 

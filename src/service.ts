@@ -7,7 +7,7 @@ import type { ReleaseResult, ReleaseSnapshot } from './engine/types';
 import { AnomalyRecord, JiraFetch, keys, ProjectConfig, RequirementRecord, ROLE_PROPERTY, RoleProperty, RoleRecord, Store, TestRecord } from './jira/ports';
 import { buildSnapshot, fingerprint, JiraIssue, loadConfig, observeRequirement, roleFor, searchAll } from './jira/snapshot';
 
-export interface Deps { jira: JiraFetch; store: Store; now: () => Date }
+export interface Deps { jira: JiraFetch; store: Store; now: () => Date; appJira?: JiraFetch }
 
 export class Refused extends Error {
   constructor(message: string) { super(message); this.name = 'Refused'; }

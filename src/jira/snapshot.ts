@@ -50,10 +50,13 @@ export function severityOf(issue: JiraIssue): Severity {
   return 'Minor';
 }
 
+const MAX_PAGES = 20;
+
+/** Every issue matching the JQL. Throws rather than return part of a result too large to read. */
 export async function searchAll(jira: JiraFetch, jql: string): Promise<JiraIssue[]> {
   const out: JiraIssue[] = [];
   let nextPageToken: string | undefined;
-  for (let page = 0; page < 20; page++) {
+  for (let page = 0; page < MAX_PAGES; page++) {
     const res = await jira('/rest/api/3/search/jql', {
       method: 'POST',
       body: { jql, fields: FIELDS, properties: [ROLE_PROPERTY], maxResults: 100, ...(nextPageToken ? { nextPageToken } : {}) },
@@ -62,9 +65,9 @@ export async function searchAll(jira: JiraFetch, jql: string): Promise<JiraIssue
     const body = await res.json();
     out.push(...(body.issues ?? []));
     nextPageToken = body.nextPageToken;
-    if (!nextPageToken || body.isLast) break;
+    if (!nextPageToken || body.isLast) return out;
   }
-  return out;
+  throw new Error(`This search matched more than ${MAX_PAGES * 100} issues, so Traceline cannot check it completely. Split the release, or narrow it.`);
 }
 
 /** Status for the baselines, by category rather than name: "Listo", "Hecho" and "Done" are all done. */
@@ -93,7 +96,10 @@ function linksOf(issue: JiraIssue): LinkView[] {
 }
 
 export interface SnapshotDeps {
+  /** Jira as the person checking: what they cannot see is reported, never assumed fine. */
   jira: JiraFetch;
+  /** Jira as the app, to notice release issues the person cannot see. */
+  appJira?: JiraFetch;
   store: Store;
   now: () => Date;
 }
@@ -208,6 +214,22 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
       } else if (l.type === 'Relates' && otherRole === 'test') {
         links.push({ from: l.other, to: issue.key, type: 'relates' });
         await ensureTest(l.other);
+      }
+    }
+  }
+
+  // Issues in the release that the person checking cannot see: a hidden requirement or hazard
+  // must make the verdict INCONCLUSIVE, never let it be READY.
+  if (deps.appJira && deps.appJira !== jira) {
+    const seen = new Set(inRelease.map((i) => i.key));
+    const hidden = (await searchAll(deps.appJira, `project = ${quote(projectKey)} AND fixVersion = ${quote(version)} ORDER BY key ASC`))
+      .filter((i) => !seen.has(i.key));
+    for (const i of hidden) {
+      const role = await roleFor(store, i);
+      if (role?.role === 'requirement') {
+        requirements.push({ key: i.key, summary: '(not visible to you)', safetyClass: role.safetyClass ?? 'C', changedAt: now.toISOString(), authorId: 'unknown', readable: false });
+      } else if (role?.role === 'hazard' && !hazards.has(i.key)) {
+        hazards.set(i.key, { key: i.key, summary: '(not visible to you)', controlledBy: [], readable: false });
       }
     }
   }
