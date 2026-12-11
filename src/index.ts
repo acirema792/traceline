@@ -2,7 +2,7 @@ import Resolver from '@forge/resolver';
 import { jiraAsApp, jiraAsUser, kvsStore } from './forge/adapters';
 import { newSeedState, SEED_STEPS, SeedState, seedStep } from './jira/seed';
 import {
-  approve, assertCanCreateSample, checkRelease, requirementEdited, validateIssueRelease, getSettings, issueState, recordRun, Refused, reportText, saveSettings, setRationale, setRole,
+  approve, assertCanCreateSample, checkRelease, requirementEdited, validateIssueRelease, getSettings, issueState, recordRun, Refused, reportText, requirementReport, saveSettings, setRationale, setRole,
 } from './service';
 
 const now = () => new Date();
@@ -109,16 +109,7 @@ export async function traceRequirementAction(payload: any): Promise<string> {
     if (st.role?.role !== 'requirement') return `${key} is not marked as a requirement in Traceline.`;
     if (st.versions.length === 0) return `${key} has no fix version, so there is no release to trace it in.`;
     const out = await checkRelease(userDeps(), st.projectKey, st.versions[0]);
-    const q = out.result.requirements.find((x) => x.key === key);
-    if (!q) return `${key} was not found in release ${st.versions[0]}.`;
-    const hazards = out.result.releaseFindings.filter((f) => f.evidence.includes(key));
-    return [
-      `${key} in ${st.projectKey} ${st.versions[0]}: ${q.verdict} (class ${q.safetyClass}). ${q.summary}`,
-      `Verifying tests: ${q.tests.join(', ') || 'none'}. Risk controls for hazards: ${q.hazards.join(', ') || 'none'}. Approved by: ${q.approvedBy ?? 'nobody'}.`,
-      ...q.findings.map((f) => `- ${f.kind} ${f.rule}: ${f.message} (evidence: ${f.evidence.join(', ')})`),
-      ...hazards.map((f) => `- ${f.kind} ${f.rule}: ${f.message} (evidence: ${f.evidence.join(', ')})`),
-      'The verdict comes from fixed rules, not from a language model.',
-    ].join('\n');
+    return requirementReport(out, key);
   } catch (e) { return actionError(e); }
 }
 
