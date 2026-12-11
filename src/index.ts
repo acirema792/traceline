@@ -3,7 +3,7 @@ import { jiraAsApp, jiraAsUser, kvsStore } from './forge/adapters';
 import { newSeedState, SEED_STEPS, SeedState, seedStep } from './jira/seed';
 import { observeRequirement, roleOf, searchAll } from './jira/snapshot';
 import {
-  approve, checkRelease, getSettings, issueState, recordRun, Refused, reportText, saveSettings, setRationale, setRole,
+  approve, assertCanCreateSample, checkRelease, getSettings, issueState, recordRun, Refused, reportText, saveSettings, setRationale, setRole,
 } from './service';
 
 const now = () => new Date();
@@ -54,6 +54,7 @@ resolver.define('saveSettings', ({ payload }) =>
 // The sample project is built in short steps that the page calls one after another,
 // so no single invocation comes near Forge's time limit.
 resolver.define('seedStart', ({ context }) => guarded(async () => {
+  await assertCanCreateSample(jiraAsUser);
   const prev: any = await kvsStore.get(SEED_STATUS);
   // After a failure, carry on from the failed step instead of building a second half-finished project.
   const resume = prev?.state === 'failed' && prev.seed?.accountId === context.accountId;
@@ -67,6 +68,7 @@ resolver.define('seedStart', ({ context }) => guarded(async () => {
 }));
 
 resolver.define('seedStep', ({ context }) => guarded(async () => {
+  await assertCanCreateSample(jiraAsUser);
   const status: any = await kvsStore.get(SEED_STATUS);
   if (!status || status.state !== 'running') return status ?? { state: 'idle' };
   const st: SeedState = status.seed;

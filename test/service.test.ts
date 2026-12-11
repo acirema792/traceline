@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { seedSample } from '../src/jira/seed';
 import { gapsToClose } from '../src/engine/evaluate';
-import { approve, checkRelease, getSettings, recordRun, Refused, reportText, saveSettings, setRationale, setRole } from '../src/service';
+import { approve, assertCanCreateSample, checkRelease, getSettings, recordRun, Refused, reportText, saveSettings, setRationale, setRole } from '../src/service';
 import { EXPECTED } from '../src/sample/glucodose';
 import { FakeJira, MemStore } from './fake-jira';
 
@@ -146,6 +146,12 @@ describe('project settings: who may approve', () => {
 });
 
 describe('sample project creation', () => {
+  it('only a Jira administrator may start it, because it runs as the app (audit F3)', async () => {
+    await expect(assertCanCreateSample(jira.fetch)).rejects.toThrow(Refused);
+    jira.jiraAdmin = true;
+    await expect(assertCanCreateSample(jira.fetch)).resolves.toBeUndefined();
+  });
+
   it('skips a key held by a project in the trash', async () => {
     const j = new FakeJira(); j.trashed.add('GLU');
     const out = await seedSample(j.fetch, new MemStore(), 'me');

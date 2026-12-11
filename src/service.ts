@@ -183,6 +183,13 @@ async function administers(userJira: JiraFetch, projectKey: string): Promise<boo
   return p.ADMINISTER_PROJECTS?.havePermission === true || p.ADMINISTER?.havePermission === true;
 }
 
+/** The sample is created by the app, with admin scopes, so only a Jira administrator may ask for it. */
+export async function assertCanCreateSample(userJira: JiraFetch): Promise<void> {
+  const res = await userJira('/rest/api/3/mypermissions?permissions=ADMINISTER');
+  const ok = res.ok && (await res.json())?.permissions?.ADMINISTER?.havePermission === true;
+  if (!ok) throw new Refused('Only a Jira administrator can create the sample project, because it creates a project and link types.');
+}
+
 export async function getSettings(deps: Deps & { userJira: JiraFetch }, projectKey: string): Promise<Settings> {
   if (!PROJECT_KEY.test(projectKey)) throw new Refused(`"${projectKey}" is not a Jira project key.`);
   const config = await loadConfig(deps.store, projectKey);
