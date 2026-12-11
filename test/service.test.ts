@@ -148,6 +148,7 @@ describe('speed (audit F5)', () => {
     const { result } = await checkRelease({ ...deps(), store: slow }, 'GLU', '2.4.0');
     expect(gapsToClose(result)).toBe(12);
     expect(most).toBeGreaterThanOrEqual(10);
+    expect(most).toBeLessThanOrEqual(32); // capped, so a large release doesn't flood storage
     // About 30 reads: one at a time is over 600 ms; in parallel rounds, well under 300.
     expect(Date.now() - t0).toBeLessThan(300);
   });

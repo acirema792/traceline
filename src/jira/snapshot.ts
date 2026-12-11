@@ -174,8 +174,30 @@ export async function authorsOf(jira: JiraFetch, issue: JiraIssue, rec: Requirem
   return [...new Set(ids.filter((x): x is string => !!x))];
 }
 
+/** Runs at most `n` calls at once; the rest wait their turn. */
+function limiter(n: number) {
+  let active = 0;
+  const queue: Array<() => void> = [];
+  return async <T>(fn: () => Promise<T>): Promise<T> => {
+    if (active >= n) await new Promise<void>((r) => queue.push(r));
+    active++;
+    try { return await fn(); } finally { active--; queue.shift()?.(); }
+  };
+}
+
+/** The same store, with reads and writes capped at `n` in flight, so a large release can't flood it. */
+function capped(store: Store, n: number): Store {
+  const run = limiter(n);
+  return {
+    get: <T>(k: string) => run(() => store.get<T>(k)),
+    set: <T>(k: string, v: T) => run(() => store.set(k, v)),
+    delete: (k: string) => run(() => store.delete(k)),
+  };
+}
+
 export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, version: string): Promise<ReleaseSnapshot> {
-  const { jira, store } = deps;
+  const { jira } = deps;
+  const store = capped(deps.store, 32);
   const now = deps.now();
   const config = await loadConfig(store, projectKey);
 
