@@ -10,16 +10,10 @@ import type { JiraFetch } from '../src/jira/ports';
 let jira: FakeJira; let store: MemStore; let clock: Date; let keyMap: Record<string, string>;
 /** Issues the calling user may not edit. The user-side fetch answers EDIT_ISSUES from this; everything else goes to the fake. */
 let noEdit: Set<string>;
-/** Jira's change history per issue key, answered here because the fake has none. */
-let history: Record<string, Array<{ author: { accountId: string }; items: Array<{ field: string }> }>>;
-const withHistory = (inner: () => JiraFetch): JiraFetch => async (path, init) => {
-  const m = path.match(/^\/rest\/api\/3\/issue\/([^/?]+)\/changelog/);
-  if (m) {
-    const values = history[decodeURIComponent(m[1])] ?? [];
-    return { ok: true, status: 200, json: async () => ({ values, isLast: true, total: values.length }), text: async () => '' };
-  }
-  return inner()(path, init);
-};
+/** Jira's change history per issue key: the fake's own (jira.history). */
+let history: FakeJira['history'];
+/** Kept so older tests read the same; the fake now answers history itself. */
+const withHistory = (inner: () => JiraFetch): JiraFetch => (path, init) => inner()(path, init);
 const userFetch: JiraFetch = async (path, init) => {
   const m = path.match(/^\/rest\/api\/3\/mypermissions\?issueKey=([^&]+)&permissions=EDIT_ISSUES$/);
   if (m) {
@@ -28,11 +22,14 @@ const userFetch: JiraFetch = async (path, init) => {
   }
   return withHistory(() => jira.fetch)(path, init);
 };
-const deps = () => ({ jira: withHistory(() => jira.fetch), store, now: () => clock, userJira: userFetch });
+/** As in production: Jira read as the user, with the app's view alongside to notice what the user can't see. */
+const deps = () => ({ jira: jira.fetch, store, now: () => clock, userJira: userFetch, appJira: jira.appFetch });
 
 beforeEach(async () => {
-  jira = new FakeJira(); store = new MemStore(); clock = new Date('2026-12-10T12:00:00Z'); noEdit = new Set(); history = {};
-  ({ keyMap } = await seedSample(jira.fetch, store, 'me'));
+  jira = new FakeJira(); store = new MemStore(); clock = new Date('2026-12-10T12:00:00Z'); noEdit = new Set();
+  ({ keyMap } = await seedSample(jira.appFetch, store, 'me'));
+  history = jira.history;
+  jira.pageSize = 7; // every search spans several pages
 });
 
 describe('sample project through the Jira adapter', () => {
@@ -67,7 +64,7 @@ describe('sample project through the Jira adapter', () => {
   });
 
   it('a hidden test makes its requirement inconclusive, not traced', async () => {
-    jira.hidden.add(keyMap['GLU-201']);
+    jira.hiddenFromUser.add(keyMap['GLU-201']);
     const { result } = await checkRelease(deps(), 'GLU', '2.4.0');
     expect(result.requirements.find((x) => x.key === keyMap['GLU-101'])!.verdict).toBe('INCONCLUSIVE');
   });
@@ -227,6 +224,17 @@ describe('sample project creation', () => {
     const j = new FakeJira(); j.trashed.add('GLU');
     const out = await seedSample(j.fetch, new MemStore(), 'me');
     expect(out.projectKey).toBe('GLU2');
+  });
+});
+
+describe('the fake behaves like Jira (audit F16)', () => {
+  it('a release read in pages of 2 gives the same result as one page', async () => {
+    jira.pageSize = 50;
+    const whole = (await checkRelease(deps(), 'GLU', '2.4.0')).result;
+    jira.pageSize = 2; jira.calls = [];
+    const paged = (await checkRelease(deps(), 'GLU', '2.4.0')).result;
+    expect(jira.calls.filter((c) => c.startsWith('POST /rest/api/3/search/jql')).length).toBeGreaterThan(10);
+    expect({ ...paged, checkedAt: '' }).toEqual({ ...whole, checkedAt: '' });
   });
 });
 
