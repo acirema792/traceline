@@ -69,7 +69,14 @@ What makes the verdict hard to fake:
 - **Requirement text is fingerprinted** (SHA-256 of summary and description). When a requirement
   changes, a trigger records the time, and every earlier pass and approval becomes stale.
 - **Missing information is never READY.** An unreadable test, an approver whose account is gone,
-  or a hazard whose control is outside the release gives INCONCLUSIVE with the reason.
+  a hazard whose control is outside the release, or a requirement in the release that the person
+  checking can't see gives INCONCLUSIVE with the reason.
+- **Roles and safety classes are app records too.** Marking an issue as a requirement writes an
+  issue property for search, but the check reads the app's record, so editing the property can't
+  drop a requirement or lower its class. Only an approver can unmark a requirement or lower its
+  class in the panel.
+- **An author is anyone who wrote the text:** the creator, the reporter, and anyone whose edit
+  changed it. None of them can approve a class B or C requirement.
 
 The Rovo agent and the MCP tools call the same engine. The action result states the verdict and
 the gap count; the agent's instructions forbid changing either or citing keys that aren't in the
@@ -104,7 +111,11 @@ external server and no data leaves Atlassian.
 - One project per release check. Requirements, tests and hazards must be in the same project.
 - Test results are recorded in Traceline, not imported from Xray, Zephyr or CI yet.
 - Approvers are a list of people per project, not a Jira group or project role yet.
-- Workflow validator: verified by unit test; add it to a transition yourself to use it.
+- Workflow validator: unit-tested (blocks while gaps remain, fails closed on errors); add it to a
+  transition yourself to use it.
+- Edits to a test's own text don't yet make its earlier passes stale; only requirement edits do.
+- Approver lists are kept per project key; a project that reuses a deleted project's key inherits
+  its approvers.
 - Large releases: a check reads every issue in the fix version; expect several seconds.
 
 ## Develop

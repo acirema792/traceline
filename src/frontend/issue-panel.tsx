@@ -14,7 +14,7 @@ interface IssueState {
   role?: { role: 'requirement' | 'test' | 'hazard'; safetyClass?: 'A' | 'B' | 'C' };
   record?: { changedAt: string; approvals: Array<{ approverId: string; approvedAt: string }> };
   runs?: Array<{ version: string; result: string; executedAt: string; source: string }>;
-  rationale?: { text: string; by: string; at: string };
+  rationale?: { text: string; by: string; at: string; severity?: string };
   isApprover: boolean; isDefect: boolean; approverRole: string; versions: string[]; textChangedSinceLastSeen: boolean;
 }
 
@@ -141,7 +141,7 @@ function DefectView({ st, reload }: { st: IssueState; reload: () => void }) {
   return (
     <Stack space="space.100">
       <Text><Strong>Residual-risk rationale</Strong> (needed while a Major or Critical defect stays open in a release)</Text>
-      {st.rationale ? <Text>{st.rationale.text} <Text size="small">({day(st.rationale.at)})</Text></Text> : <Text size="small">None recorded.</Text>}
+      {st.rationale ? <Stack space="space.050"><Text>{st.rationale.text}</Text><Text size="small">Recorded {day(st.rationale.at)}{st.rationale.severity ? ` for a ${st.rationale.severity} defect; it stops counting if the severity rises` : ''}.</Text></Stack> : <Text size="small">None recorded.</Text>}
       {st.isApprover ? (
         <Stack space="space.100">
           <TextArea name="rationale" placeholder="Why this open defect does not add unacceptable risk" value={text} onChange={(e: any) => setText(e.target.value)} />

@@ -55,8 +55,9 @@ resolver.define('saveSettings', ({ payload }) =>
 resolver.define('seedStart', ({ context }) => guarded(async () => {
   await assertCanCreateSample(jiraAsUser);
   const prev: any = await kvsStore.get(SEED_STATUS);
-  // After a failure, carry on from the failed step instead of building a second half-finished project.
-  const resume = prev?.state === 'failed' && prev.seed?.accountId === context.accountId;
+  // After a failure, or a page closed mid-way, carry on from the last step instead of building a
+  // second half-finished project.
+  const resume = (prev?.state === 'failed' || prev?.state === 'running') && prev.seed?.accountId === context.accountId;
   const st: SeedState = resume ? prev.seed : newSeedState(context.accountId);
   if (resume) {
     await kvsStore.set(SEED_STATUS, { state: 'running', startedAt: new Date().toISOString(), seed: st });

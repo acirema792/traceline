@@ -35,8 +35,8 @@ modules:
       icon: resource:assets;icon.svg
       prompt: resource:agent-prompt;prompt.txt
       conversationStarters:
-        - Is GLU 2.4.0 ready to release?
-        - Why is GLU 2.4.0 blocked, and what should we fix first?
+        - Is our release ready to ship?
+        - Why is this release blocked, and what should we fix first?
         - Trace one requirement for me
       actions:
         - check-release-trace

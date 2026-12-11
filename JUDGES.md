@@ -15,15 +15,17 @@
    | `manage:jira-configuration` | Creating the Verifies, Mitigates and Affects link types if your site lacks them |
    | `storage:app` | Approvals, test runs, rationales, requirement fingerprints, approver lists |
 
-3. Open any Jira project. **Traceline** appears in the project's navigation (under **More** if
-   the tab bar is full).
+3. Open any Jira project (if your site has none, create one first: Jira → Projects → Create
+   project). **Traceline** appears in the project's navigation (under **More** if the tab bar is
+   full).
 
 Rovo must be on for your site to try the agent. Everything else works without it.
 
 ## Create the sample (one minute)
 
 On the Traceline page, click **Create the GlucoDose sample project**. You need to be a Jira
-admin, because it creates a project. Seven steps are shown as they run.
+admin, because it creates a project; anyone else is refused. Seven steps are shown as they run.
+If you close the page mid-way, clicking the button again carries on where it stopped.
 
 What it adds to your site:
 - a company-managed project **GLU**, "GlucoDose (Traceline sample)" (GLU2 to GLU9 if that key is
