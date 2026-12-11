@@ -1,0 +1,15 @@
+# Paths no automatic fix may touch. A finding that needs one goes to Escalations.
+protected:
+  - eval/cases.json          # held-out cases and expected outcomes (pre-registered)
+  - eval/results/**          # recorded results
+  - eval/run.ts              # the scorer
+  - src/sample/glucodose.ts  # reference scenario and EXPECTED verdicts
+  - FACTS.md                 # claims ledger
+  - test/facts.test.ts       # claims tripwire
+  - test/fake-jira.ts        # test machinery (a fake that agrees with everything would pass anything)
+  - package.json             # test, eval and typecheck scripts; dependencies
+  - tsconfig.json
+  - manifest.yml#permissions # adding scopes is a security decision
+  - loop/gate.yaml
+  - .env*
+maxFiles: 10
