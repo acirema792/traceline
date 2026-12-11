@@ -5,7 +5,7 @@ import { DEFAULT_POLICY, evaluateRelease, gapsToClose } from './engine/evaluate'
 import { linkOnly, statusOnly } from './engine/baselines';
 import type { ReleaseResult, ReleaseSnapshot } from './engine/types';
 import { AnomalyRecord, JiraFetch, keys, ProjectConfig, RequirementRecord, ROLE_PROPERTY, RoleProperty, RoleRecord, Store, TestRecord } from './jira/ports';
-import { buildSnapshot, fingerprint, JiraIssue, loadConfig, observeRequirement, roleFor, searchAll } from './jira/snapshot';
+import { authorsOf, buildSnapshot, fingerprint, JiraIssue, loadConfig, observeRequirement, roleFor, searchAll } from './jira/snapshot';
 
 export interface Deps { jira: JiraFetch; store: Store; now: () => Date; appJira?: JiraFetch }
 
@@ -37,7 +37,7 @@ export async function checkRelease(deps: Deps, projectKey: string, version: stri
 
 async function getIssue(jira: JiraFetch, key: string): Promise<JiraIssue> {
   if (!/^[A-Z][A-Z0-9_]*-\d+$/.test(key)) throw new Refused(`"${key}" is not an issue key.`);
-  const res = await jira(`/rest/api/3/issue/${key}?fields=summary,description,reporter,project,fixVersions,status,priority,issuetype&properties=${ROLE_PROPERTY}`);
+  const res = await jira(`/rest/api/3/issue/${key}?fields=summary,description,reporter,creator,project,fixVersions,status,priority,issuetype,issuelinks&properties=${ROLE_PROPERTY}`);
   if (res.status === 404) throw new Refused(`${key} does not exist or you cannot see it.`);
   if (!res.ok) throw new Error(`Reading ${key} failed (${res.status})`);
   return res.json();
@@ -89,9 +89,8 @@ export async function approve(deps: Deps & { userJira: JiraFetch }, issueKey: st
     throw new Refused(`Only ${config.approverRole} approvers for ${projectKey} can approve requirements. Ask a project admin to add you under Approvers on the project's Traceline page.`);
   }
   const rec = await observeRequirement(deps.store, issue, deps.now());
-  const authorId = rec.sampleAuthorId ?? issue.fields.reporter?.accountId;
   const cls = role.safetyClass ?? 'C';
-  if (authorId === accountId && DEFAULT_POLICY.independentApprovalFor.includes(cls)) {
+  if (authorsOf(issue, rec).includes(accountId) && DEFAULT_POLICY.independentApprovalFor.includes(cls)) {
     throw new Refused(`${issue.key} is safety class ${cls}. You wrote it, so someone else in ${config.approverRole} must approve it.`);
   }
   const approvedAt = deps.now().toISOString();
@@ -254,7 +253,8 @@ export async function requirementEdited(deps: Deps, event: any): Promise<void> {
   const key = String(event?.issue?.key ?? '');
   if (!ISSUE_KEY.test(key)) return;
   const [issue] = await searchAll(deps.jira, `key = "${key}"`);
-  if (issue && (await roleFor(deps.store, issue))?.role === 'requirement') await observeRequirement(deps.store, issue, deps.now());
+  const editor = typeof event?.atlassianId === 'string' ? event.atlassianId : undefined;
+  if (issue && (await roleFor(deps.store, issue))?.role === 'requirement') await observeRequirement(deps.store, issue, deps.now(), editor);
 }
 
 /** Blocks a workflow transition unless every release in the issue's fix versions is READY. Fails closed. */

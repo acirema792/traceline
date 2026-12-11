@@ -9,7 +9,7 @@ import {
   AnomalyRecord, JiraFetch, keys, LINK_TYPES, ProjectConfig, RequirementRecord, ROLE_PROPERTY, RoleProperty, RoleRecord, Store, TestRecord,
 } from './ports';
 
-const FIELDS = ['summary', 'description', 'reporter', 'issuelinks', 'status', 'priority', 'issuetype', 'fixVersions'];
+const FIELDS = ['summary', 'description', 'reporter', 'creator', 'issuelinks', 'status', 'priority', 'issuetype', 'fixVersions'];
 
 export interface JiraIssue {
   id: string;
@@ -113,7 +113,7 @@ export async function loadConfig(store: Store, projectKey: string): Promise<Proj
  * text changed since Traceline last saw it. This is how an edit made outside
  * the app makes earlier test passes and approvals stale.
  */
-export async function observeRequirement(store: Store, issue: JiraIssue, now: Date): Promise<RequirementRecord> {
+export async function observeRequirement(store: Store, issue: JiraIssue, now: Date, editorId?: string): Promise<RequirementRecord> {
   const k = keys.requirement(issue.id);
   const hash = fingerprint(issue);
   const rec = await store.get<RequirementRecord>(k);
@@ -123,11 +123,23 @@ export async function observeRequirement(store: Store, issue: JiraIssue, now: Da
     return fresh;
   }
   if (rec.hash !== hash) {
-    const updated = { ...rec, hash, changedAt: now.toISOString() };
+    const editors = editorId && !(rec.editors ?? []).includes(editorId) ? [...(rec.editors ?? []), editorId] : rec.editors;
+    const updated = { ...rec, hash, changedAt: now.toISOString(), ...(editors ? { editors } : {}) };
     await store.set(k, updated);
     return updated;
   }
   return rec;
+}
+
+/**
+ * Everyone who wrote the requirement's text: its creator and reporter (the reporter alone can be
+ * changed by anyone with edit rights), and everyone whose edit Traceline saw change the text.
+ * The first is the one shown.
+ */
+export function authorsOf(issue: JiraIssue, rec: RequirementRecord): string[] {
+  if (rec.sampleAuthorId) return [rec.sampleAuthorId];
+  const ids = [issue.fields.reporter?.accountId, issue.fields.creator?.accountId, ...(rec.editors ?? [])];
+  return [...new Set(ids.filter((x): x is string => !!x))];
 }
 
 export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, version: string): Promise<ReleaseSnapshot> {
@@ -175,7 +187,11 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
   for (const issue of reqIssues) {
     const rec = await observeRequirement(store, issue, now);
     const role = roleOfKey(issue.key)!;
-    const authorId = rec.sampleAuthorId ?? issue.fields.reporter?.accountId ?? 'unknown';
+    // The engine checks the latest approval against one author. If that approver wrote any of the
+    // text, they are the author that matters.
+    const authors = authorsOf(issue, rec);
+    const latest = [...rec.approvals].sort((a, b) => Date.parse(b.approvedAt) - Date.parse(a.approvedAt))[0];
+    const authorId = latest && authors.includes(latest.approverId) ? latest.approverId : authors[0] ?? 'unknown';
     accountIds.add(authorId);
     requirements.push({
       key: issue.key, summary: issue.fields.summary, safetyClass: role.safetyClass ?? 'C',

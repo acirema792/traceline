@@ -239,6 +239,40 @@ describe('never READY on what the checker cannot see (audit F6)', () => {
   });
 });
 
+describe('an author is anyone who wrote the text, not just the reporter (audit F7)', () => {
+  /** A real (non-sample) class C requirement, created by 'me', reported by someone else. */
+  const mine = async () => {
+    const issue = jira.issues.get('GLU-1')!;
+    const rec: any = await store.get(`req-${issue.id}`); delete rec.sampleAuthorId; rec.approvals = []; await store.set(`req-${issue.id}`, rec);
+    issue.fields.creator = { accountId: 'me' };
+    issue.fields.reporter = { accountId: 'sample-daniel' };
+    return issue;
+  };
+
+  it('the creator cannot approve after handing the reporter field to someone else', async () => {
+    await mine();
+    await expect(approve(deps(), 'GLU-1', 'me')).rejects.toThrow(/You wrote it/);
+  });
+
+  it('someone who edited the text cannot approve it', async () => {
+    const issue = await mine();
+    issue.fields.creator = { accountId: 'sample-maya' };
+    issue.fields.summary += ' (0.05 U pens too)';
+    clock = new Date('2026-12-12T08:00:00Z');
+    await requirementEdited({ jira: jira.fetch, store, now: () => clock }, { issue: { key: 'GLU-1' }, atlassianId: 'me', changelog: { items: [{ field: 'summary' }] } });
+    await expect(approve(deps(), 'GLU-1', 'me')).rejects.toThrow(/You wrote it/);
+  });
+
+  it('an approval by the creator that got in anyway is still reported as self-approval', async () => {
+    const issue = await mine();
+    const rec: any = await store.get(`req-${issue.id}`);
+    rec.approvals = [{ approverId: 'me', approvedAt: '2026-12-10T11:00:00Z', hash: rec.hash }];
+    await store.set(`req-${issue.id}`, rec);
+    const { result } = await checkRelease(deps(), 'GLU', '2.4.0');
+    expect(result.requirements.find((q) => q.key === 'GLU-1')!.findings.map((f) => f.rule)).toContain('SELF_APPROVAL');
+  });
+});
+
 describe('workflow validator and edit trigger (audit F4)', () => {
   const appDeps = () => ({ jira: jira.fetch, store, now: () => clock });
 
