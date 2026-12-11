@@ -62,10 +62,11 @@ snapshot of the release. No language model is involved in any verdict.
 What makes the verdict hard to fake:
 - **Approvals and test runs live in app storage, not in editable fields.** They are recorded only
   through the Traceline panel, where the server checks the rules: only approvers can approve, an
-  author can't approve their own class B or C requirement, and a run must name a real version.
-  Who counts as an approver is set per project under **Approvers**, and only someone Jira says
-  administers the project can change it. A new project has none, so nothing counts as approved
-  until an admin names them.
+  author can't approve their own class B or C requirement, only named testers who can edit the
+  test can record its result, and a run must name a real version. Each run shows who recorded it.
+  Approvers and testers are set per project under **Approvers**, and only someone Jira says
+  administers the project can change them. A new project has none, so nothing counts as approved
+  or tested until an admin names them.
 - **Requirement text is fingerprinted** (SHA-256 of summary and description). When a requirement
   changes, a trigger records the time, and every earlier pass and approval becomes stale.
 - **Missing information is never READY.** An unreadable test, an approver whose account is gone,
@@ -113,7 +114,7 @@ external server and no data leaves Atlassian.
 
 - One project per release check. Requirements, tests and hazards must be in the same project.
 - Test results are recorded in Traceline, not imported from Xray, Zephyr or CI yet.
-- Approvers are a list of people per project, not a Jira group or project role yet.
+- Approvers and testers are lists of people per project, not Jira groups or project roles yet.
 - Workflow validator: unit-tested (blocks while gaps remain, fails closed on errors); add it to a
   transition yourself to use it.
 - Edits to a test's own text don't yet make its earlier passes stale; only requirement edits do.

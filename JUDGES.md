@@ -71,7 +71,8 @@ new project, GLU2 and so on).
 
 ## Try it on your own project
 
-1. **Approvers** → name the people whose approval counts. Until then nothing can be approved.
+1. **Approvers** → name the people whose approval counts, and the testers who may record results.
+   Until then nothing can be approved or recorded.
 2. On each issue, open the Traceline panel and mark it as a requirement (with safety class A, B
    or C), a test or a hazard.
 3. Put requirements, tests and hazards in a fix version. Link tests to requirements with

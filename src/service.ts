@@ -121,6 +121,10 @@ export async function recordRun(
     throw new Refused(`You cannot edit ${issue.key}, so you cannot record its result.`);
   }
   const projectKey = issue.fields.project?.key;
+  // A result is evidence the release relies on: only people the project names as testers record it.
+  if (!((await loadConfig(deps.store, projectKey)).testerIds ?? []).includes(recordedBy)) {
+    throw new Refused(`Only testers named in Traceline's settings for ${projectKey} can record results. Ask a project administrator to add you.`);
+  }
   const versions = await deps.jira(`/rest/api/3/project/${projectKey}/versions`);
   if (!versions.ok || !(await versions.json()).some((v: any) => v.name === version)) {
     throw new Refused(`${projectKey} has no version "${version}".`);
@@ -171,7 +175,17 @@ export async function issueState(deps: Deps & { userJira: JiraFetch }, issueKey:
     state.textChangedSinceLastSeen = !!before && before.hash !== fingerprint(issue);
     state.record = await observeRequirement(deps.store, issue, deps.now());
   }
-  if (role?.role === 'test') state.runs = (await deps.store.get<TestRecord>(keys.test(issue.id)))?.runs ?? [];
+  if (role?.role === 'test') {
+    // Each run shows who recorded it: a result is only as good as the person behind it.
+    const runs = (await deps.store.get<TestRecord>(keys.test(issue.id)))?.runs ?? [];
+    const names = new Map<string, string>();
+    await Promise.all([...new Set(runs.map((r) => r.recordedBy))].map(async (id) => {
+      if (id === 'sample') { names.set(id, 'sample data'); return; }
+      const res = await deps.jira(`/rest/api/3/user?accountId=${encodeURIComponent(id)}`).catch(() => undefined);
+      names.set(id, res?.ok ? String((await res.json())?.displayName ?? 'unknown user') : 'unknown user');
+    }));
+    state.runs = runs.map((r) => ({ ...r, recordedByName: names.get(r.recordedBy) }));
+  }
   if (state.isDefect) state.rationale = (await deps.store.get<AnomalyRecord>(keys.anomaly(issue.id)))?.rationale;
   return state;
 }
@@ -235,7 +249,7 @@ export function requirementReport(out: CheckOutput, key: string): string {
 }
 
 // ---------- Project settings: who may approve ----------
-export interface Settings { approverRole: string; approverIds: string[]; canEdit: boolean; isSample: boolean }
+export interface Settings { approverRole: string; approverIds: string[]; testerIds: string[]; canEdit: boolean; isSample: boolean }
 
 const PROJECT_KEY = /^[A-Z][A-Z0-9_]{0,19}$/;
 
@@ -265,25 +279,31 @@ export async function getSettings(deps: Deps & { userJira: JiraFetch }, projectK
     approverRole: config.approverRole,
     // Sample people are not real accounts; the settings form only shows and keeps real ones.
     approverIds: config.approverIds.filter((id) => !isSamplePerson(id)),
+    testerIds: config.testerIds ?? [],
     canEdit: await administers(deps.userJira, projectKey),
     isSample: !!config.samplePeople,
   };
 }
 
 export async function saveSettings(
-  deps: Deps & { userJira: JiraFetch }, projectKey: string, input: { approverRole?: unknown; approverIds?: unknown },
+  deps: Deps & { userJira: JiraFetch }, projectKey: string, input: { approverRole?: unknown; approverIds?: unknown; testerIds?: unknown },
 ): Promise<Settings> {
   if (!PROJECT_KEY.test(projectKey)) throw new Refused(`"${projectKey}" is not a Jira project key.`);
   if (!(await administers(deps.userJira, projectKey))) throw new Refused(`Only administrators of ${projectKey} can change who approves.`);
   const role = String(input.approverRole ?? '').trim();
   if (role.length < 2 || role.length > 40) throw new Refused('Name the approver role in 2 to 40 characters, for example Quality.');
-  const ids = Array.isArray(input.approverIds) ? [...new Set(input.approverIds.map(String))].filter((id) => !id.startsWith('sample-')) : [];
-  if (ids.length > 50) throw new Refused('At most 50 approvers.');
-  if (ids.some((id) => !/^[A-Za-z0-9:_-]{1,128}$/.test(id))) throw new Refused('An approver is not a valid Atlassian account.');
+  const accounts = (v: unknown, what: string) => {
+    const list = Array.isArray(v) ? [...new Set(v.map(String))].filter((id) => !id.startsWith('sample-')) : [];
+    if (list.length > 50) throw new Refused(`At most 50 ${what}s.`);
+    if (list.some((id) => !/^[A-Za-z0-9:_-]{1,128}$/.test(id))) throw new Refused(`A ${what} is not a valid Atlassian account.`);
+    return list;
+  };
+  const ids = accounts(input.approverIds, 'approver');
   const config = await loadConfig(deps.store, projectKey);
   // Sample approvers stay, so the sample keeps its story after a real person is added.
   const sampleIds = config.approverIds.filter((id) => config.samplePeople?.some((p) => p.accountId === id));
-  await deps.store.set(keys.config(projectKey), { ...config, approverRole: role, approverIds: [...ids, ...sampleIds] });
+  const testerIds = input.testerIds === undefined ? config.testerIds ?? [] : accounts(input.testerIds, 'tester');
+  await deps.store.set(keys.config(projectKey), { ...config, approverRole: role, approverIds: [...ids, ...sampleIds], testerIds });
   return getSettings(deps, projectKey);
 }
 

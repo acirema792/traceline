@@ -13,7 +13,7 @@ interface IssueState {
   key: string; projectKey: string;
   role?: { role: 'requirement' | 'test' | 'hazard'; safetyClass?: 'A' | 'B' | 'C' };
   record?: { changedAt: string; approvals: Array<{ approverId: string; approvedAt: string }> };
-  runs?: Array<{ version: string; result: string; executedAt: string; source: string }>;
+  runs?: Array<{ version: string; result: string; executedAt: string; source: string; recordedByName?: string }>;
   rationale?: { text: string; by: string; at: string; severity?: string };
   isApprover: boolean; isDefect: boolean; approverRole: string; versions: string[]; textChangedSinceLastSeen: boolean;
 }
@@ -111,7 +111,7 @@ function TestView({ st, reload }: { st: IssueState; reload: () => void }) {
       {runs.length === 0 ? <Text>No runs recorded.</Text> : runs.map((r, i) => (
         <Inline key={i} space="space.100" alignBlock="center">
           <Lozenge appearance={r.result === 'PASS' ? 'success' : 'removed'}>{r.result}</Lozenge>
-          <Text size="small">{r.version} · {r.executedAt.slice(0, 16).replace('T', ' ')} UTC · {r.source}</Text>
+          <Text size="small">{r.version} · {r.executedAt.slice(0, 16).replace('T', ' ')} UTC · {r.recordedByName ? `by ${r.recordedByName}` : r.source}</Text>
         </Inline>
       ))}
       {st.versions.length ? (

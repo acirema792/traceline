@@ -175,37 +175,38 @@ function SampleSetup({ onDone }: { onDone: () => void }) {
   );
 }
 
-interface Settings { approverRole: string; approverIds: string[]; canEdit: boolean; isSample: boolean }
+interface Settings { approverRole: string; approverIds: string[]; testerIds: string[]; canEdit: boolean; isSample: boolean }
 
 /** Who may approve requirements in this project. Only project admins can change it; the server checks. */
 function SettingsView({ projectKey, onBack }: { projectKey: string; onBack: () => void }) {
   const [s, setS] = useState<Settings | null>(null);
   const [role, setRole] = useState('');
   const [ids, setIds] = useState<string[]>([]);
+  const [testers, setTesters] = useState<string[]>([]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
   useEffect(() => {
     call<Settings>('getSettings', { projectKey }).then((r) => {
       if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
-      setS(r.data); setRole(r.data.approverRole); setIds(r.data.approverIds);
+      setS(r.data); setRole(r.data.approverRole); setIds(r.data.approverIds); setTesters(r.data.testerIds);
     });
   }, [projectKey]);
   const save = async () => {
     setSaving(true); setMsg(null);
-    const r = await call<Settings>('saveSettings', { projectKey, approverRole: role, approverIds: ids });
+    const r = await call<Settings>('saveSettings', { projectKey, approverRole: role, approverIds: ids, testerIds: testers });
     setSaving(false);
-    if (r.ok) { setS(r.data); setIds(r.data.approverIds); setMsg({ ok: true, text: 'Saved. The next check uses these approvers.' }); }
+    if (r.ok) { setS(r.data); setIds(r.data.approverIds); setTesters(r.data.testerIds); setMsg({ ok: true, text: 'Saved. The next check uses these people.' }); }
     else setMsg({ ok: false, text: r.error });
   };
   if (!s) return msg ? <SectionMessage appearance="error"><Text>{msg.text}</Text></SectionMessage> : <Spinner label="Loading settings" />;
   return (
     <Stack space="space.200">
-      <Heading size="medium">Who approves requirements in {projectKey}</Heading>
+      <Heading size="medium">Who approves and tests in {projectKey}</Heading>
       <Text>An approval only counts when it comes from someone listed here. For safety class B and C, the approver must also not be the requirement's author.</Text>
       {s.isSample ? <Text size="small" color="color.text.subtle">This is the sample project: its invented approvers (Daniel and Priya) stay in place behind the scenes.</Text> : null}
       {!s.canEdit ? (
         <SectionMessage appearance="information" title="Only project administrators can change this">
-          <Text>Approver role: {s.approverRole}. {s.approverIds.length} approver{s.approverIds.length === 1 ? '' : 's'} named.</Text>
+          <Text>Approver role: {s.approverRole}. {s.approverIds.length} approver{s.approverIds.length === 1 ? '' : 's'} and {s.testerIds.length} tester{s.testerIds.length === 1 ? '' : 's'} named.</Text>
         </SectionMessage>
       ) : (
         <Stack space="space.150">
@@ -220,8 +221,16 @@ function SettingsView({ projectKey, onBack }: { projectKey: string; onBack: () =
             defaultValue={ids}
             onChange={(u: any) => setIds((Array.isArray(u) ? u : u ? [u] : []).map((x: any) => x.id ?? x.accountId).filter(Boolean))}
           />
+          <Text>Only testers listed here can record a test result, and they also need permission to edit the test in Jira.</Text>
+          <UserPicker
+            label="Testers"
+            name="testers"
+            isMulti
+            defaultValue={testers}
+            onChange={(u: any) => setTesters((Array.isArray(u) ? u : u ? [u] : []).map((x: any) => x.id ?? x.accountId).filter(Boolean))}
+          />
           <Inline space="space.100">
-            <Button appearance="primary" onClick={save} isDisabled={saving}>Save approvers</Button>
+            <Button appearance="primary" onClick={save} isDisabled={saving}>Save</Button>
           </Inline>
         </Stack>
       )}

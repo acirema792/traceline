@@ -48,6 +48,8 @@ export interface ProjectConfig {
   approverRole: string;
   /** Account IDs allowed to approve requirements for release. */
   approverIds: string[];
+  /** Account IDs allowed to record test results. Until an admin names any, nobody can. */
+  testerIds?: string[];
   /** Invented people used by the sample project, shown with "(sample)". */
   samplePeople?: Array<{ accountId: string; displayName: string; roles: string[] }>;
 }

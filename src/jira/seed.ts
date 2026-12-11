@@ -172,6 +172,8 @@ export async function seedStep(jira: JiraFetch, store: Store, st: SeedState): Pr
       const config: ProjectConfig = {
         approverRole: s.approverRole,
         approverIds: [st.accountId, ...s.people.filter((p) => p.roles.includes(s.approverRole)).map((p) => p.accountId)],
+        // Whoever creates the sample can record results in it, to try the gate end to end.
+        testerIds: [st.accountId],
         samplePeople: s.people,
       };
       await store.set(keys.config(projectKey), config);

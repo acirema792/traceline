@@ -177,10 +177,39 @@ describe('the agent report', () => {
   });
 });
 
+describe('project settings: who may record test results (escalation F2, decided by the person)', () => {
+  it('only testers named in the settings can record a result; the sample names its creator', async () => {
+    await expect(recordRun(deps(), keyMap['GLU-202'], '2.4.0', 'PASS', 'someone-else', 'manual')).rejects.toThrow(/testers/);
+    await recordRun(deps(), keyMap['GLU-202'], '2.4.0', 'PASS', 'me', 'manual');
+    jira.adminOf.add('GLU');
+    const s = await saveSettings(deps(), 'GLU', { approverRole: 'Quality', approverIds: ['me'], testerIds: ['someone-else'] });
+    expect(s.testerIds).toEqual(['someone-else']);
+    await recordRun(deps(), keyMap['GLU-202'], '2.4.0', 'PASS', 'someone-else', 'manual');
+    await expect(recordRun(deps(), keyMap['GLU-202'], '2.4.0', 'PASS', 'me', 'manual')).rejects.toThrow(/testers/);
+  });
+
+  it('a real project starts with no testers, so nobody can record until an admin names them', async () => {
+    const r = await jira.appFetch('/rest/api/3/issue/bulk', { method: 'POST', body: { issueUpdates: [{ fields: { project: { key: 'ACME' }, summary: 'A test', issuetype: { name: 'Task' } } }] } });
+    const key = (await r.json()).issues[0].key;
+    jira.issues.get(key)!.properties.traceline = { role: 'test' };
+    await expect(recordRun(deps(), key, '1.0', 'PASS', 'me', 'manual')).rejects.toThrow(/testers/);
+  });
+
+  it('the panel shows who recorded each run', async () => {
+    jira.users.set('someone-else', 'Ana Tester');
+    jira.adminOf.add('GLU');
+    await saveSettings(deps(), 'GLU', { approverRole: 'Quality', approverIds: ['me'], testerIds: ['someone-else'] });
+    await recordRun(deps(), keyMap['GLU-202'], '2.4.0', 'PASS', 'someone-else', 'manual');
+    const st = await issueState(deps(), keyMap['GLU-202'], 'me');
+    expect(st.runs!.map((r: any) => r.recordedByName)).toContain('Ana Tester');
+    expect(st.runs!.map((r: any) => r.recordedByName)).toContain('sample data');
+  });
+});
+
 describe('project settings: who may approve', () => {
   it('a real project starts with no approvers, so nobody can approve until an admin names them', async () => {
     const s = await getSettings(deps(), 'ACME');
-    expect(s).toEqual({ approverRole: 'Quality', approverIds: [], canEdit: false, isSample: false });
+    expect(s).toEqual({ approverRole: 'Quality', approverIds: [], testerIds: [], canEdit: false, isSample: false });
   });
 
   it('refuses a change from someone who does not administer the project', async () => {
