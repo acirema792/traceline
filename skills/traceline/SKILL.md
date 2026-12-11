@@ -6,7 +6,8 @@ description: Check whether a Jira release (fix version) of regulated software is
 # Traceline release check
 
 Traceline's Forge app exposes two tools through Atlassian's MCP server (`rovo:mcp` module
-`traceline-mcp`). Both are read-only.
+`traceline-mcp`). Neither changes anything in Jira; a check records requirement fingerprints in
+Traceline's own app storage, so later edits can be detected.
 
 | Tool | Input | Returns |
 |---|---|---|

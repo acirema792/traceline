@@ -7,7 +7,7 @@ Jira Cloud developer site, recorded below), **not claimed**.
 
 | # | Claim | Source | Tier |
 |---|---|---|---|
-| F1 | 36 held-out cases: 36/36 correct verdicts, 35/36 exact (verdict and every rule), 0 false READY | `eval/results/latest.json` → `summary`; `npm run eval` | reproducible |
+| F1 | 36 pre-registered cases: 36/36 correct verdicts, 35/36 exact (verdict and every rule), 0 false READY | `eval/results/latest.json` → `summary`; `npm run eval` | reproducible |
 | F2 | Planted gaps blocked: Traceline 19/19, "all issues Done" 0/19, "every requirement has a test link" 2/19 | same, `gapsBlocked` | reproducible |
 | F3 | Clean and look-alike releases cleared: 11/11 | same, `cleanCleared` | reproducible |
 | F4 | Missing-information cases never called READY: Traceline 6/6, baselines 0/6 and 2/6 | same, `unknownNeverReady` | reproducible |
@@ -28,7 +28,7 @@ transition (unit-tested only so far).
 G07 ("Requirement edited after its test passed") expected `APPROVAL_STALE` as well as
 `STALE_VERIFICATION`. In the case's own data the approval is dated *after* the edit, so the
 approval is current and the engine is right not to flag it. The case is left as committed, and the
-miss stays in the table, because editing a held-out case after seeing the result would make the
+miss stays in the table, because editing a pre-registered case after seeing the result would make the
 set development data.
 
 ## F6: commit order

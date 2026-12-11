@@ -4,7 +4,7 @@
 checks the whole chain: requirement → risk control → a test that passed *on this version* → an
 approval by someone allowed to give it. **Code decides; Rovo explains.**
 
-> On 36 held-out cases written before the runner existed: **36/36 correct verdicts, 0 false READY**.
+> On 36 pre-registered cases (written down, with expected verdicts, before the runner existed): **36/36 correct verdicts, 0 false READY**.
 > A "every issue is Done" gate blocked **0 of 19** planted gaps; Traceline blocked **19 of 19**.
 > ([eval/results/latest.md](eval/results/latest.md), rerun with `npm run eval`)
 
@@ -127,7 +127,11 @@ external server and no data leaves Atlassian.
 - A residual-risk rationale stays valid if a closed defect is reopened at the same severity.
 - Approver lists are kept per project key; a project that reuses a deleted project's key inherits
   its approvers.
-- Large releases: a check reads every issue in the fix version; expect several seconds.
+- Large releases: a check reads every issue in the fix version, and Jira's history of each approved
+  class B or C requirement. Simulated with assumed Jira latencies: about 3 s for 50 requirements,
+  9 s for 200, 22 s for 500, near Forge's time limit. Opening the issue panel runs the same check.
+- Lowering a defect's priority, or removing its "affects" link, changes the verdict without a
+  record in Traceline (Jira's own history keeps it).
 
 ## Develop
 

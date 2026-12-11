@@ -11,14 +11,14 @@ const s = JSON.parse(read('eval/results/latest.json')).summary;
 
 describe('README claims match eval/results/latest.json', () => {
   it('headline', () => {
-    expect(readme).toContain(`On ${s.cases} held-out cases`);
+    expect(readme).toContain(`On ${s.cases} pre-registered cases`);
     expect(readme).toContain(`**${s.verdictCorrect}/${s.cases} correct verdicts, ${s.falseReady} false READY**`);
     expect(readme).toContain(`blocked **${s.gapsBlocked.statusOnly} of ${s.gapsBlocked.of}**`);
     expect(readme).toContain(`Traceline blocked **${s.gapsBlocked.traceline} of ${s.gapsBlocked.of}**`);
   });
 
   it('FACTS.md table', () => {
-    expect(facts).toContain(`${s.cases} held-out cases: ${s.verdictCorrect}/${s.cases} correct verdicts, ${s.exact}/${s.cases} exact`);
+    expect(facts).toContain(`${s.cases} pre-registered cases: ${s.verdictCorrect}/${s.cases} correct verdicts, ${s.exact}/${s.cases} exact`);
     expect(facts).toContain(`Traceline ${s.gapsBlocked.traceline}/${s.gapsBlocked.of}, "all issues Done" ${s.gapsBlocked.statusOnly}/${s.gapsBlocked.of}, "every requirement has a test link" ${s.gapsBlocked.linkOnly}/${s.gapsBlocked.of}`);
     expect(facts).toContain(`cleared: ${s.cleanCleared.traceline}/${s.cleanCleared.of}`);
     expect(facts).toContain(`Traceline ${s.unknownNeverReady.traceline}/${s.unknownNeverReady.of}, baselines ${s.unknownNeverReady.statusOnly}/${s.unknownNeverReady.of} and ${s.unknownNeverReady.linkOnly}/${s.unknownNeverReady.of}`);
