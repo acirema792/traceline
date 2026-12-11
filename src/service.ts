@@ -64,6 +64,11 @@ export async function setRole(deps: Deps, issueKey: string, role: RoleProperty |
     if (!config.approverIds.includes(accountId)) {
       throw new Refused(`Only ${config.approverRole} approvers can unmark a requirement or lower its safety class.`);
     }
+    // Otherwise an approver could lower their own requirement to class A and then approve it themselves.
+    const rec = await observeRequirement(deps.store, issue, deps.now());
+    if (authorsOf(issue, rec).includes(accountId)) {
+      throw new Refused(`You wrote ${issue.key}, so someone else in ${config.approverRole} must unmark it or lower its class.`);
+    }
   }
 
   // Written as the user: Jira refuses if they cannot edit the issue.

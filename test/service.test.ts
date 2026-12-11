@@ -221,6 +221,23 @@ describe('roles live in app storage, not in the editable issue property (audit F
     expect((await reqOf('GLU-5'))?.safetyClass).toBe('C');
   });
 
+  it('an approver who wrote the requirement cannot lower its class and then approve it (verifier bypass)', async () => {
+    const issue = jira.issues.get(keyMap['GLU-111'])!;
+    const rec: any = await store.get(`req-${issue.id}`); delete rec.sampleAuthorId; rec.approvals = []; await store.set(`req-${issue.id}`, rec);
+    issue.fields.reporter = { accountId: 'me' };
+    await expect(setRole(deps(), keyMap['GLU-111'], { role: 'requirement', safetyClass: 'A' }, 'me')).rejects.toThrow(/wrote/);
+    await expect(setRole(deps(), keyMap['GLU-111'], null, 'me')).rejects.toThrow(/wrote/);
+  });
+
+  it('a requirement Traceline knew, with no role record (marked earlier or via the API), cannot vanish by deleting its property', async () => {
+    const issue = jira.issues.get(keyMap['GLU-111'])!;
+    store.m.delete(`role-${issue.id}`);
+    delete issue.properties.traceline;
+    const q = await reqOf(keyMap['GLU-111']);
+    expect(q?.verdict).toBe('GAP');
+    expect(q?.safetyClass).toBe('C'); // the strictest class, since the real one is unknown
+  });
+
   it('anyone who can edit the issue may raise a class; an approver may lower it', async () => {
     await setRole(deps(), 'GLU-12', { role: 'requirement', safetyClass: 'B' }, 'stranger');
     expect((await reqOf('GLU-12'))?.safetyClass).toBe('B');
@@ -258,6 +275,26 @@ describe('never READY on what the checker cannot see (audit F6)', () => {
     const { result } = await checkRelease(d, 'GLU', '2.4.0');
     expect(result.verdict).toBe('INCONCLUSIVE');
     expect(result.requirements.find((q) => q.key === keyMap['GLU-107'])?.findings.map((f) => f.rule)).toEqual(['UNREADABLE']);
+  });
+
+  it('an open defect hidden from the person checking makes the release INCONCLUSIVE, not READY (verifier bypass)', async () => {
+    await ready();
+    // A Critical open bug in a project the user cannot browse affects GLU-102. Jira leaves the link out of the user's view.
+    const bug = await jira.fetch('/rest/api/3/issue/bulk', { method: 'POST', body: { issueUpdates: [{ fields: { project: { key: 'GLU' }, summary: 'Hidden overdose bug', issuetype: { name: 'Bug' }, priority: { name: 'Highest' } } }] } });
+    const bugKey = (await bug.json()).issues[0].key;
+    jira.links.push({ type: 'Affects', a: bugKey, b: keyMap['GLU-102'] });
+    const hide = new Set([bugKey]);
+    const userJira: JiraFetch = async (path, init) => {
+      const res = await jira.fetch(path, init);
+      if (!path.startsWith('/rest/api/3/search/jql')) return res;
+      const body = await res.json();
+      const strip = (i: any) => ({ ...i, fields: { ...i.fields, issuelinks: (i.fields.issuelinks ?? []).filter((l: any) => !hide.has((l.inwardIssue ?? l.outwardIssue)?.key)) } });
+      const filtered = { ...body, issues: (body.issues ?? []).filter((i: any) => !hide.has(i.key)).map(strip) };
+      return { ...res, json: async () => filtered };
+    };
+    expect((await checkRelease({ ...deps(), appJira: jira.fetch }, 'GLU', '2.4.0')).result.verdict).toBe('BLOCKED');
+    const { result } = await checkRelease({ ...deps(), jira: userJira, appJira: jira.fetch }, 'GLU', '2.4.0');
+    expect(result.verdict).toBe('INCONCLUSIVE');
   });
 
   it('a release too large to read completely is refused, not judged on part of it', async () => {

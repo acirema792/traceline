@@ -163,12 +163,36 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
   const now = deps.now();
   const config = await loadConfig(store, projectKey);
 
-  const inRelease = await searchAll(jira, `project = ${quote(projectKey)} AND fixVersion = ${quote(version)} ORDER BY key ASC`);
+  const releaseJql = `project = ${quote(projectKey)} AND fixVersion = ${quote(version)} ORDER BY key ASC`;
+  // The app's view of the same release, read alongside, to notice what the person checking cannot see.
+  const checkHidden = !!deps.appJira && deps.appJira !== jira;
+  const [inRelease, appView] = await Promise.all([
+    searchAll(jira, releaseJql),
+    checkHidden ? searchAll(deps.appJira!, releaseJql) : Promise.resolve([] as JiraIssue[]),
+  ]);
+  // Jira leaves out links to issues the caller cannot browse. Add them back, so a hidden test,
+  // hazard or open defect is reported as unreadable instead of silently missing.
+  const appByKey = new Map(appView.map((i) => [i.key, i]));
+  for (const issue of inRelease) {
+    const mine = new Set(linksOf(issue).map((l) => `${l.type}|${l.direction}|${l.other}`));
+    const extra = (appByKey.get(issue.key)?.fields.issuelinks ?? []).filter((l: any) => {
+      const v = linksOf({ ...issue, fields: { issuelinks: [l] } })[0];
+      return v && !mine.has(`${v.type}|${v.direction}|${v.other}`);
+    });
+    if (extra.length) issue.fields = { ...issue.fields, issuelinks: [...(issue.fields.issuelinks ?? []), ...extra] };
+  }
   const roles = new Map<string, RoleProperty | undefined>();
   const resolveRoles = (issues: JiraIssue[]) =>
     Promise.all(issues.filter((i) => !roles.has(i.key)).map(async (i) => { roles.set(i.key, await roleFor(store, i)); }));
   const roleOfKey = (key: string) => roles.get(key);
   await resolveRoles(inRelease);
+  // A requirement Traceline has a record of, but no role record for (marked before roles were app
+  // records, or through the API), must not vanish because someone deleted its issue property. It is
+  // checked at the strictest class, since its real class is unknown.
+  await Promise.all(inRelease.filter((i) => !roles.get(i.key)).map(async (i) => {
+    const [roleRec, reqRec] = await Promise.all([store.get<RoleRecord>(keys.role(i.id)), store.get<RequirementRecord>(keys.requirement(i.id))]);
+    if (!roleRec && reqRec) roles.set(i.key, { role: 'requirement', safetyClass: 'C' });
+  }));
   const reqIssues = inRelease.filter((i) => roleOfKey(i.key)?.role === 'requirement');
   const reqKeys = new Set(reqIssues.map((i) => i.key));
 
@@ -264,10 +288,9 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
 
   // Issues in the release that the person checking cannot see: a hidden requirement or hazard
   // must make the verdict INCONCLUSIVE, never let it be READY.
-  if (deps.appJira && deps.appJira !== jira) {
+  if (checkHidden) {
     const seen = new Set(inRelease.map((i) => i.key));
-    const hidden = (await searchAll(deps.appJira, `project = ${quote(projectKey)} AND fixVersion = ${quote(version)} ORDER BY key ASC`))
-      .filter((i) => !seen.has(i.key));
+    const hidden = appView.filter((i) => !seen.has(i.key));
     const hiddenRoles = await Promise.all(hidden.map((i) => roleFor(store, i)));
     for (const [n, i] of hidden.entries()) {
       const role = hiddenRoles[n];
