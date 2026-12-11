@@ -56,6 +56,10 @@ export async function searchAll(jira: JiraFetch, jql: string): Promise<JiraIssue
   return out;
 }
 
+/** Status for the baselines, by category rather than name: "Listo", "Hecho" and "Done" are all done. */
+const statusOf = (issue: JiraIssue): string | undefined =>
+  issue.fields.status?.statusCategory?.key === 'done' ? 'Done' : issue.fields.status?.name;
+
 const quote = (s: string) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 
 async function fetchByKeys(jira: JiraFetch, wanted: string[]): Promise<Map<string, JiraIssue>> {
@@ -140,7 +144,7 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
     if (!issue) { tests.set(key, { key, summary: '(not visible)', runs: [], readable: false }); return; }
     const rec = (await store.get<TestRecord>(keys.test(issue.id))) ?? { runs: [] };
     tests.set(key, {
-      key, summary: issue.fields.summary, status: issue.fields.status?.name, readable: true,
+      key, summary: issue.fields.summary, status: statusOf(issue), readable: true,
       runs: rec.runs.map(({ version: v, result, executedAt }) => ({ version: v, result, executedAt })),
     });
   };
@@ -152,7 +156,7 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
     accountIds.add(authorId);
     requirements.push({
       key: issue.key, summary: issue.fields.summary, safetyClass: role.safetyClass ?? 'C',
-      changedAt: rec.changedAt, authorId, status: issue.fields.status?.name, readable: true,
+      changedAt: rec.changedAt, authorId, status: statusOf(issue), readable: true,
     });
     for (const a of rec.approvals) {
       approvals.push({ requirementKey: issue.key, approverId: a.approverId, approvedAt: a.approvedAt });

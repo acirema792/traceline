@@ -1,7 +1,6 @@
 import Resolver from '@forge/resolver';
-import { Queue } from '@forge/events';
 import { jiraAsApp, jiraAsUser, kvsStore } from './forge/adapters';
-import { seedSample } from './jira/seed';
+import { newSeedState, SEED_STEPS, SeedState, seedStep } from './jira/seed';
 import { observeRequirement, roleOf, searchAll } from './jira/snapshot';
 import {
   approve, checkRelease, issueState, recordRun, Refused, reportText, setRationale, setRole,
@@ -10,7 +9,6 @@ import {
 const now = () => new Date();
 const userDeps = () => ({ jira: jiraAsUser, store: kvsStore, now, userJira: jiraAsUser });
 const appDeps = () => ({ jira: jiraAsApp, store: kvsStore, now });
-const seedQueue = new Queue({ key: 'traceline-seed' });
 const SEED_STATUS = 'seed-status';
 
 /** Turns refusals into a message for the person; other errors are logged and summarised. */
@@ -48,36 +46,43 @@ resolver.define('recordRun', ({ payload, context }) =>
 resolver.define('setRationale', ({ payload, context }) =>
   guarded(() => setRationale(userDeps(), payload.issueKey, payload.text, context.accountId)));
 
-resolver.define('startSeed', ({ context }) => guarded(async () => {
-  const status: any = await kvsStore.get(SEED_STATUS);
-  if (status?.state === 'running' && Date.now() - Date.parse(status.startedAt) < 10 * 60_000) return status;
-  const fresh = { state: 'running', startedAt: new Date().toISOString(), steps: ['Queued'] };
-  await kvsStore.set(SEED_STATUS, fresh);
-  await seedQueue.push({ body: { accountId: context.accountId } });
-  return fresh;
+// The sample project is built in short steps that the page calls one after another,
+// so no single invocation comes near Forge's time limit.
+resolver.define('seedStart', ({ context }) => guarded(async () => {
+  const prev: any = await kvsStore.get(SEED_STATUS);
+  // After a failure, carry on from the failed step instead of building a second half-finished project.
+  const resume = prev?.state === 'failed' && prev.seed?.accountId === context.accountId;
+  const st: SeedState = resume ? prev.seed : newSeedState(context.accountId);
+  if (resume) {
+    await kvsStore.set(SEED_STATUS, { state: 'running', startedAt: new Date().toISOString(), seed: st });
+    return { state: 'running', step: st.step, of: SEED_STEPS, log: st.log };
+  }
+  await kvsStore.set(SEED_STATUS, { state: 'running', startedAt: new Date().toISOString(), seed: st });
+  return { state: 'running', step: 0, of: SEED_STEPS, log: [] };
 }));
 
-resolver.define('seedStatus', () => guarded(async () => (await kvsStore.get(SEED_STATUS)) ?? { state: 'idle', steps: [] }));
-
-export const handler = resolver.getDefinitions();
-
-// ---------- Sample project (async, can take a minute) ----------
-const seedResolver = new Resolver();
-seedResolver.define('seed-listener', async ({ payload }) => {
-  const steps: string[] = [];
-  const progress = async (msg: string) => {
-    steps.push(msg);
-    await kvsStore.set(SEED_STATUS, { state: 'running', startedAt: new Date().toISOString(), steps });
-  };
+resolver.define('seedStep', ({ context }) => guarded(async () => {
+  const status: any = await kvsStore.get(SEED_STATUS);
+  if (!status || status.state !== 'running') return status ?? { state: 'idle' };
+  const st: SeedState = status.seed;
+  if (st.accountId !== context.accountId) throw new Refused('Someone else is creating the sample project right now. Try again in a minute.');
   try {
-    const out = await seedSample(jiraAsApp, kvsStore, String(payload.accountId), (m) => { void progress(m); });
-    await kvsStore.set(SEED_STATUS, { state: 'done', finishedAt: new Date().toISOString(), steps, projectKey: out.projectKey, version: out.version });
+    const next = await seedStep(jiraAsApp, kvsStore, st);
+    const done = next.step >= SEED_STEPS;
+    const out = done
+      ? { state: 'done', projectKey: next.projectKey, version: '2.4.0', log: next.log, step: next.step, of: SEED_STEPS }
+      : { state: 'running', step: next.step, of: SEED_STEPS, log: next.log };
+    await kvsStore.set(SEED_STATUS, done ? out : { ...status, seed: next });
+    return out;
   } catch (e: any) {
     console.error('Seeding failed', e?.stack ?? e);
-    await kvsStore.set(SEED_STATUS, { state: 'failed', error: String(e?.message ?? e).slice(0, 500), steps });
+    const failed = { state: 'failed', error: String(e?.message ?? e).slice(0, 500), log: st.log, step: st.step, of: SEED_STEPS, seed: st };
+    await kvsStore.set(SEED_STATUS, failed);
+    return failed;
   }
-});
-export const seedHandler = seedResolver.getDefinitions();
+}));
+
+export const handler = resolver.getDefinitions();
 
 // ---------- Rovo actions and MCP tools ----------
 const actionError = (e: any) =>

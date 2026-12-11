@@ -16,7 +16,7 @@ describe('sample project through the Jira adapter', () => {
   it('creates link types, a project, 34 issues and all statuses Done', () => {
     expect(jira.linkTypes.map((t) => t.name)).toEqual(['Relates', 'Verifies', 'Mitigates', 'Affects']);
     expect(jira.issues.size).toBe(12 + 12 + 6 + 4);
-    expect(jira.issues.get(keyMap['GLU-101'])!.fields.status.name).toBe('Done');
+    expect(jira.issues.get(keyMap['GLU-101'])!.fields.status.statusCategory.key).toBe('done');
   });
 
   it('reproduces every expected verdict of the reference scenario', async () => {
@@ -62,6 +62,14 @@ describe('sample project through the Jira adapter', () => {
     const { result } = await checkRelease(d, 'GLU', '2.4.0');
     expect(reportText({ result, people: {}, approverRole: 'Quality', baselines: { allDone: true, everyRequirementHasATest: true } })).toContain('READY');
     expect(result.verdict).toBe('READY');
+  });
+});
+
+describe('sample project creation', () => {
+  it('skips a key held by a project in the trash', async () => {
+    const j = new FakeJira(); j.trashed.add('GLU');
+    const out = await seedSample(j.fetch, new MemStore(), 'me');
+    expect(out.projectKey).toBe('GLU2');
   });
 });
 

@@ -120,36 +120,41 @@ function HowItDecides({ approverRole }: { approverRole: string }) {
   );
 }
 
+/** Link to Traceline's own page in another project, built from this page's extension id. */
+function tracelineUrl(ctx: any, projectKey: string): string {
+  const m = String(ctx?.localId ?? '').match(/extension\/([0-9a-f-]{36})\/([0-9a-f-]{36})\//);
+  return m ? `/jira/software/projects/${projectKey}/apps/${m[1]}/${m[2]}` : `/browse/${projectKey}`;
+}
+
 function SampleSetup({ onDone }: { onDone: () => void }) {
+  const ctx = useProductContext();
   const [status, setStatus] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    if (status?.state !== 'running') return;
-    const t = setInterval(async () => {
-      const r = await call<any>('seedStatus');
-      if (r.ok) { setStatus(r.data); if (r.data.state !== 'running') clearInterval(t); }
-    }, 2500);
-    return () => clearInterval(t);
-  }, [status?.state]);
   const start = async () => {
     setError(null);
-    const r = await call<any>('startSeed');
-    if (r.ok) setStatus(r.data); else setError(r.error);
+    let r = await call<any>('seedStart');
+    if (!r.ok) { setError(r.error); return; }
+    setStatus(r.data);
+    // One short step per call, so no single invocation comes near Forge's time limit.
+    while (r.ok && r.data.state === 'running') {
+      r = await call<any>('seedStep');
+      if (r.ok) setStatus(r.data); else setError(r.error);
+    }
   };
   if (status?.state === 'running') {
     return (
       <Stack space="space.100">
-        <Text>Creating the GlucoDose sample project. This takes about a minute.</Text>
-        <ProgressBar value={Math.min(0.95, (status.steps?.length ?? 0) / 7)} ariaLabel="Sample project progress" />
-        <Text size="small">{status.steps?.[status.steps.length - 1] ?? 'Queued'}</Text>
+        <Text>Creating the GlucoDose sample project, step {status.step + 1} of {status.of}. This takes about a minute.</Text>
+        <ProgressBar value={status.step / status.of} ariaLabel="Sample project progress" />
+        {status.log.map((l: string, i: number) => <Text key={i} size="small">✓ {l}</Text>)}
       </Stack>
     );
   }
   if (status?.state === 'done') {
     return (
       <SectionMessage appearance="success" title={`Sample project ${status.projectKey} is ready`}>
-        <Text>Open project <Link href={`/browse/${status.projectKey}`}>{status.projectKey}</Link>, then Traceline in its sidebar, and check release {status.version}.</Text>
-        <Button onClick={onDone}>Done</Button>
+        <Text>Release {status.version} of GlucoDose: 12 requirements, 12 tests, 6 hazards and 4 defects, every issue Done.</Text>
+        <Link href={tracelineUrl(ctx, status.projectKey)}>Open Traceline in {status.projectKey}</Link>
       </SectionMessage>
     );
   }
@@ -227,11 +232,14 @@ function App() {
       {busy ? <Spinner label="Tracing the release" /> : null}
 
       {(noVersions || empty || showSample) && !busy ? (
-        <EmptyState
-          header={noVersions ? 'This project has no releases yet' : 'No requirements in this release yet'}
-          description="Mark issues as requirements, tests or hazards from the Traceline panel on each issue, give them this fix version, and link tests with “verifies” and controls with “mitigates”. Or try it on a complete example first."
-          primaryAction={<SampleSetup onDone={() => setShowSample(false)} />}
-        />
+        <Stack space="space.200" alignInline="center">
+          <EmptyState
+            header={noVersions ? 'This project has no releases yet' : 'No requirements in this release yet'}
+            description="Mark issues as requirements, tests or hazards from the Traceline panel on each issue, give them this fix version, and link tests with “verifies” and controls with “mitigates”. Or try it on a complete example first."
+          />
+          {/* UI Kit props can only hold built-in components, so this sits beside EmptyState, not inside it. */}
+          <SampleSetup onDone={() => setShowSample(false)} />
+        </Stack>
       ) : null}
 
       {out && !empty ? (

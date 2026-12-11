@@ -8,7 +8,9 @@ interface Issue { id: string; key: string; project: string; fields: any; propert
 
 const resp = (status: number, body?: unknown): JiraResponse => ({
   status, ok: status >= 200 && status < 300,
-  json: async () => body, text: async () => (typeof body === 'string' ? body : JSON.stringify(body ?? '')),
+  // Like Jira: writes such as issue links and properties succeed with an empty body, and json() on it throws.
+  json: async () => { if (body === undefined) throw new SyntaxError('Unexpected end of JSON input'); return body; },
+  text: async () => (body === undefined ? '' : typeof body === 'string' ? body : JSON.stringify(body)),
 });
 
 export class FakeJira {
@@ -18,11 +20,13 @@ export class FakeJira {
   links: Array<{ type: string; a: string; b: string }> = [];
   users = new Map<string, string>([['me', 'Judge Person']]);
   hidden = new Set<string>();
+  /** Keys held by projects in the trash: GET says 404, create says it exists. */
+  trashed = new Set<string>();
   calls: string[] = [];
   private nextId = 10000;
 
   private view(i: Issue) {
-    const issuelinks = this.links.flatMap((l) => {
+    const issuelinks = this.links.flatMap((l): any[] => {
       if (l.a === i.key) return [{ type: { name: l.type }, outwardIssue: { key: l.b } }];
       if (l.b === i.key) return [{ type: { name: l.type }, inwardIssue: { key: l.a } }];
       return [];
@@ -56,6 +60,9 @@ export class FakeJira {
       this.linkTypes.push(body); return resp(201, body);
     }
     if (p === '/rest/api/3/project' && method === 'POST') {
+      if (this.projects.has(body.key) || this.trashed.has(body.key)) {
+        return resp(400, { errorMessages: [], errors: { projectKey: `Project 'x' uses this project key.` } });
+      }
       const id = String(this.nextId++);
       this.projects.set(body.key, { id, key: body.key, versions: [] });
       return resp(201, { id, key: body.key });
@@ -85,13 +92,14 @@ export class FakeJira {
     }
     if ((m = p.match(/^\/rest\/api\/3\/issue\/([^/]+)\/properties\/([^/]+)$/))) {
       const i = this.issues.get(m[1]); if (!i) return resp(404, 'no issue');
-      if (method === 'PUT') { i.properties[m[2]] = body; return resp(200, {}); }
+      if (method === 'PUT') { i.properties[m[2]] = body; return resp(200); }
       if (method === 'DELETE') { delete i.properties[m[2]]; return resp(204); }
     }
     if ((m = p.match(/^\/rest\/api\/3\/issue\/([^/]+)\/transitions$/))) {
       const i = this.issues.get(m[1]); if (!i) return resp(404, 'no issue');
-      if (method === 'GET') return resp(200, { transitions: [{ id: '31', to: { name: 'Done', statusCategory: { key: 'done' } } }] });
-      i.fields.status = { name: 'Done', statusCategory: { key: 'done' } }; return resp(204);
+      if (method === 'GET') return resp(200, { transitions: [{ id: '31', to: { name: 'Listo', statusCategory: { key: 'done' } } }] });
+      // A Spanish-language site: the done status is called "Listo".
+      i.fields.status = { name: 'Listo', statusCategory: { key: 'done' } }; return resp(204);
     }
     if ((m = p.match(/^\/rest\/api\/3\/issue\/([^/]+)$/))) {
       const i = this.issues.get(m[1]);

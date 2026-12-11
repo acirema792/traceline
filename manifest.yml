@@ -18,23 +18,20 @@ modules:
   jira:workflowValidator:
     - key: traceline-release-validator
       name: Traceline release gate
-      description: Blocks the transition unless every requirement in the issue's fix version is traced to a passing test, its risk controls and an independent approval.
+      description: Blocks the transition unless every requirement in the issue's fix
+        version is traced to a passing test, its risk controls and an
+        independent approval.
       function: validator
   trigger:
     - key: traceline-requirement-edited
       function: on-issue-updated
       events:
         - avi:jira:updated:issue
-  consumer:
-    - key: traceline-seed-consumer
-      queue: traceline-seed
-      resolver:
-        function: seed
-        method: seed-listener
   rovo:agent:
     - key: traceline-agent
       name: Traceline
-      description: Explains whether a regulated software release is ready to ship, citing the Jira issues behind every gap.
+      description: Explains whether a regulated software release is ready to ship,
+        citing the Jira issues behind every gap.
       icon: resource:assets;icon.svg
       prompt: resource:agent-prompt;prompt.txt
       conversationStarters:
@@ -49,10 +46,7 @@ modules:
       name: Check release trace
       function: check-release-action
       actionVerb: GET
-      description: |
-        Checks whether a Jira release (fix version) of regulated software is ready to ship. Returns the release verdict
-        (READY, BLOCKED or INCONCLUSIVE) and, for every requirement, its verifying tests, the hazards it controls,
-        its approval and each gap found, citing issue keys. The verdict is computed by fixed rules, not by a model.
+      description: Checks if a Jira release (fix version) of regulated software is ready to ship. Returns READY, BLOCKED or INCONCLUSIVE, each requirement's tests, hazards and approval, and every gap with issue keys. Fixed rules decide, not a model.
       inputs:
         projectKey:
           title: Project key
@@ -66,11 +60,9 @@ modules:
           description: The fix version name, for example 2.4.0.
     - key: trace-requirement
       name: Trace one requirement
-      function: trace-requirement-action
+      function: trace-req-action
       actionVerb: GET
-      description: |
-        Shows the full trace for one requirement issue in its release: verifying tests and their latest results,
-        hazards it controls, approval, and any gap with the issue keys that prove it.
+      description: Shows the full trace of one requirement issue in its release - verifying tests and results, hazards it controls, approval - and each gap with the issue keys that prove it.
       inputs:
         issueKey:
           title: Requirement issue key
@@ -86,12 +78,9 @@ modules:
   function:
     - key: resolver
       handler: index.handler
-    - key: seed
-      handler: index.seedHandler
-      timeoutSeconds: 900
     - key: check-release-action
       handler: index.checkReleaseAction
-    - key: trace-requirement-action
+    - key: trace-req-action
       handler: index.traceRequirementAction
     - key: on-issue-updated
       handler: index.onIssueUpdated
@@ -107,12 +96,13 @@ resources:
   - key: agent-prompt
     path: static/agent
 app:
-  id: ari:cloud:ecosystem::app/REPLACE-ME
+  id: ari:cloud:ecosystem::app/5bc3038b-02a3-4644-b7fc-968740a2f10a
   runtime:
     name: nodejs24.x
   rovo:
     tag: trace
-    description: Release gate for regulated software in Jira; traces requirements to tests, risks, approvals
+    description: Release gate for regulated software in Jira; traces requirements to
+      tests, risks, approvals
     keywords:
       - release-gate
       - traceability
