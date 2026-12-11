@@ -1,6 +1,6 @@
 # Loop state
 
-Round: 0 (baseline recorded, round 1 audit next)
+Round: 1 (audit done, fixing)
 Updated: 2026-12-11 00:56 UTC
 
 ## Baseline (commit f2c902e)
@@ -13,11 +13,26 @@ Updated: 2026-12-11 00:56 UTC
 ## Scores
 | Round | Score | Notes |
 |---|---|---|
+| 1 | 6.6 (hygiene 5.5) | MAX_REACHABLE 7.4 under constraints; 4 S3, 6 S2, 7 S1 |
 
-## Open findings
-(none yet)
+## Open findings (round 1; details in loop/audits/round-1.md)
+- F1 S3 role/class in editable issue property → fix: app-owned role record
+- F2 S3 recordRun has no permission check → fix: EDIT_ISSUES on the test
+- F3 S3 seeding as app for any user → fix: require Jira admin
+- F4 S3 validator/trigger untested; README claims a unit test → fix: move to service, test
+- F5 S2 sequential calls, slow → parallelize
+- F6 S2 truncated search / hidden issues can give READY → INCONCLUSIVE
+- F7 S2 author = reporter only → creator, reporter and text editors
+- F8 S2 summaries injected into agent text → quote and mark as data
+- F9 S2 rationale only on "Bug"; never expires on severity rise
+- F12, F14, F11(README part), F13(Text nesting) S1: fix
+- F15, F17 S1: deferred (note in README limits)
 
 ## Escalations (for the person)
+- F10: manage:jira-project / manage:jira-configuration exist only for the sample (protected manifest permissions). Recommendation: keep (the one-click sample is the judge path), documented in JUDGES.md.
+- F11: FACTS.md wording "held-out" (protected). README wording fixed; FACTS needs the OK.
+- F13: package.json has a dead `demo` script and unused @forge/events (protected).
+- F16: fake Jira never paginates, one fetch for user and app (protected test machinery).
 - Constraint: the development site's UI is in Spanish; the video must be in English. Needs the person's account language switched, or a fresh English site.
 - Constraint: no installation link yet. Needs a production deploy and "Start sharing" in the developer console (the person's OK).
 - Constraint: the workflow validator has not run on a live transition. Needs the person's OK to add it to the sample project's workflow.
