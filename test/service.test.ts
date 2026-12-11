@@ -149,7 +149,7 @@ describe('speed (audit F5)', () => {
     expect(gapsToClose(result)).toBe(12);
     expect(most).toBeGreaterThanOrEqual(10);
     expect(most).toBeLessThanOrEqual(32); // capped, so a large release doesn't flood storage
-    // About 30 reads: one at a time is over 600 ms; in parallel rounds, well under 300.
+    // About 125 reads: one at a time is over 600 ms; in parallel rounds, well under 300.
     expect(Date.now() - t0).toBeLessThan(300);
   });
 });
@@ -352,6 +352,16 @@ describe('never READY on what the checker cannot see (audit F6)', () => {
     expect(q.verdict).toBe('INCONCLUSIVE');
     await expect(approve({ ...deps(), userJira: limited }, 'GLU-1', 'me')).rejects.toThrow(/history/);
     await expect(approve({ ...deps(), userJira: limited }, 'GLU-1', 'me')).rejects.toBeInstanceOf(Refused);
+  });
+
+  it('a class A requirement needs no history read, so a rate limit there changes nothing (verifier S1)', async () => {
+    const limited: JiraFetch = async (path, init) => /\/changelog/.test(path)
+      ? { ok: false, status: 429, json: async () => ({}), text: async () => 'rate limited' } as any
+      : deps().jira(path, init);
+    const verdictOf = async (d: any) => (await checkRelease(d, 'GLU', '2.4.0')).result.requirements.find((r) => r.key === keyMap['GLU-107'])!.verdict;
+    const before = await verdictOf(deps());
+    expect(before).not.toBe('INCONCLUSIVE');
+    expect(await verdictOf({ ...deps(), jira: limited })).toBe(before);
   });
 
   it('a release too large to read completely is refused, not judged on part of it', async () => {

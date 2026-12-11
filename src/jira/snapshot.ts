@@ -4,6 +4,7 @@
 // Traceline can write them.
 
 import { createHash } from 'node:crypto';
+import { DEFAULT_POLICY } from '../engine/evaluate';
 import type { Anomaly, Approval, Hazard, Person, ReleaseSnapshot, Requirement, Severity, TestCase, TraceLink } from '../engine/types';
 import {
   AnomalyRecord, JiraFetch, keys, LINK_TYPES, ProjectConfig, RequirementRecord, ROLE_PROPERTY, RoleProperty, RoleRecord, Store, TestRecord,
@@ -250,7 +251,8 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
   const authorsFor = async (issue: JiraIssue, rec: RequirementRecord) => {
     const latest = [...rec.approvals].sort((a, b) => Date.parse(b.approvedAt) - Date.parse(a.approvedAt))[0];
     const first = rec.sampleAuthorId ?? issue.fields.reporter?.accountId ?? issue.fields.creator?.accountId ?? 'unknown';
-    if (!latest) return first;
+    // Independence applies only to some classes; for the rest, who wrote it doesn't change the verdict.
+    if (!latest || !DEFAULT_POLICY.independentApprovalFor.includes(roleOfKey(issue.key)?.safetyClass ?? 'C')) return first;
     const authors = await readJira(() => authorsOf(jira, issue, rec)).catch(() => undefined);
     if (!authors) return undefined; // history unreadable: who wrote it is unknown
     return authors.includes(latest.approverId) ? latest.approverId : first;
