@@ -34,12 +34,16 @@ set development data.
 ## F6: commit order
 
 ```
-7d26e92 2026-12-10T18:48:56-05:00  eval/cases.json added (36 cases, expected outcomes)
-3a488e4 2026-12-10T18:49:34-05:00  eval/run.ts and eval/results/latest.* added (first read)
+c74a04e 2026-12-10T18:48:56-05:00  eval/cases.json added (36 cases, expected outcomes)
+3bb8b91 2026-12-10T18:49:34-05:00  eval/run.ts and eval/results/latest.* added (first read)
 ```
 
+Check it with `git log --diff-filter=A --format='%h %cI' -- eval/cases.json eval/run.ts`. (Hashes
+changed on 2026-12-11 when the commit email was set to a GitHub no-reply address before
+publishing; the dates and contents did not.)
+
 The decision logic in `src/engine/evaluate.ts` is unchanged since the first read. Its only later
-commit (56f9625) appended `gapsToClose`, a count used for display.
+commit (9789c79) appended `gapsToClose`, a count used for display.
 
 ## Verified live
 
