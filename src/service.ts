@@ -1,0 +1,167 @@
+// Everything the UI, Rovo actions, MCP tools and the workflow validator call.
+// Permission rules live here, on the server, never in the UI.
+
+import { DEFAULT_POLICY, evaluateRelease } from './engine/evaluate';
+import { linkOnly, statusOnly } from './engine/baselines';
+import type { ReleaseResult, ReleaseSnapshot } from './engine/types';
+import { AnomalyRecord, JiraFetch, keys, ProjectConfig, RequirementRecord, ROLE_PROPERTY, RoleProperty, Store, TestRecord } from './jira/ports';
+import { buildSnapshot, fingerprint, JiraIssue, loadConfig, observeRequirement, roleOf } from './jira/snapshot';
+
+export interface Deps { jira: JiraFetch; store: Store; now: () => Date }
+
+export class Refused extends Error {
+  constructor(message: string) { super(message); this.name = 'Refused'; }
+}
+
+export interface CheckOutput {
+  result: ReleaseResult;
+  people: Record<string, string>;
+  approverRole: string;
+  /** What today's shortcuts would say about the same release. */
+  baselines: { allDone: boolean; everyRequirementHasATest: boolean };
+}
+
+export async function checkRelease(deps: Deps, projectKey: string, version: string): Promise<CheckOutput> {
+  if (!/^[A-Z][A-Z0-9_]{0,19}$/.test(projectKey)) throw new Refused(`"${projectKey}" is not a Jira project key.`);
+  if (!version || version.length > 255) throw new Refused('Give the release (fix version) name.');
+  const snap: ReleaseSnapshot = await buildSnapshot(deps, projectKey, version);
+  const result = evaluateRelease(snap, DEFAULT_POLICY, deps.now());
+  await deps.store.set(keys.lastResult(projectKey, version), { verdict: result.verdict, counts: result.counts, checkedAt: result.checkedAt });
+  return {
+    result,
+    people: Object.fromEntries(snap.people.map((p) => [p.accountId, p.displayName])),
+    approverRole: snap.approverRole,
+    baselines: { allDone: statusOnly(snap) === 'READY', everyRequirementHasATest: linkOnly(snap) === 'READY' },
+  };
+}
+
+async function getIssue(jira: JiraFetch, key: string): Promise<JiraIssue> {
+  if (!/^[A-Z][A-Z0-9_]*-\d+$/.test(key)) throw new Refused(`"${key}" is not an issue key.`);
+  const res = await jira(`/rest/api/3/issue/${key}?fields=summary,description,reporter,project,fixVersions,status,priority,issuetype&properties=${ROLE_PROPERTY}`);
+  if (res.status === 404) throw new Refused(`${key} does not exist or you cannot see it.`);
+  if (!res.ok) throw new Error(`Reading ${key} failed (${res.status})`);
+  return res.json();
+}
+
+export async function setRole(deps: Deps, issueKey: string, role: RoleProperty | null): Promise<void> {
+  const issue = await getIssue(deps.jira, issueKey);
+  if (role === null) {
+    const res = await deps.jira(`/rest/api/3/issue/${issue.key}/properties/${ROLE_PROPERTY}`, { method: 'DELETE' });
+    if (!res.ok && res.status !== 404) throw new Refused(`You cannot change ${issue.key} (${res.status}).`);
+    return;
+  }
+  if (!['requirement', 'test', 'hazard'].includes(role.role)) throw new Refused('Unknown role.');
+  if (role.role === 'requirement' && !['A', 'B', 'C'].includes(role.safetyClass ?? '')) throw new Refused('A requirement needs safety class A, B or C.');
+  const body: RoleProperty = role.role === 'requirement' ? { role: 'requirement', safetyClass: role.safetyClass } : { role: role.role };
+  // Written as the user: Jira refuses if they cannot edit the issue.
+  const res = await deps.jira(`/rest/api/3/issue/${issue.key}/properties/${ROLE_PROPERTY}`, { method: 'PUT', body });
+  if (!res.ok) throw new Refused(`You cannot change ${issue.key} (${res.status}).`);
+  if (body.role === 'requirement') await observeRequirement(deps.store, { ...issue, properties: { [ROLE_PROPERTY]: body } }, deps.now());
+}
+
+export async function approve(deps: Deps & { userJira: JiraFetch }, issueKey: string, accountId: string): Promise<{ approvedAt: string }> {
+  // Read as the user, so someone who cannot see the issue cannot approve it.
+  const issue = await getIssue(deps.userJira, issueKey);
+  const role = roleOf(issue);
+  if (role?.role !== 'requirement') throw new Refused(`${issue.key} is not marked as a requirement.`);
+  const projectKey = issue.fields.project?.key;
+  const config = await loadConfig(deps.store, projectKey);
+  if (!config.approverIds.includes(accountId)) {
+    throw new Refused(`Only ${config.approverRole} approvers for ${projectKey} can approve requirements. Ask a project admin to add you in Traceline settings.`);
+  }
+  const rec = await observeRequirement(deps.store, issue, deps.now());
+  const authorId = rec.sampleAuthorId ?? issue.fields.reporter?.accountId;
+  const cls = role.safetyClass ?? 'C';
+  if (authorId === accountId && DEFAULT_POLICY.independentApprovalFor.includes(cls)) {
+    throw new Refused(`${issue.key} is safety class ${cls}. You wrote it, so someone else in ${config.approverRole} must approve it.`);
+  }
+  const approvedAt = deps.now().toISOString();
+  const updated: RequirementRecord = { ...rec, approvals: [...rec.approvals, { approverId: accountId, approvedAt, hash: rec.hash }] };
+  await deps.store.set(keys.requirement(issue.id), updated);
+  return { approvedAt };
+}
+
+export async function recordRun(
+  deps: Deps & { userJira: JiraFetch },
+  issueKey: string, version: string, result: 'PASS' | 'FAIL' | 'BLOCKED', recordedBy: string, source: 'manual' | 'ci',
+): Promise<void> {
+  if (!['PASS', 'FAIL', 'BLOCKED'].includes(result)) throw new Refused('Result must be PASS, FAIL or BLOCKED.');
+  const issue = await getIssue(deps.userJira, issueKey);
+  if (roleOf(issue)?.role !== 'test') throw new Refused(`${issue.key} is not marked as a test.`);
+  const projectKey = issue.fields.project?.key;
+  const versions = await deps.jira(`/rest/api/3/project/${projectKey}/versions`);
+  if (!versions.ok || !(await versions.json()).some((v: any) => v.name === version)) {
+    throw new Refused(`${projectKey} has no version "${version}".`);
+  }
+  const k = keys.test(issue.id);
+  const rec = (await deps.store.get<TestRecord>(k)) ?? { runs: [] };
+  rec.runs.push({ version, result, executedAt: deps.now().toISOString(), recordedBy, source });
+  await deps.store.set(k, rec);
+}
+
+export async function setRationale(deps: Deps & { userJira: JiraFetch }, issueKey: string, text: string, accountId: string): Promise<void> {
+  const issue = await getIssue(deps.userJira, issueKey);
+  const config = await loadConfig(deps.store, issue.fields.project?.key);
+  if (!config.approverIds.includes(accountId)) throw new Refused(`Only ${config.approverRole} approvers can record a residual-risk rationale.`);
+  const clean = text.trim().slice(0, 2000);
+  if (clean.length < 20) throw new Refused('Write at least a sentence: why does this open defect not add unacceptable risk?');
+  const rec: AnomalyRecord = { rationale: { text: clean, by: accountId, at: deps.now().toISOString() } };
+  await deps.store.set(keys.anomaly(issue.id), rec);
+}
+
+export interface IssueState {
+  key: string;
+  projectKey: string;
+  role?: RoleProperty;
+  record?: RequirementRecord;
+  runs?: TestRecord['runs'];
+  rationale?: AnomalyRecord['rationale'];
+  isApprover: boolean;
+  isDefect: boolean;
+  approverRole: string;
+  versions: string[];
+  textChangedSinceLastSeen: boolean;
+}
+
+export async function issueState(deps: Deps & { userJira: JiraFetch }, issueKey: string, accountId: string): Promise<IssueState> {
+  const issue = await getIssue(deps.userJira, issueKey);
+  const projectKey = issue.fields.project?.key;
+  const config: ProjectConfig = await loadConfig(deps.store, projectKey);
+  const role = roleOf(issue);
+  const state: IssueState = {
+    key: issue.key, projectKey, role, isApprover: config.approverIds.includes(accountId),
+    isDefect: issue.fields.issuetype?.name === 'Bug', approverRole: config.approverRole,
+    versions: (issue.fields.fixVersions ?? []).map((v: any) => v.name), textChangedSinceLastSeen: false,
+  };
+  if (role?.role === 'requirement') {
+    const before = await deps.store.get<RequirementRecord>(keys.requirement(issue.id));
+    state.textChangedSinceLastSeen = !!before && before.hash !== fingerprint(issue);
+    state.record = await observeRequirement(deps.store, issue, deps.now());
+  }
+  if (role?.role === 'test') state.runs = (await deps.store.get<TestRecord>(keys.test(issue.id)))?.runs ?? [];
+  if (state.isDefect) state.rationale = (await deps.store.get<AnomalyRecord>(keys.anomaly(issue.id)))?.rationale;
+  return state;
+}
+
+/** Plain-text report for Rovo and MCP clients: every claim cites issue keys, so the model explains rather than decides. */
+export function reportText(out: CheckOutput): string {
+  const r = out.result;
+  const name = (id?: string) => (id ? out.people[id] ?? id : '');
+  const lines = [
+    `Traceline verdict for ${r.projectKey} ${r.version}: ${r.verdict}.`,
+    `Requirements: ${r.counts.traced} traced, ${r.counts.gap} with gaps, ${r.counts.inconclusive} inconclusive, of ${r.counts.total}.`,
+    `Checked at ${r.checkedAt} by engine ${r.engineVersion}. The verdict comes from fixed rules, not from a language model.`,
+    '',
+  ];
+  for (const q of r.requirements) {
+    lines.push(`${q.key} [class ${q.safetyClass}] ${q.verdict}: ${q.summary}` +
+      (q.tests.length ? ` | tests ${q.tests.join(', ')}` : '') + (q.hazards.length ? ` | controls ${q.hazards.join(', ')}` : '') +
+      (q.approvedBy ? ` | approved by ${name(q.approvedBy) || q.approvedBy}` : ''));
+    for (const f of q.findings) lines.push(`  - ${f.kind} ${f.rule}: ${f.message} (evidence: ${f.evidence.join(', ')})`);
+  }
+  if (r.releaseFindings.length) {
+    lines.push('', 'Hazards and defects:');
+    for (const f of r.releaseFindings) lines.push(`  - ${f.kind} ${f.rule}: ${f.message} (evidence: ${f.evidence.join(', ')})`);
+  }
+  return lines.join('\n');
+}

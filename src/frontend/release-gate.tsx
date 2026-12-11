@@ -1,0 +1,265 @@
+import React, { useEffect, useState } from 'react';
+import ForgeReconciler, {
+  Box, Button, DynamicTable, EmptyState, Heading, Inline, Link, Lozenge, ProgressBar, SectionMessage, Select, Spinner,
+  Stack, Strong, Tab, TabList, TabPanel, Tabs, Text, useProductContext, xcss,
+} from '@forge/react';
+import { invoke } from '@forge/bridge';
+import type { Finding, ReleaseResult, RequirementResult } from '../engine/types';
+import { RULE_FIX, RULE_LABEL, VERDICT_APPEARANCE } from './labels';
+
+type Res<T> = { ok: true; data: T } | { ok: false; error: string; refused: boolean };
+interface CheckOutput { result: ReleaseResult; people: Record<string, string>; approverRole: string; baselines: { allDone: boolean; everyRequirementHasATest: boolean } }
+interface Version { name: string; released: boolean }
+
+const call = <T,>(name: string, payload: object = {}) => invoke(name, payload as any) as Promise<Res<T>>;
+const issueLink = (key: string) => <Link href={`/browse/${key}`} openNewTab={false}>{key}</Link>;
+
+const classOrder = { C: 0, B: 1, A: 2 } as const;
+/** Fix order: hazards first, then class C, B, A. */
+function priority(f: Finding, reqs: Map<string, RequirementResult>): number {
+  if (f.rule === 'NO_RISK_CONTROL_LINK' || f.rule === 'HAZARD_CONTROL_UNVERIFIED') return 0;
+  const r = reqs.get(f.subject);
+  return 1 + (r ? classOrder[r.safetyClass] : 3);
+}
+
+function VerdictBanner({ out }: { out: CheckOutput }) {
+  const r = out.result;
+  const gaps = [...r.requirements.flatMap((q) => q.findings), ...r.releaseFindings].filter((f) => f.kind === 'GAP').length;
+  const shortcut = out.baselines.allDone || out.baselines.everyRequirementHasATest;
+  if (r.verdict === 'READY') {
+    return (
+      <SectionMessage appearance="success" title={`${r.version} is ready to release`}>
+        <Text>All {r.counts.total} requirements are traced to a passing test on {r.version}, their hazards are controlled, and each has a valid approval.</Text>
+      </SectionMessage>
+    );
+  }
+  if (r.verdict === 'INCONCLUSIVE') {
+    return (
+      <SectionMessage appearance="warning" title={`${r.version} cannot be confirmed`}>
+        <Text>{r.counts.total === 0 ? 'No requirements are marked in this release yet.' : 'Traceline could not see everything it needs. That is not the same as ready.'}</Text>
+      </SectionMessage>
+    );
+  }
+  return (
+    <SectionMessage appearance="error" title={`${r.version} is blocked: ${gaps} gap${gaps === 1 ? '' : 's'} to close`}>
+      <Text>
+        {r.counts.gap} of {r.counts.total} requirements have gaps
+        {r.releaseFindings.some((f) => f.kind === 'GAP') ? ', and some hazards are not controlled by a verified requirement' : ''}.
+      </Text>
+      {shortcut ? (
+        <Text>
+          <Strong>Why a status check misses this:</Strong>{' '}
+          {out.baselines.allDone ? 'every issue in this release is Done' : ''}
+          {out.baselines.allDone && out.baselines.everyRequirementHasATest ? ' and ' : ''}
+          {out.baselines.everyRequirementHasATest ? 'every requirement has a test linked' : ''}.
+        </Text>
+      ) : null}
+    </SectionMessage>
+  );
+}
+
+function RequirementTable({ out }: { out: CheckOutput }) {
+  const rows = out.result.requirements.map((q) => ({
+    key: q.key,
+    cells: [
+      { key: 'req', content: <Stack space="space.025">{issueLink(q.key)}<Text size="small">{q.summary}</Text></Stack> },
+      { key: 'class', content: <Lozenge appearance={q.safetyClass === 'C' ? 'removed' : q.safetyClass === 'B' ? 'moved' : 'default'}>Class {q.safetyClass}</Lozenge> },
+      { key: 'tests', content: <Inline space="space.050">{q.tests.length ? q.tests.map((k) => <Box key={k}>{issueLink(k)}</Box>) : <Text>none</Text>}</Inline> },
+      { key: 'hazards', content: <Inline space="space.050">{q.hazards.length ? q.hazards.map((k) => <Box key={k}>{issueLink(k)}</Box>) : <Text>–</Text>}</Inline> },
+      { key: 'approval', content: <Text>{q.approvedBy ?? 'not approved'}</Text> },
+      { key: 'verdict', content: <Lozenge appearance={VERDICT_APPEARANCE[q.verdict]} isBold>{q.verdict}</Lozenge> },
+      { key: 'gaps', content: <Stack space="space.025">{q.findings.map((f, i) => <Text key={i} size="small">{RULE_LABEL[f.rule]}</Text>)}</Stack> },
+    ],
+  }));
+  return (
+    <DynamicTable
+      head={{ cells: [
+        { key: 'req', content: 'Requirement' }, { key: 'class', content: 'Safety' }, { key: 'tests', content: 'Verified by' },
+        { key: 'hazards', content: 'Controls hazard' }, { key: 'approval', content: 'Approved by' },
+        { key: 'verdict', content: 'Trace' }, { key: 'gaps', content: 'Gaps' },
+      ] }}
+      rows={rows}
+    />
+  );
+}
+
+function GapList({ out }: { out: CheckOutput }) {
+  const reqs = new Map(out.result.requirements.map((q) => [q.key, q]));
+  const all = [...out.result.releaseFindings, ...out.result.requirements.flatMap((q) => q.findings)]
+    .sort((a, b) => priority(a, reqs) - priority(b, reqs));
+  if (all.length === 0) return <Text>No gaps.</Text>;
+  return (
+    <Stack space="space.150">
+      {all.map((f, i) => (
+        <Box key={i} xcss={xcss({ borderLeftWidth: 'border.width.outline', borderLeftStyle: 'solid', borderLeftColor: f.kind === 'GAP' ? 'color.border.danger' : 'color.border.warning', paddingLeft: 'space.150' })}>
+          <Stack space="space.050">
+            <Inline space="space.100" alignBlock="center">
+              <Lozenge appearance={f.kind === 'GAP' ? 'removed' : 'moved'}>{RULE_LABEL[f.rule]}</Lozenge>
+              {issueLink(f.subject)}
+            </Inline>
+            <Text>{f.message}</Text>
+            <Text size="small" color="color.text.subtlest">Next step: {RULE_FIX[f.rule]}</Text>
+          </Stack>
+        </Box>
+      ))}
+    </Stack>
+  );
+}
+
+function HowItDecides({ approverRole }: { approverRole: string }) {
+  return (
+    <Stack space="space.100">
+      <Text>Traceline's verdict comes from fixed rules in code. The same release data always gives the same verdict, and no language model is involved. The Traceline agent in Rovo only explains the result.</Text>
+      <Text>A requirement is <Strong>traced</Strong> when:</Text>
+      <Text>1. at least one test is linked to it with "verifies", and every such test's latest run on this release passed, after the requirement last changed;</Text>
+      <Text>2. it was approved after its last change by someone in {approverRole}, and, for safety class B or C, not by its author;</Text>
+      <Text>3. no open Major or Critical defect affects it without a recorded residual-risk rationale.</Text>
+      <Text>Every hazard linked to the release needs at least one control requirement ("mitigates"), and each control must be traced.</Text>
+      <Text>If Traceline cannot read something it needs, the answer is <Strong>inconclusive</Strong>, never ready.</Text>
+    </Stack>
+  );
+}
+
+function SampleSetup({ onDone }: { onDone: () => void }) {
+  const [status, setStatus] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (status?.state !== 'running') return;
+    const t = setInterval(async () => {
+      const r = await call<any>('seedStatus');
+      if (r.ok) { setStatus(r.data); if (r.data.state !== 'running') clearInterval(t); }
+    }, 2500);
+    return () => clearInterval(t);
+  }, [status?.state]);
+  const start = async () => {
+    setError(null);
+    const r = await call<any>('startSeed');
+    if (r.ok) setStatus(r.data); else setError(r.error);
+  };
+  if (status?.state === 'running') {
+    return (
+      <Stack space="space.100">
+        <Text>Creating the GlucoDose sample project. This takes about a minute.</Text>
+        <ProgressBar value={Math.min(0.95, (status.steps?.length ?? 0) / 7)} ariaLabel="Sample project progress" />
+        <Text size="small">{status.steps?.[status.steps.length - 1] ?? 'Queued'}</Text>
+      </Stack>
+    );
+  }
+  if (status?.state === 'done') {
+    return (
+      <SectionMessage appearance="success" title={`Sample project ${status.projectKey} is ready`}>
+        <Text>Open project <Link href={`/browse/${status.projectKey}`}>{status.projectKey}</Link>, then Traceline in its sidebar, and check release {status.version}.</Text>
+        <Button onClick={onDone}>Done</Button>
+      </SectionMessage>
+    );
+  }
+  return (
+    <Stack space="space.100">
+      {status?.state === 'failed' || error ? (
+        <SectionMessage appearance="error" title="The sample project could not be created">
+          <Text>{error ?? status.error}</Text>
+          <Text>Creating a project needs Jira admin rights on this site.</Text>
+        </SectionMessage>
+      ) : null}
+      <Button appearance="primary" onClick={start}>Create the GlucoDose sample project</Button>
+    </Stack>
+  );
+}
+
+function App() {
+  const ctx = useProductContext();
+  const projectKey: string | undefined = (ctx?.extension as any)?.project?.key;
+  const [versions, setVersions] = useState<Version[] | null>(null);
+  const [version, setVersion] = useState<string | null>(null);
+  const [out, setOut] = useState<CheckOutput | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [showSample, setShowSample] = useState(false);
+
+  useEffect(() => {
+    if (!projectKey) return;
+    call<Version[]>('versions', { projectKey }).then((r) => {
+      if (!r.ok) { setError(r.error); return; }
+      setVersions(r.data);
+      const pick = r.data.find((v) => !v.released) ?? r.data[0];
+      if (pick) setVersion(pick.name);
+    });
+  }, [projectKey]);
+
+  const check = async (v = version) => {
+    if (!projectKey || !v) return;
+    setBusy(true); setError(null); setOut(null);
+    const r = await call<CheckOutput>('check', { projectKey, version: v });
+    setBusy(false);
+    if (r.ok) setOut(r.data); else setError(r.error);
+  };
+  useEffect(() => { if (version) check(version); }, [version]);
+
+  if (!ctx || versions === null) return error ? <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage> : <Spinner label="Loading releases" />;
+
+  const noVersions = versions.length === 0;
+  const empty = out && out.result.counts.total === 0;
+
+  return (
+    <Stack space="space.200">
+      <Inline spread="space-between" alignBlock="center">
+        <Stack space="space.050">
+          <Heading size="large">Release gate</Heading>
+          <Text color="color.text.subtle">Requirement → risk control → passing test → independent approval, checked for every requirement in the release.</Text>
+        </Stack>
+        <Inline space="space.100" alignBlock="center">
+          {!noVersions ? (
+            <Box xcss={xcss({ width: '180px' })}>
+              <Select
+                inputId="version"
+                aria-label="Release"
+                options={versions.map((v) => ({ label: `${v.name}${v.released ? ' (released)' : ''}`, value: v.name }))}
+                value={version ? { label: version, value: version } : undefined}
+                onChange={(o: any) => setVersion(o.value)}
+              />
+            </Box>
+          ) : null}
+          <Button onClick={() => check()} isDisabled={busy || !version}>Re-check</Button>
+        </Inline>
+      </Inline>
+
+      {error ? <SectionMessage appearance="error" title="Traceline could not check this release"><Text>{error}</Text></SectionMessage> : null}
+      {busy ? <Spinner label="Tracing the release" /> : null}
+
+      {(noVersions || empty || showSample) && !busy ? (
+        <EmptyState
+          header={noVersions ? 'This project has no releases yet' : 'No requirements in this release yet'}
+          description="Mark issues as requirements, tests or hazards from the Traceline panel on each issue, give them this fix version, and link tests with “verifies” and controls with “mitigates”. Or try it on a complete example first."
+          primaryAction={<SampleSetup onDone={() => setShowSample(false)} />}
+        />
+      ) : null}
+
+      {out && !empty ? (
+        <Stack space="space.200">
+          <VerdictBanner out={out} />
+          <Inline space="space.100">
+            <Lozenge appearance="success">{out.result.counts.traced} traced</Lozenge>
+            <Lozenge appearance="removed">{out.result.counts.gap} with gaps</Lozenge>
+            <Lozenge appearance="moved">{out.result.counts.inconclusive} inconclusive</Lozenge>
+            <Text size="small" color="color.text.subtlest">Checked {out.result.checkedAt.replace('T', ' ').slice(0, 16)} UTC · engine {out.result.engineVersion}</Text>
+          </Inline>
+          <Tabs id="traceline-tabs">
+            <TabList>
+              <Tab>Gaps to close</Tab>
+              <Tab>Trace matrix</Tab>
+              <Tab>How it decides</Tab>
+            </TabList>
+            <TabPanel><Box xcss={xcss({ paddingTop: 'space.200' })}><GapList out={out} /></Box></TabPanel>
+            <TabPanel><Box xcss={xcss({ paddingTop: 'space.200' })}><RequirementTable out={out} /></Box></TabPanel>
+            <TabPanel><Box xcss={xcss({ paddingTop: 'space.200' })}><HowItDecides approverRole={out.approverRole} /></Box></TabPanel>
+          </Tabs>
+          <Inline>
+            <Button appearance="subtle" onClick={() => setShowSample(true)}>Create the sample project again</Button>
+          </Inline>
+        </Stack>
+      ) : null}
+    </Stack>
+  );
+}
+
+ForgeReconciler.render(<React.StrictMode><App /></React.StrictMode>);

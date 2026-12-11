@@ -1,0 +1,127 @@
+modules:
+  jira:projectPage:
+    - key: traceline-release-gate
+      resource: release-gate
+      resolver:
+        function: resolver
+      render: native
+      title: Traceline
+      icon: resource:assets;icon.svg
+  jira:issuePanel:
+    - key: traceline-issue-panel
+      resource: issue-panel
+      resolver:
+        function: resolver
+      render: native
+      title: Traceline
+      icon: resource:assets;icon.svg
+  jira:workflowValidator:
+    - key: traceline-release-validator
+      name: Traceline release gate
+      description: Blocks the transition unless every requirement in the issue's fix version is traced to a passing test, its risk controls and an independent approval.
+      function: validator
+  trigger:
+    - key: traceline-requirement-edited
+      function: on-issue-updated
+      events:
+        - avi:jira:updated:issue
+  consumer:
+    - key: traceline-seed-consumer
+      queue: traceline-seed
+      resolver:
+        function: seed
+        method: seed-listener
+  rovo:agent:
+    - key: traceline-agent
+      name: Traceline
+      description: Explains whether a regulated software release is ready to ship, citing the Jira issues behind every gap.
+      icon: resource:assets;icon.svg
+      prompt: resource:agent-prompt;prompt.txt
+      conversationStarters:
+        - Is GLU 2.4.0 ready to release?
+        - Why is GLU 2.4.0 blocked, and what should we fix first?
+        - Trace one requirement for me
+      actions:
+        - check-release-trace
+        - trace-requirement
+  action:
+    - key: check-release-trace
+      name: Check release trace
+      function: check-release-action
+      actionVerb: GET
+      description: |
+        Checks whether a Jira release (fix version) of regulated software is ready to ship. Returns the release verdict
+        (READY, BLOCKED or INCONCLUSIVE) and, for every requirement, its verifying tests, the hazards it controls,
+        its approval and each gap found, citing issue keys. The verdict is computed by fixed rules, not by a model.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The Jira project key, for example GLU.
+        version:
+          title: Release
+          type: string
+          required: true
+          description: The fix version name, for example 2.4.0.
+    - key: trace-requirement
+      name: Trace one requirement
+      function: trace-requirement-action
+      actionVerb: GET
+      description: |
+        Shows the full trace for one requirement issue in its release: verifying tests and their latest results,
+        hazards it controls, approval, and any gap with the issue keys that prove it.
+      inputs:
+        issueKey:
+          title: Requirement issue key
+          type: string
+          required: true
+          description: The requirement's issue key, for example GLU-2.
+  rovo:mcp:
+    - key: traceline-mcp
+      name: Traceline release gate
+      tools:
+        - check-release-trace
+        - trace-requirement
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: seed
+      handler: index.seedHandler
+      timeoutSeconds: 900
+    - key: check-release-action
+      handler: index.checkReleaseAction
+    - key: trace-requirement-action
+      handler: index.traceRequirementAction
+    - key: on-issue-updated
+      handler: index.onIssueUpdated
+    - key: validator
+      handler: index.validateRelease
+resources:
+  - key: release-gate
+    path: src/frontend/release-gate.tsx
+  - key: issue-panel
+    path: src/frontend/issue-panel.tsx
+  - key: assets
+    path: static/assets
+  - key: agent-prompt
+    path: static/agent
+app:
+  id: ari:cloud:ecosystem::app/REPLACE-ME
+  runtime:
+    name: nodejs24.x
+  rovo:
+    tag: trace
+    description: Release gate for regulated software in Jira; traces requirements to tests, risks, approvals
+    keywords:
+      - release-gate
+      - traceability
+      - iec-62304
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - manage:jira-project
+    - manage:jira-configuration
+    - storage:app

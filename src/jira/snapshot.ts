@@ -1,0 +1,231 @@
+// Reads one Jira release into a ReleaseSnapshot for the engine.
+// Issue links, workflow status and priority come from Jira; requirement
+// fingerprints, approvals and test runs come from app storage, where only
+// Traceline can write them.
+
+import { createHash } from 'node:crypto';
+import type { Anomaly, Approval, Hazard, Person, ReleaseSnapshot, Requirement, Severity, TestCase, TraceLink } from '../engine/types';
+import {
+  AnomalyRecord, JiraFetch, keys, LINK_TYPES, ProjectConfig, RequirementRecord, ROLE_PROPERTY, RoleProperty, Store, TestRecord,
+} from './ports';
+
+const FIELDS = ['summary', 'description', 'reporter', 'issuelinks', 'status', 'priority', 'issuetype', 'fixVersions'];
+
+export interface JiraIssue {
+  id: string;
+  key: string;
+  fields: any;
+  properties?: Record<string, any>;
+}
+
+export function fingerprint(issue: JiraIssue): string {
+  return createHash('sha256')
+    .update(String(issue.fields.summary ?? ''))
+    .update('\n')
+    .update(JSON.stringify(issue.fields.description ?? null))
+    .digest('hex');
+}
+
+export function roleOf(issue: JiraIssue): RoleProperty | undefined {
+  const p = issue.properties?.[ROLE_PROPERTY];
+  if (p && (p.role === 'requirement' || p.role === 'test' || p.role === 'hazard')) return p as RoleProperty;
+  return undefined;
+}
+
+export function severityOf(issue: JiraIssue): Severity {
+  const p = String(issue.fields.priority?.name ?? '').toLowerCase();
+  if (p === 'highest' || p === 'blocker' || p === 'critical') return 'Critical';
+  if (p === 'high' || p === 'major') return 'Major';
+  return 'Minor';
+}
+
+export async function searchAll(jira: JiraFetch, jql: string): Promise<JiraIssue[]> {
+  const out: JiraIssue[] = [];
+  let nextPageToken: string | undefined;
+  for (let page = 0; page < 20; page++) {
+    const res = await jira('/rest/api/3/search/jql', {
+      method: 'POST',
+      body: { jql, fields: FIELDS, properties: [ROLE_PROPERTY], maxResults: 100, ...(nextPageToken ? { nextPageToken } : {}) },
+    });
+    if (!res.ok) throw new Error(`Jira search failed (${res.status}): ${(await res.text()).slice(0, 300)}`);
+    const body = await res.json();
+    out.push(...(body.issues ?? []));
+    nextPageToken = body.nextPageToken;
+    if (!nextPageToken || body.isLast) break;
+  }
+  return out;
+}
+
+const quote = (s: string) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+
+async function fetchByKeys(jira: JiraFetch, wanted: string[]): Promise<Map<string, JiraIssue>> {
+  const found = new Map<string, JiraIssue>();
+  for (let i = 0; i < wanted.length; i += 50) {
+    const batch = wanted.slice(i, i + 50);
+    // Keys we cannot see simply do not come back; they are reported as unreadable.
+    for (const issue of await searchAll(jira, `key in (${batch.map(quote).join(',')})`)) found.set(issue.key, issue);
+  }
+  return found;
+}
+
+interface LinkView { type: string; direction: 'outward' | 'inward'; other: string }
+function linksOf(issue: JiraIssue): LinkView[] {
+  return (issue.fields.issuelinks ?? []).flatMap((l: any): LinkView[] => {
+    if (l.outwardIssue) return [{ type: l.type?.name, direction: 'outward', other: l.outwardIssue.key }];
+    if (l.inwardIssue) return [{ type: l.type?.name, direction: 'inward', other: l.inwardIssue.key }];
+    return [];
+  });
+}
+
+export interface SnapshotDeps {
+  jira: JiraFetch;
+  store: Store;
+  now: () => Date;
+}
+
+export async function loadConfig(store: Store, projectKey: string): Promise<ProjectConfig> {
+  return (await store.get<ProjectConfig>(keys.config(projectKey))) ?? { approverRole: 'Quality', approverIds: [] };
+}
+
+/**
+ * Returns the requirement's change time, recording a new fingerprint when the
+ * text changed since Traceline last saw it. This is how an edit made outside
+ * the app makes earlier test passes and approvals stale.
+ */
+export async function observeRequirement(store: Store, issue: JiraIssue, now: Date): Promise<RequirementRecord> {
+  const k = keys.requirement(issue.id);
+  const hash = fingerprint(issue);
+  const rec = await store.get<RequirementRecord>(k);
+  if (!rec) {
+    const fresh: RequirementRecord = { hash, changedAt: now.toISOString(), approvals: [] };
+    await store.set(k, fresh);
+    return fresh;
+  }
+  if (rec.hash !== hash) {
+    const updated = { ...rec, hash, changedAt: now.toISOString() };
+    await store.set(k, updated);
+    return updated;
+  }
+  return rec;
+}
+
+export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, version: string): Promise<ReleaseSnapshot> {
+  const { jira, store } = deps;
+  const now = deps.now();
+  const config = await loadConfig(store, projectKey);
+
+  const inRelease = await searchAll(jira, `project = ${quote(projectKey)} AND fixVersion = ${quote(version)} ORDER BY key ASC`);
+  const reqIssues = inRelease.filter((i) => roleOf(i)?.role === 'requirement');
+  const reqKeys = new Set(reqIssues.map((i) => i.key));
+
+  // Everything linked to a requirement, plus hazards and tests placed in the release directly.
+  const linkedKeys = new Set<string>();
+  for (const r of reqIssues) for (const l of linksOf(r)) linkedKeys.add(l.other);
+  for (const i of inRelease) if (!reqKeys.has(i.key)) linkedKeys.add(i.key);
+  for (const k of reqKeys) linkedKeys.delete(k);
+  const others = await fetchByKeys(jira, [...linkedKeys]);
+  for (const i of inRelease) if (!reqKeys.has(i.key)) others.set(i.key, i);
+
+  const requirements: Requirement[] = [];
+  const approvals: Approval[] = [];
+  const links: TraceLink[] = [];
+  const tests = new Map<string, TestCase>();
+  const hazards = new Map<string, Hazard>();
+  const anomalies = new Map<string, Anomaly>();
+  const accountIds = new Set<string>(config.approverIds);
+
+  const ensureTest = async (key: string) => {
+    if (tests.has(key)) return;
+    const issue = others.get(key);
+    if (!issue) { tests.set(key, { key, summary: '(not visible)', runs: [], readable: false }); return; }
+    const rec = (await store.get<TestRecord>(keys.test(issue.id))) ?? { runs: [] };
+    tests.set(key, {
+      key, summary: issue.fields.summary, status: issue.fields.status?.name, readable: true,
+      runs: rec.runs.map(({ version: v, result, executedAt }) => ({ version: v, result, executedAt })),
+    });
+  };
+
+  for (const issue of reqIssues) {
+    const rec = await observeRequirement(store, issue, now);
+    const role = roleOf(issue)!;
+    const authorId = rec.sampleAuthorId ?? issue.fields.reporter?.accountId ?? 'unknown';
+    accountIds.add(authorId);
+    requirements.push({
+      key: issue.key, summary: issue.fields.summary, safetyClass: role.safetyClass ?? 'C',
+      changedAt: rec.changedAt, authorId, status: issue.fields.status?.name, readable: true,
+    });
+    for (const a of rec.approvals) {
+      approvals.push({ requirementKey: issue.key, approverId: a.approverId, approvedAt: a.approvedAt });
+      accountIds.add(a.approverId);
+    }
+
+    for (const l of linksOf(issue)) {
+      const other = others.get(l.other);
+      const otherRole = other ? roleOf(other)?.role : undefined;
+      if (l.type === LINK_TYPES.verifies.name && l.direction === 'inward') {
+        links.push({ from: l.other, to: issue.key, type: 'verifies' });
+        await ensureTest(l.other);
+      } else if (l.type === LINK_TYPES.mitigates.name && l.direction === 'outward') {
+        links.push({ from: l.other, to: issue.key, type: 'mitigates' });
+        if (!hazards.has(l.other)) {
+          hazards.set(l.other, other
+            ? { key: l.other, summary: other.fields.summary, controlledBy: [], readable: true }
+            : { key: l.other, summary: '(not visible)', controlledBy: [], readable: false });
+        }
+      } else if (l.type === LINK_TYPES.affects.name && l.direction === 'inward') {
+        if (!other) {
+          anomalies.set(l.other, { key: l.other, summary: '(not visible)', severity: 'Minor', open: true, affects: [], readable: false });
+          continue;
+        }
+        const a = anomalies.get(l.other) ?? {
+          key: l.other, summary: other.fields.summary, severity: severityOf(other),
+          open: other.fields.status?.statusCategory?.key !== 'done', affects: [] as string[], readable: true,
+          residualRiskRationale: (await store.get<AnomalyRecord>(keys.anomaly(other.id)))?.rationale?.text,
+        };
+        a.affects.push(issue.key);
+        anomalies.set(l.other, a);
+      } else if (l.type === 'Relates' && otherRole === 'test') {
+        links.push({ from: l.other, to: issue.key, type: 'relates' });
+        await ensureTest(l.other);
+      }
+    }
+  }
+
+  // Hazards in the release with no control at all still count.
+  for (const issue of others.values()) {
+    if (roleOf(issue)?.role === 'hazard' && !hazards.has(issue.key)) {
+      hazards.set(issue.key, { key: issue.key, summary: issue.fields.summary, controlledBy: [], readable: true });
+    }
+  }
+  // Controls that live outside this release: read the hazard's own links.
+  for (const h of hazards.values()) {
+    const issue = others.get(h.key);
+    if (!issue) continue;
+    for (const l of linksOf(issue)) {
+      if (l.type === LINK_TYPES.mitigates.name && l.direction === 'inward' && !reqKeys.has(l.other)) h.controlledBy.push(l.other);
+    }
+  }
+
+  const people = await resolvePeople(jira, config, [...accountIds]);
+  return {
+    projectKey, version, approverRole: config.approverRole,
+    requirements, tests: [...tests.values()], hazards: [...hazards.values()],
+    links, approvals, anomalies: [...anomalies.values()], people,
+  };
+}
+
+async function resolvePeople(jira: JiraFetch, config: ProjectConfig, ids: string[]): Promise<Person[]> {
+  const approvers = new Set(config.approverIds);
+  const sample = new Map((config.samplePeople ?? []).map((p) => [p.accountId, p]));
+  const people: Person[] = [];
+  for (const id of ids) {
+    if (id === 'unknown') continue;
+    const s = sample.get(id);
+    if (s) { people.push({ ...s, displayName: `${s.displayName} (sample)` }); continue; }
+    const res = await jira(`/rest/api/3/user?accountId=${encodeURIComponent(id)}`);
+    if (!res.ok) continue; // unknown account: the engine reports approvals by it as INCONCLUSIVE
+    const u = await res.json();
+    people.push({ accountId: id, displayName: u.displayName ?? id, roles: approvers.has(id) ? [config.approverRole] : [] });
+  }
+  return people;
+}

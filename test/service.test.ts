@@ -1,0 +1,96 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { seedSample } from '../src/jira/seed';
+import { approve, checkRelease, recordRun, Refused, reportText, setRationale, setRole } from '../src/service';
+import { EXPECTED } from '../src/sample/glucodose';
+import { FakeJira, MemStore } from './fake-jira';
+
+let jira: FakeJira; let store: MemStore; let clock: Date; let keyMap: Record<string, string>;
+const deps = () => ({ jira: jira.fetch, store, now: () => clock, userJira: jira.fetch });
+
+beforeEach(async () => {
+  jira = new FakeJira(); store = new MemStore(); clock = new Date('2026-12-10T12:00:00Z');
+  ({ keyMap } = await seedSample(jira.fetch, store, 'me'));
+});
+
+describe('sample project through the Jira adapter', () => {
+  it('creates link types, a project, 34 issues and all statuses Done', () => {
+    expect(jira.linkTypes.map((t) => t.name)).toEqual(['Relates', 'Verifies', 'Mitigates', 'Affects']);
+    expect(jira.issues.size).toBe(12 + 12 + 6 + 4);
+    expect(jira.issues.get(keyMap['GLU-101'])!.fields.status.name).toBe('Done');
+  });
+
+  it('reproduces every expected verdict of the reference scenario', async () => {
+    const { result, baselines } = await checkRelease(deps(), 'GLU', '2.4.0');
+    expect(result.verdict).toBe(EXPECTED.release);
+    expect(baselines).toEqual({ allDone: true, everyRequirementHasATest: true });
+    for (const [sampleKey, exp] of Object.entries(EXPECTED.requirements)) {
+      const got = result.requirements.find((q) => q.key === keyMap[sampleKey])!;
+      expect({ k: sampleKey, v: got.verdict, r: got.findings.map((f) => f.rule).sort() })
+        .toEqual({ k: sampleKey, v: exp.verdict, r: [...exp.rules].sort() });
+    }
+    for (const [sampleKey, exp] of Object.entries(EXPECTED.hazards)) {
+      const got = [...new Set(result.releaseFindings.filter((f) => f.subject === keyMap[sampleKey]).map((f) => f.rule))].sort();
+      expect({ k: sampleKey, r: got }).toEqual({ k: sampleKey, r: [...exp].sort() });
+    }
+  });
+
+  it('a requirement edited in Jira makes its earlier pass and approval stale', async () => {
+    const key = keyMap['GLU-101'];
+    jira.issues.get(key)!.fields.summary += ' (rounded to 0.1 U)';
+    clock = new Date('2026-12-11T09:00:00Z');
+    const { result } = await checkRelease(deps(), 'GLU', '2.4.0');
+    const q = result.requirements.find((x) => x.key === key)!;
+    expect(q.findings.map((f) => f.rule).sort()).toEqual(['APPROVAL_STALE', 'STALE_VERIFICATION']);
+  });
+
+  it('a hidden test makes its requirement inconclusive, not traced', async () => {
+    jira.hidden.add(keyMap['GLU-201']);
+    const { result } = await checkRelease(deps(), 'GLU', '2.4.0');
+    expect(result.requirements.find((x) => x.key === keyMap['GLU-101'])!.verdict).toBe('INCONCLUSIVE');
+  });
+
+  it('closing every gap turns the release READY', async () => {
+    const d = deps();
+    clock = new Date('2026-12-11T09:00:00Z');
+    await recordRun(d, keyMap['GLU-202'], '2.4.0', 'PASS', 'me', 'manual');
+    await recordRun(d, keyMap['GLU-204'], '2.4.0', 'PASS', 'me', 'manual');
+    jira.links.push({ type: 'Verifies', a: keyMap['GLU-208'], b: keyMap['GLU-108'] });
+    await setRationale(d, keyMap['GLU-301'], 'Stale flag is redrawn within 5 s of wake; dosing screen re-reads CGM before suggesting.', 'me');
+    jira.links.push({ type: 'Mitigates', a: keyMap['GLU-111'], b: keyMap['GLU-406'] });
+    clock = new Date('2026-12-11T10:00:00Z');
+    for (const k of ['GLU-102', 'GLU-105', 'GLU-111']) await approve(d, keyMap[k], 'me');
+    const { result } = await checkRelease(d, 'GLU', '2.4.0');
+    expect(reportText({ result, people: {}, approverRole: 'Quality', baselines: { allDone: true, everyRequirementHasATest: true } })).toContain('READY');
+    expect(result.verdict).toBe('READY');
+  });
+});
+
+describe('rules enforced on the server', () => {
+  it('only configured approvers can approve', async () => {
+    await expect(approve(deps(), keyMap['GLU-102'], 'stranger')).rejects.toThrow(/Only Quality approvers/);
+  });
+  it('the author cannot approve their own class C requirement', async () => {
+    await setRole(deps(), 'GLU-1', { role: 'requirement', safetyClass: 'C' });
+    const issue = jira.issues.get('GLU-1')!; issue.fields.reporter = { accountId: 'me' };
+    store.m.delete(`req-${issue.id}`); // a requirement the judge wrote themselves
+    await expect(approve(deps(), 'GLU-1', 'me')).rejects.toBeInstanceOf(Refused);
+  });
+  it('the author may approve their own class A requirement', async () => {
+    const issue = jira.issues.get(keyMap['GLU-112'])!; issue.fields.reporter = { accountId: 'me' };
+    const rec: any = await store.get(`req-${issue.id}`); delete rec.sampleAuthorId; await store.set(`req-${issue.id}`, rec);
+    await expect(approve(deps(), keyMap['GLU-112'], 'me')).resolves.toHaveProperty('approvedAt');
+  });
+  it('runs can only be recorded on tests and on versions that exist', async () => {
+    await expect(recordRun(deps(), keyMap['GLU-101'], '2.4.0', 'PASS', 'me', 'manual')).rejects.toThrow(/not marked as a test/);
+    await expect(recordRun(deps(), keyMap['GLU-201'], '9.9.9', 'PASS', 'me', 'manual')).rejects.toThrow(/no version/);
+  });
+  it('a one-word rationale is refused', async () => {
+    await expect(setRationale(deps(), keyMap['GLU-301'], 'fine', 'me')).rejects.toThrow(/at least a sentence/);
+  });
+  it('bad project keys and issue keys are refused before any call', async () => {
+    const before = jira.calls.length;
+    await expect(checkRelease(deps(), 'glu"; DROP', '2.4.0')).rejects.toBeInstanceOf(Refused);
+    await expect(approve(deps(), '../../admin', 'me')).rejects.toBeInstanceOf(Refused);
+    expect(jira.calls.length).toBe(before);
+  });
+});
