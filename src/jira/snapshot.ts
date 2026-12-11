@@ -76,7 +76,9 @@ export function severityOf(issue: JiraIssue): Severity {
   return 'Minor';
 }
 
-const MAX_PAGES = 20;
+/** A check reads at most this many issues; Jira decides the page size, so pages are capped separately. */
+const MAX_ISSUES = 2000;
+const MAX_PAGES = 500;
 
 /** Every issue matching the JQL. Throws rather than return part of a result too large to read. */
 export async function searchAll(jira: JiraFetch, jql: string): Promise<JiraIssue[]> {
@@ -90,10 +92,13 @@ export async function searchAll(jira: JiraFetch, jql: string): Promise<JiraIssue
     if (!res.ok) throw new Error(`Jira search failed (${res.status}): ${(await res.text()).slice(0, 300)}`);
     const body = await res.json();
     out.push(...(body.issues ?? []));
+    if (out.length > MAX_ISSUES) break;
     nextPageToken = body.nextPageToken;
     if (!nextPageToken || body.isLast) return out;
   }
-  throw new Error(`This search matched more than ${MAX_PAGES * 100} issues, so Traceline cannot check it completely. Split the release, or narrow it.`);
+  throw new Error(out.length > MAX_ISSUES
+    ? `This search matched more than ${MAX_ISSUES} issues, so Traceline cannot check it completely. Split the release, or narrow it.`
+    : `Jira returned more than ${MAX_PAGES} pages for this search, so Traceline cannot check it completely. Try again, or narrow it.`);
 }
 
 /** Status for the baselines, by category rather than name: "Listo", "Hecho" and "Done" are all done. */

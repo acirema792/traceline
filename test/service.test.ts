@@ -257,6 +257,11 @@ describe('sample project creation', () => {
 });
 
 describe('the fake behaves like Jira (audit F16)', () => {
+  it('the size limit counts issues, not pages: pages of one issue still read the whole release (verifier S1)', async () => {
+    jira.pageSize = 1;
+    expect(gapsToClose((await checkRelease(deps(), 'GLU', '2.4.0')).result)).toBe(12);
+  });
+
   it('a release read in pages of 2 gives the same result as one page', async () => {
     jira.pageSize = 50;
     const whole = (await checkRelease(deps(), 'GLU', '2.4.0')).result;
@@ -459,6 +464,16 @@ describe('never READY on what the checker cannot see (audit F6)', () => {
       return { ok: true, status: 200, json: async () => ({ issues: [], nextPageToken: 'more', isLast: false }), text: async () => '' };
     };
     await expect(checkRelease({ ...deps(), jira: endless }, 'GLU', '2.4.0')).rejects.toThrow(/more than/);
+  });
+
+  it('more than 2000 issues is refused with the issue count, whatever the page size', async () => {
+    let n = 0;
+    const huge: JiraFetch = async (path, init) => {
+      if (!path.startsWith('/rest/api/3/search/jql')) return jira.fetch(path, init);
+      const issues = Array.from({ length: 30 }, () => ({ id: String(++n), key: `GLU-${90000 + n}`, fields: { summary: 'x', issuelinks: [] }, properties: {} }));
+      return { ok: true, status: 200, json: async () => ({ issues, nextPageToken: 'more', isLast: false }), text: async () => '' };
+    };
+    await expect(checkRelease({ ...deps(), jira: huge }, 'GLU', '2.4.0')).rejects.toThrow(/more than 2000 issues/);
   });
 });
 
