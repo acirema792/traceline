@@ -294,10 +294,12 @@ function App() {
 
       {(noVersions || empty || showSample) && !busy ? (
         <Stack space="space.200" alignInline="center">
-          <EmptyState
-            header={noVersions ? 'This project has no releases yet' : 'No requirements in this release yet'}
-            description="Mark issues as requirements, tests or hazards from the Traceline panel on each issue, give them this fix version, and link tests with “verifies” and controls with “mitigates”. Or try it on a complete example first."
-          />
+          {noVersions || empty ? (
+            <EmptyState
+              header={noVersions ? 'This project has no releases yet' : 'No requirements in this release yet'}
+              description="Mark issues as requirements, tests or hazards from the Traceline panel on each issue, give them this fix version, and link tests with “verifies” and controls with “mitigates”. Or try it on a complete example first."
+            />
+          ) : null}
           {/* UI Kit props can only hold built-in components, so this sits beside EmptyState, not inside it. */}
           <SampleSetup onDone={() => setShowSample(false)} />
         </Stack>
