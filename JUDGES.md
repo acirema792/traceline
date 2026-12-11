@@ -1,0 +1,89 @@
+# Traceline: setup and review guide
+
+## Install (about two minutes)
+
+1. Open the **installation link** on the Devpost page and pick your Jira Cloud site. You need to
+   be a site admin to install.
+2. Accept the permissions. What each one is for:
+
+   | Scope | Used for |
+   |---|---|
+   | `read:jira-work` | Reading issues, links, fix versions and statuses in the release |
+   | `write:jira-work` | Marking an issue's role (an issue property), and creating the sample's issues and links |
+   | `read:jira-user` | Showing approvers' and authors' names |
+   | `manage:jira-project` | Creating the sample project and its two releases |
+   | `manage:jira-configuration` | Creating the Verifies, Mitigates and Affects link types if your site lacks them |
+   | `storage:app` | Approvals, test runs, rationales, requirement fingerprints, approver lists |
+
+3. Open any Jira project. **Traceline** appears in the project's navigation (under **More** if
+   the tab bar is full).
+
+Rovo must be on for your site to try the agent. Everything else works without it.
+
+## Create the sample (one minute)
+
+On the Traceline page, click **Create the GlucoDose sample project**. You need to be a Jira
+admin, because it creates a project. Seven steps are shown as they run.
+
+What it adds to your site:
+- a company-managed project **GLU**, "GlucoDose (Traceline sample)" (GLU2 to GLU9 if that key is
+  taken, including by a project in the trash), with releases 2.3.0 and 2.4.0;
+- 34 issues labelled `traceline-sample`: 12 requirements, 12 tests, 6 hazards, 4 defects. All
+  people named in it are invented and shown as "(sample)";
+- the issue link types **Verifies**, **Mitigates** and **Affects**, only if your site doesn't
+  have them.
+
+You are added as an approver of GLU. To remove the sample, move project GLU to the trash; the
+link types stay until you delete them in Jira settings → Issues → Issue linking.
+
+## What to look at
+
+On a freshly created sample, the issue keys are the ones below.
+
+1. **The verdict.** GLU → Traceline: *2.4.0 is blocked: 12 gaps to close.* Under it, *Why a status
+   check misses this: every issue in this release is Done and every requirement has a test
+   linked.* Open the board if you want to check that every card is Done.
+2. **Gaps to close** lists hazards first, then class C, B, A, each with the issue keys and the
+   next step. **Trace matrix** shows each requirement's class, tests, hazards, approver and
+   verdict. **How it decides** lists the rules.
+3. **Close two gaps with one approval.** Open **GLU-5** (class C, approved by its own author),
+   open the **Traceline** panel from the apps button under the title, click **Approve for
+   release**. Back on the Traceline page, click **Re-check**: 10 gaps. GLU-5 is traced, and so is
+   hazard GLU-26, which it controls.
+4. **An approval can't fix a stale test.** Approve **GLU-2**: 9 gaps. GLU-2 still has
+   "Changed after its test passed", because its test passed before the requirement was edited.
+5. **Edit a requirement.** Change GLU-12's summary in Jira. Its panel now shows "Changed after its
+   test passed" and "Changed after approval", and the release gains two gaps. No one had to tell
+   Traceline: a trigger fingerprints the text.
+6. **Accept a residual risk.** Open defect **GLU-31** (Major, open). In its Traceline panel, write
+   why its risk is acceptable (20 characters or more). GLU-9 and hazard GLU-28 close.
+7. **Ask Rovo.** Open Rovo, switch to the **Traceline** agent, ask *"Is GLU 2.4.0 ready to
+   release? What should we fix first?"* The verdict and "Gaps to close" number match the page:
+   the agent copies them from the engine's result and is told never to count or change them.
+8. **Approvers.** The **Approvers** button on the Traceline page shows who may approve in this
+   project. Only project or Jira admins can change it; the server asks Jira, as you, before
+   saving.
+
+Steps 3–6 change the sample; to start over, click **Create the sample project again** (it makes a
+new project, GLU2 and so on).
+
+## Try it on your own project
+
+1. **Approvers** → name the people whose approval counts. Until then nothing can be approved.
+2. On each issue, open the Traceline panel and mark it as a requirement (with safety class A, B
+   or C), a test or a hazard.
+3. Put requirements, tests and hazards in a fix version. Link tests to requirements with
+   **verifies**, and requirements to hazards with **mitigates**. Bugs that **affect** a
+   requirement count as anomalies.
+4. Record test results in each test's panel, approve requirements in theirs, and check the
+   release on the Traceline page.
+
+## MCP
+
+The two actions are also exposed as MCP tools through `rovo:mcp` (`traceline-mcp`): *Check
+release trace* and *Trace one requirement*. See [skills/traceline/SKILL.md](skills/traceline/SKILL.md).
+
+## Where the claims come from
+
+[FACTS.md](FACTS.md) lists each number, its source and whether it's reproducible or was verified
+live. `npm test` and `npm run eval` reproduce everything marked reproducible.

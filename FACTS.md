@@ -1,0 +1,63 @@
+# Facts: every claim Traceline makes, and its source
+
+[test/facts.test.ts](test/facts.test.ts) fails if the README drifts from these sources.
+
+Evidence tiers: **reproducible** (a script or test in this repo), **verified live** (seen on a
+Jira Cloud developer site, recorded below), **not claimed**.
+
+| # | Claim | Source | Tier |
+|---|---|---|---|
+| F1 | 36 held-out cases: 36/36 correct verdicts, 35/36 exact (verdict and every rule), 0 false READY | `eval/results/latest.json` → `summary`; `npm run eval` | reproducible |
+| F2 | Planted gaps blocked: Traceline 19/19, "all issues Done" 0/19, "every requirement has a test link" 2/19 | same, `gapsBlocked` | reproducible |
+| F3 | Clean and look-alike releases cleared: 11/11 | same, `cleanCleared` | reproducible |
+| F4 | Missing-information cases never called READY: Traceline 6/6, baselines 0/6 and 2/6 | same, `unknownNeverReady` | reproducible |
+| F5 | The one miss, G07, is an error in the case, not the engine (below) | `eval/cases.json` G07 | reproducible |
+| F6 | The cases were committed before the runner and its first results, and never edited | `git log --diff-filter=A -- eval/cases.json eval/run.ts` (below) | reproducible |
+| F7 | The GlucoDose sample has 12 requirements, 12 tests, 6 hazards and 4 defects (34 issues) | `src/sample/glucodose.ts`; `test/service.test.ts` | reproducible |
+| F8 | In the sample's release 2.4.0, every issue is Done and every requirement has a test linked, yet it is BLOCKED with 12 gaps to close | `test/service.test.ts` ("states the same gap count…", "reproduces every expected verdict…") | reproducible, and verified live |
+| F9 | 12 rules decide; none involves a language model | `RuleId` in `src/engine/types.ts`; `src/engine/evaluate.ts` imports nothing but types | reproducible |
+| F10 | The Rovo agent's gap count is the engine's, not the model's | `reportText` in `src/service.ts` states `Gaps to close: N`; prompt forbids counting | reproducible (text), verified live (agent) |
+| F11 | Only approvers can approve; authors can't approve their own class B or C requirement; only project or Jira admins can name approvers | `src/service.ts`; `test/service.test.ts` "rules enforced on the server", "project settings" | reproducible |
+
+Not claimed: regulatory certification of any kind, accuracy on real customer data, test
+execution (Traceline records results, it doesn't run tests), the workflow validator on a live
+transition (unit-tested only so far).
+
+## F5: the miss
+
+G07 ("Requirement edited after its test passed") expected `APPROVAL_STALE` as well as
+`STALE_VERIFICATION`. In the case's own data the approval is dated *after* the edit, so the
+approval is current and the engine is right not to flag it. The case is left as committed, and the
+miss stays in the table, because editing a held-out case after seeing the result would make the
+set development data.
+
+## F6: commit order
+
+```
+7d26e92 2026-12-10T18:48:56-05:00  eval/cases.json added (36 cases, expected outcomes)
+3a488e4 2026-12-10T18:49:34-05:00  eval/run.ts and eval/results/latest.* added (first read)
+```
+
+The decision logic in `src/engine/evaluate.ts` is unchanged since the first read. Its only later
+commit (56f9625) appended `gapsToClose`, a count used for display.
+
+## Verified live
+
+On a Jira Cloud developer site with the development build, 2026-12-11 (UTC):
+
+| What | Result |
+|---|---|
+| Create the sample from the Traceline page | Seven steps; project, 2 releases, 34 issues, links, roles, records. When the key GLU was held by a project in the trash, the sample used GLU2 |
+| Release gate on 2.4.0 | BLOCKED, "12 gaps to close", 6 traced and 6 with gaps; the trace matrix matches the expected verdicts |
+| "Why a status check misses this" | "every issue in this release is Done and every requirement has a test linked" (on a Spanish-language site, where Done is "Finalizada") |
+| Approve GLU2-2 in the panel | Recorded; APPROVAL_STALE cleared; STALE_VERIFICATION stayed |
+| Edit GLU2-12's summary in Jira | The trigger re-fingerprinted it; the panel then showed "Changed after its test passed" and "Changed after approval" |
+| Ask the Traceline agent in Rovo | BLOCKED, "Gaps to close: 13" (matching the page after the two changes above), every gap covered, only keys from the result cited |
+| Approvers settings | Editable for a Jira admin; saving kept the sample's verdict at 13 gaps |
+
+Found and fixed while doing this (each with a test that failed before the fix):
+- Jira answers several writes with an empty body; parsing it as JSON failed the sample setup.
+- A project in Jira's trash still holds its key, although reading it returns 404.
+- The "status check" baseline compared status names to "Done"; it now uses the status category.
+- The agent first said "Gaps: 12" when the page said 13: it was counting lines itself.
+- A project created by the app gave its Jira-admin creator no project-admin permission.

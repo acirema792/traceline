@@ -66,6 +66,41 @@ describe('sample project through the Jira adapter', () => {
   });
 });
 
+describe('what a judge can try (JUDGES.md)', () => {
+  const gapsOn = (result: any, key: string) => [
+    ...(result.requirements.find((q: any) => q.key === key)?.findings ?? []),
+    ...result.releaseFindings.filter((f: any) => f.subject === key),
+  ].filter((f: any) => f.kind === 'GAP').length;
+
+  it('issues are numbered in sample order: requirements 1-12, tests 13-24, hazards 25-30, defects 31-34', () => {
+    expect([keyMap['GLU-101'], keyMap['GLU-112'], keyMap['GLU-201'], keyMap['GLU-401'], keyMap['GLU-406'], keyMap['GLU-301']])
+      .toEqual(['GLU-1', 'GLU-12', 'GLU-13', 'GLU-25', 'GLU-30', 'GLU-31']);
+  });
+
+  it('approving GLU-5 as someone other than its author closes its gap and its hazard GLU-26: 12 -> 10', async () => {
+    const d = deps();
+    expect(gapsToClose((await checkRelease(d, 'GLU', '2.4.0')).result)).toBe(12);
+    await approve(d, 'GLU-5', 'me');
+    const { result } = await checkRelease(d, 'GLU', '2.4.0');
+    expect([gapsOn(result, 'GLU-5'), gapsOn(result, 'GLU-26'), gapsToClose(result)]).toEqual([0, 0, 10]);
+  });
+
+  it('a rationale on defect GLU-31 closes GLU-9 and its hazard GLU-28: 12 -> 10', async () => {
+    const d = deps();
+    await setRationale(d, 'GLU-31', 'Stale flag is redrawn within 5 s of wake; dosing re-reads CGM first.', 'me');
+    const { result } = await checkRelease(d, 'GLU', '2.4.0');
+    expect([gapsOn(result, 'GLU-9'), gapsOn(result, 'GLU-28'), gapsToClose(result)]).toEqual([0, 0, 10]);
+  });
+
+  it('approving GLU-2 does not clear its stale test: 12 -> 11', async () => {
+    const d = deps();
+    await approve(d, 'GLU-2', 'me');
+    const { result } = await checkRelease(d, 'GLU', '2.4.0');
+    expect(result.requirements.find((q) => q.key === 'GLU-2')!.findings.map((f) => f.rule)).toEqual(['STALE_VERIFICATION']);
+    expect(gapsToClose(result)).toBe(11);
+  });
+});
+
 describe('the agent report', () => {
   it('states the same gap count the page shows, so the agent never has to count', async () => {
     const out = await checkRelease(deps(), 'GLU', '2.4.0');
