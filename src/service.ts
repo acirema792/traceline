@@ -67,7 +67,7 @@ export async function setRole(deps: Deps, issueKey: string, role: RoleProperty |
     }
     // Otherwise an approver could lower their own requirement to class A and then approve it themselves.
     const rec = await observeRequirement(deps.store, issue, deps.now());
-    if ((await authorsOf(deps.jira, issue, rec)).includes(accountId)) {
+    if ((await authorsOf(deps.jira, issue, rec).catch(() => { throw new Refused(`Traceline could not read the history of ${issue.key} to see who wrote it. Try again in a minute.`); })).includes(accountId)) {
       throw new Refused(`You wrote ${issue.key}, so someone else in ${config.approverRole} must unmark it or lower its class.`);
     }
   }
@@ -95,7 +95,10 @@ export async function approve(deps: Deps & { userJira: JiraFetch }, issueKey: st
   }
   const rec = await observeRequirement(deps.store, issue, deps.now());
   const cls = role.safetyClass ?? 'C';
-  if (DEFAULT_POLICY.independentApprovalFor.includes(cls) && (await authorsOf(deps.userJira, issue, rec)).includes(accountId)) {
+  const authors = DEFAULT_POLICY.independentApprovalFor.includes(cls)
+    ? await authorsOf(deps.userJira, issue, rec).catch(() => { throw new Refused(`Traceline could not read the history of ${issue.key} to see who wrote it. Try again in a minute.`); })
+    : [];
+  if (authors.includes(accountId)) {
     throw new Refused(`${issue.key} is safety class ${cls}. You wrote it, so someone else in ${config.approverRole} must approve it.`);
   }
   const approvedAt = deps.now().toISOString();

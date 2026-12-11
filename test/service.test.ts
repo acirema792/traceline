@@ -267,6 +267,16 @@ describe('roles live in app storage, not in the editable issue property (audit F
     expect(q?.safetyClass).toBe('C'); // the strictest class, since the real one is unknown
   });
 
+  it('a known requirement without a role record ignores an edited property (verifier probes a3, b2)', async () => {
+    const issue = jira.issues.get(keyMap['GLU-111'])!;
+    store.m.delete(`role-${issue.id}`);
+    issue.properties.traceline = { role: 'requirement', safetyClass: 'A' };
+    expect((await reqOf(keyMap['GLU-111']))?.safetyClass).toBe('C');
+    issue.properties.traceline = { role: 'test' };
+    expect((await reqOf(keyMap['GLU-111']))?.verdict).toBe('GAP');
+    expect((await issueState(deps(), keyMap['GLU-111'], 'me')).role?.role).toBe('requirement');
+  });
+
   it('anyone who can edit the issue may raise a class; an approver may lower it', async () => {
     await setRole(deps(), 'GLU-12', { role: 'requirement', safetyClass: 'B' }, 'stranger');
     expect((await reqOf('GLU-12'))?.safetyClass).toBe('B');
@@ -324,6 +334,23 @@ describe('never READY on what the checker cannot see (audit F6)', () => {
     expect((await checkRelease({ ...deps(), appJira: withHistory(() => jira.fetch) }, 'GLU', '2.4.0')).result.verdict).toBe('BLOCKED');
     const { result } = await checkRelease({ ...deps(), jira: userJira, appJira: withHistory(() => jira.fetch) }, 'GLU', '2.4.0');
     expect(result.verdict).toBe('INCONCLUSIVE');
+  });
+
+  it('a failed history read makes that requirement INCONCLUSIVE, not the whole check fail (verifier S2)', async () => {
+    const issue = jira.issues.get('GLU-1')!;
+    issue.fields.creator = { accountId: 'sample-daniel' };
+    const rec: any = await store.get(`req-${issue.id}`);
+    rec.approvals = [{ approverId: 'sample-sam', approvedAt: '2026-12-10T11:00:00Z', hash: rec.hash }];
+    await store.set(`req-${issue.id}`, rec);
+    const limited: JiraFetch = async (path, init) => /\/changelog/.test(path)
+      ? { ok: false, status: 429, json: async () => ({}), text: async () => 'rate limited' } as any
+      : deps().jira(path, init);
+    const { result } = await checkRelease({ ...deps(), jira: limited }, 'GLU', '2.4.0');
+    expect(result.verdict).not.toBe('READY');
+    const q = result.requirements.find((r) => r.key === 'GLU-1')!;
+    expect(q.verdict).toBe('INCONCLUSIVE');
+    await expect(approve({ ...deps(), userJira: limited }, 'GLU-1', 'me')).rejects.toThrow(/history/);
+    await expect(approve({ ...deps(), userJira: limited }, 'GLU-1', 'me')).rejects.toBeInstanceOf(Refused);
   });
 
   it('a release too large to read completely is refused, not judged on part of it', async () => {

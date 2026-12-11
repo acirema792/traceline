@@ -38,8 +38,15 @@ export function roleOf(issue: JiraIssue): RoleProperty | undefined {
  * that Traceline recorded.
  */
 export async function roleFor(store: Store, issue: JiraIssue): Promise<RoleProperty | undefined> {
-  const rec = await store.get<RoleRecord>(keys.role(issue.id));
+  const [rec, known] = await Promise.all([
+    store.get<RoleRecord>(keys.role(issue.id)),
+    store.get<RequirementRecord>(keys.requirement(issue.id)),
+  ]);
   if (rec) return rec.role ? { role: rec.role, ...(rec.role === 'requirement' ? { safetyClass: rec.safetyClass ?? 'C' } : {}) } : undefined;
+  // Traceline has tracked this requirement but has no role record for it (marked before roles were
+  // app records, or through the API). The editable property can no longer change or drop it: it is
+  // a class C requirement until someone sets its role through Traceline.
+  if (known) return { role: 'requirement', safetyClass: 'C' };
   return roleOf(issue);
 }
 
@@ -224,13 +231,6 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
     Promise.all(issues.filter((i) => !roles.has(i.key)).map(async (i) => { roles.set(i.key, await roleFor(store, i)); }));
   const roleOfKey = (key: string) => roles.get(key);
   await resolveRoles(inRelease);
-  // A requirement Traceline has a record of, but no role record for (marked before roles were app
-  // records, or through the API), must not vanish because someone deleted its issue property. It is
-  // checked at the strictest class, since its real class is unknown.
-  await Promise.all(inRelease.filter((i) => !roles.get(i.key)).map(async (i) => {
-    const [roleRec, reqRec] = await Promise.all([store.get<RoleRecord>(keys.role(i.id)), store.get<RequirementRecord>(keys.requirement(i.id))]);
-    if (!roleRec && reqRec) roles.set(i.key, { role: 'requirement', safetyClass: 'C' });
-  }));
   const reqIssues = inRelease.filter((i) => roleOfKey(i.key)?.role === 'requirement');
   const reqKeys = new Set(reqIssues.map((i) => i.key));
 
@@ -245,12 +245,14 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
 
   // The engine checks the latest approval against one author. If that approver wrote any of the
   // text, they are the author that matters; Jira's history is read only for approved requirements.
-  const authorFor = new Map<string, string>();
+  const authorFor = new Map<string, string | undefined>();
+  const readJira = limiter(8); // Jira calls beyond the release search, capped like storage
   const authorsFor = async (issue: JiraIssue, rec: RequirementRecord) => {
     const latest = [...rec.approvals].sort((a, b) => Date.parse(b.approvedAt) - Date.parse(a.approvedAt))[0];
     const first = rec.sampleAuthorId ?? issue.fields.reporter?.accountId ?? issue.fields.creator?.accountId ?? 'unknown';
     if (!latest) return first;
-    const authors = await authorsOf(jira, issue, rec);
+    const authors = await readJira(() => authorsOf(jira, issue, rec)).catch(() => undefined);
+    if (!authors) return undefined; // history unreadable: who wrote it is unknown
     return authors.includes(latest.approverId) ? latest.approverId : first;
   };
 
@@ -294,11 +296,13 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
     const role = roleOfKey(issue.key)!;
     // The engine checks the latest approval against one author. If that approver wrote any of the
     // text, they are the author that matters.
-    const authorId = authorFor.get(issue.key) ?? 'unknown';
-    accountIds.add(authorId);
+    const authorId = authorFor.get(issue.key);
+    if (authorId) accountIds.add(authorId);
     requirements.push({
       key: issue.key, summary: issue.fields.summary, safetyClass: role.safetyClass ?? 'C',
-      changedAt: rec.changedAt, authorId, status: statusOf(issue), readable: true,
+      changedAt: rec.changedAt, authorId: authorId ?? 'unknown', status: statusOf(issue),
+      // If Jira's history could not be read, nobody can say the approver didn't write it.
+      readable: authorFor.has(issue.key) && authorId === undefined ? false : true,
     });
     for (const a of rec.approvals) {
       approvals.push({ requirementKey: issue.key, approverId: a.approverId, approvedAt: a.approvedAt });
