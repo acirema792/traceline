@@ -30,6 +30,12 @@ Updated: 2026-12-11 00:56 UTC
 - Verifier round 1: APPROVE F3, F4, F6, F9, F5. Attempt 2: APPROVE F7, F8, F5 cap; REJECT F1 (property still trusted), README. F1 attempt 3 APPROVED (verifier D), with version quoting and README. Round 1 closed: every finding verified or escalated.
 - F12 team-managed URL: no change needed (the sample is always a company-managed software project; "Open Traceline in GLU2" verified live).
 
+## Round 2 (2026-12-11)
+- Audit: OVERALL 6.7 (R1 6.6). Under the 0.5 noise rule: plateau for code-only work. MAX_REACHABLE 7.2 under constraints; ~7.8 with the person's steps (install link, English video, public repo, live validator, MCP client).
+- Person approved (2026-12-11): production + install link, public repo, Devpost draft, English Jira, validator on GLU3, escalations F11/F13/F16/F2 (tester list), video in their own voice.
+- Done: repo public (github.com/acirema792/traceline), production shared, validator + page + Rovo verified live on current build.
+- Open: F2 attempt 2 and search limit awaiting verifier; F23 (cache authors, panel traces one requirement) and F24 code part deferred; MCP from a real client not tried.
+
 ## Escalations (for the person)
 - F1 residual (cap reached, S2, fail-safe): issues marked only via the property before F1, or via the API, are held as class C requirements once seen, even if later re-marked as tests through the property. Fix would be a one-time migration writing role records from current properties; needs a decision on which side to trust. Documented in README limits.
 - F2 policy: who may record a test result. Now: anyone Jira lets edit the test (EDIT_ISSUES). Alternative: a named tester list per project, or not counting runs recorded by an author of the requirement. Recommendation: keep EDIT_ISSUES and show who recorded each run.

@@ -136,6 +136,56 @@
    "action": "5c41f85",
    "outcome": "success",
    "error": "maker-verified fail-then-pass; small, not separately verified"
+  },
+  {
+   "round": 2,
+   "finding": "F18,F19,F21,F22,F27",
+   "action": "9fb72e6",
+   "outcome": "success"
+  },
+  {
+   "round": 2,
+   "finding": "F11 (approved), F23-F25",
+   "action": "5e5da90",
+   "outcome": "success"
+  },
+  {
+   "round": 2,
+   "finding": "F16 (approved)",
+   "action": "a48751b",
+   "outcome": "success"
+  },
+  {
+   "round": 2,
+   "finding": "F13 (approved)",
+   "action": "3c3eddd",
+   "outcome": "success"
+  },
+  {
+   "round": 2,
+   "finding": "F2 (approved policy)",
+   "action": "62a6bdd",
+   "outcome": "failure",
+   "error": "verifier REJECT: saveSettings resolver dropped testerIds"
+  },
+  {
+   "round": 2,
+   "finding": "F2 attempt 2, F28",
+   "action": "d0fb088",
+   "outcome": "pending"
+  },
+  {
+   "round": 2,
+   "finding": "search limit S1",
+   "action": "362e59f",
+   "outcome": "pending"
+  },
+  {
+   "round": 2,
+   "finding": "F20 live re-run",
+   "action": "7e1be63",
+   "outcome": "success",
+   "error": "maker-verified live"
   }
  ]
 }
