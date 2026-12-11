@@ -118,6 +118,12 @@ external server and no data leaves Atlassian.
   transition yourself to use it.
 - Edits to a test's own text don't yet make its earlier passes stale; only requirement edits do.
 - Taking a requirement out of the release (removing its fix version) is allowed and not flagged.
+- Issues marked only through the issue property (before roles were app records, or through the
+  API) have no role record. Once Traceline has seen one as a requirement it stays a class C
+  requirement, even if the property later says test, until an approver who didn't write it sets
+  its role in the panel. This can block a release; it can't make one READY.
+- When Jira's history of a class B or C requirement can't be read, the reason shown is the
+  general "could not be read".
 - A residual-risk rationale stays valid if a closed defect is reopened at the same severity.
 - Approver lists are kept per project key; a project that reuses a deleted project's key inherits
   its approvers.

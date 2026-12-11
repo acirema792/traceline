@@ -27,10 +27,11 @@ Updated: 2026-12-11 00:56 UTC
 - F9 S2 rationale only on "Bug"; never expires on severity rise
 - F12, F14, F11(README part), F13(Text nesting) S1: fix
 - F15, F17 S1: deferred (note in README limits)
-- Verifier round 1: APPROVE F3, F4, F6, F9, F5. Attempt 2: APPROVE F7, F8, F5 cap; REJECT F1 (property still trusted), README. F1 attempt 3 (final under the cap) awaiting verifier.
+- Verifier round 1: APPROVE F3, F4, F6, F9, F5. Attempt 2: APPROVE F7, F8, F5 cap; REJECT F1 (property still trusted), README. F1 attempt 3 APPROVED (verifier D), with version quoting and README. Round 1 closed: every finding verified or escalated.
 - F12 team-managed URL: no change needed (the sample is always a company-managed software project; "Open Traceline in GLU2" verified live).
 
 ## Escalations (for the person)
+- F1 residual (cap reached, S2, fail-safe): issues marked only via the property before F1, or via the API, are held as class C requirements once seen, even if later re-marked as tests through the property. Fix would be a one-time migration writing role records from current properties; needs a decision on which side to trust. Documented in README limits.
 - F2 policy: who may record a test result. Now: anyone Jira lets edit the test (EDIT_ISSUES). Alternative: a named tester list per project, or not counting runs recorded by an author of the requirement. Recommendation: keep EDIT_ISSUES and show who recorded each run.
 - F10: manage:jira-project / manage:jira-configuration exist only for the sample (protected manifest permissions). Recommendation: keep (the one-click sample is the judge path), documented in JUDGES.md.
 - F11: FACTS.md wording "held-out" (protected). README wording fixed; FACTS needs the OK.

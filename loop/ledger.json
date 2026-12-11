@@ -110,25 +110,32 @@
    "round": 1,
    "finding": "F1",
    "action": "9583336",
-   "outcome": "pending"
+   "outcome": "success"
   },
   {
    "round": 1,
    "finding": "history-read S2",
    "action": "9583336",
-   "outcome": "pending"
+   "outcome": "success"
   },
   {
    "round": 1,
    "finding": "F8 version",
    "action": "b4fe88a",
-   "outcome": "pending"
+   "outcome": "success"
   },
   {
    "round": 1,
    "finding": "docs",
    "action": "b6acedc",
-   "outcome": "pending"
+   "outcome": "success"
+  },
+  {
+   "round": 1,
+   "finding": "history-read S1 (class A)",
+   "action": "5c41f85",
+   "outcome": "success",
+   "error": "maker-verified fail-then-pass; small, not separately verified"
   }
  ]
 }
