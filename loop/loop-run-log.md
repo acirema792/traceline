@@ -10,3 +10,4 @@
 2026-12-11T18:30Z round 3 audit (fresh auditor, HEAD 504462c): OVERALL 7.1 (R2 6.7, +0.4, below the 0.5 noise rule); MAX_REACHABLE 7.3 code/docs, ~7.8 with person steps; gates pass, 116 tests, eval reproduces; new F29 (S2 hazard leaves gate unrecorded, contradicts SUBMISSION claim), F30-F35 S1
 2026-12-11T19:00Z F29: 3 attempts, all rejected by fresh verifiers (d1, c-self, out-of-release re-mark); direction closed at cap, escalated to the person; attempt 3 left uncommitted in the working tree (120 tests, eval unchanged)
 2026-12-11T20:03Z F29 attempt 4 (person-approved): verifier J APPROVE after README wording; 121 tests, eval unchanged; new F36 logged (pre-existing hidden Relates/Blocks hazard gap)
+2026-12-11T20:05Z production 2.3.0 deployed (b5fab1b, pushed); live check: GLU5 2.4.0 blocked, 12 gaps, 6 traced / 6 with gaps; SUBMISSION.md:74 now accurate per verifier J, no Devpost change needed
