@@ -20,8 +20,7 @@ Jira Cloud developer site, recorded below), **not claimed**.
 | F11 | Only approvers can approve; authors can't approve their own class B or C requirement; only project or Jira admins can name approvers | `src/service.ts`; `test/service.test.ts` "rules enforced on the server", "project settings" | reproducible |
 
 Not claimed: regulatory certification of any kind, accuracy on real customer data, test
-execution (Traceline records results, it doesn't run tests), the workflow validator on a live
-transition (unit-tested only so far).
+execution (Traceline records results, it doesn't run tests).
 
 ## F5: the miss
 
@@ -47,15 +46,23 @@ commit (9789c79) appended `gapsToClose`, a count used for display.
 
 ## Verified live
 
-On a Jira Cloud developer site, development environment. Current build (b32f39f, all round-2 fixes),
-2026-12-11 02:55–03:05 UTC, on a site switched to English:
+Production environment, installed on a Jira Cloud developer site from the judges' installation
+link (the development install was removed first), site in English:
+
+| What | Build | When (UTC) | Result |
+|---|---|---|---|
+| Install from the installation link; create the samples GLU4 and GLU5 | after round 2 (version not recorded) | 2026-12-11 03:08–03:44 (logged in 504462c) | Installed; both samples' 2.4.0 BLOCKED with "12 gaps to close" |
+| Workflow validator on GLU5's "Any status → Done" transition | 2.2.0 (fe27d1f) | 2026-12-11 03:37–03:44 (after fe27d1f, logged in 504462c) | A task in 2.4.0 was refused with the BLOCKED message |
+| Release gate on GLU5 2.4.0 | 2.3.0 (b5fab1b) | 2026-12-11 20:05 | BLOCKED, "12 gaps to close", 6 traced and 6 with gaps |
+
+Development environment, build b32f39f (the round-2 fixes up to then; d0fb088 and 362e59f came
+later), 2026-12-11 02:55–03:05 UTC, on a site switched to English:
 
 | What | Result |
 |---|---|
 | Release gate on GLU3 2.4.0 (fresh sample) | BLOCKED, "12 gaps to close", 6 traced and 6 with gaps |
 | Workflow validator on GLU3's "Any status → Done" transition | A task in 2.4.0 was refused: "Traceline: GLU3 2.4.0 is BLOCKED: 12 gaps to close, 0 requirements inconclusive", followed by the first three gaps. Without a fix version: "set the Fix version to the release being approved" |
 | Ask the Traceline agent in Rovo "Is GLU3 release 2.4.0 ready to ship?" | "Verdict: BLOCKED", "Gaps to close: 12", hazards first; every key it cites is in the result |
-| Production | Deployed (version 2.0.0) and shared by installation link |
 
 Earlier build (before the round-1 and round-2 fixes), 2026-12-11 00:30–01:50 UTC, Spanish site:
 

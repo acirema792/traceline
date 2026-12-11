@@ -221,6 +221,67 @@
    "action": "logged",
    "outcome": "noop",
    "error": "hazard hidden from the person checking, linked by Relates/Blocks from outside the release, is ignored (READY); Mitigates-linked gives INCONCLUSIVE. Documented in README Limits"
+  },
+  {
+   "round": 3,
+   "finding": "F30",
+   "action": "attempt 1",
+   "outcome": "failure",
+   "error": "verifier K: production check times later than the commits that logged them"
+  },
+  {
+   "round": 3,
+   "finding": "F31",
+   "action": "attempt 1",
+   "outcome": "failure",
+   "error": "verifier K: 'not a status change' false (closing a defect flips to READY)"
+  },
+  {
+   "round": 3,
+   "finding": "F32",
+   "action": "attempt 1",
+   "outcome": "failure",
+   "error": "verifier K: STATE claimed fixes before verification, wrong F36 severity, missing open findings"
+  },
+  {
+   "round": 3,
+   "finding": "F33",
+   "action": "attempt 1",
+   "outcome": "success"
+  },
+  {
+   "round": 3,
+   "finding": "F30",
+   "action": "attempt 2",
+   "outcome": "failure",
+   "error": "verifier K: correction log line stamped ahead of its write time"
+  },
+  {
+   "round": 3,
+   "finding": "F31",
+   "action": "attempt 2",
+   "outcome": "success"
+  },
+  {
+   "round": 3,
+   "finding": "F32",
+   "action": "attempt 2",
+   "outcome": "failure",
+   "error": "verifier K: STATE 'Updated' stamped ahead of its write time"
+  },
+  {
+   "round": 3,
+   "finding": "F30",
+   "action": "attempt 3",
+   "outcome": "success",
+   "note": "timestamp corrected to write time; verifier K: 'with that fix' passes"
+  },
+  {
+   "round": 3,
+   "finding": "F32",
+   "action": "attempt 3",
+   "outcome": "success",
+   "note": "timestamp corrected to write time; verifier K: 'with that fix, F32 passes'"
   }
  ]
 }

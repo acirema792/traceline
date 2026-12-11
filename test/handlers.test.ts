@@ -41,3 +41,49 @@ describe('resolvers pass every field through (verifier: testers were dropped)', 
     expect((await call('recordRun', { issueKey: key, version: '2.4.0', result: 'PASS' }, 'me')).error).toMatch(/cannot edit/);
   });
 });
+
+// Audit F33: the Rovo actions, the trigger and the validator, called the way Forge calls them.
+describe('Rovo actions, trigger and validator entry points', () => {
+  const byRole = (role: string) => [...h.jira.issues.values()].filter((i: any) => i.properties.traceline?.role === role) as any[];
+  const inRelease = (i: any) => (i.fields.fixVersions ?? []).some((v: any) => v.name === '2.4.0');
+  const mod = () => import('../src/index');
+
+  it('checkReleaseAction takes the project from the Rovo context, upper-cased, and reports the engine count', async () => {
+    const text = await (await mod()).checkReleaseAction({ version: ' 2.4.0 ', context: { jira: { projectKey: ' glu ' } } });
+    expect(text).toContain('Traceline verdict for GLU “2.4.0”: BLOCKED.');
+    expect(text).toContain('Gaps to close: 12 ');
+  });
+
+  it('checkReleaseAction: a release with nothing in it is never READY, and no project is a message, not a throw', async () => {
+    const { checkReleaseAction } = await mod();
+    expect(await checkReleaseAction({ projectKey: 'GLU', version: '9.9.9' })).toContain('GLU “9.9.9”: INCONCLUSIVE.');
+    expect(await checkReleaseAction({ version: '2.4.0' })).toMatch(/^Traceline (could not do that|hit an error): /);
+  });
+
+  it('traceRequirementAction traces a requirement from the context key, and refuses a test', async () => {
+    const { traceRequirementAction } = await mod();
+    const req = byRole('requirement').find(inRelease)!;
+    const text = await traceRequirementAction({ context: { jira: { issueKey: req.key.toLowerCase() } } });
+    expect(text.startsWith(`${req.key} in GLU “2.4.0”: `)).toBe(true);
+    const test = byRole('test')[0];
+    expect(await traceRequirementAction({ issueKey: test.key })).toBe(`${test.key} is not marked as a requirement in Traceline.`);
+  });
+
+  it('onIssueUpdated re-fingerprints a requirement whose summary changed', async () => {
+    const req = byRole('requirement').find(inRelease)!;
+    const before: any = await h.store.get(`req-${req.id}`);
+    req.fields.summary += ' (edited)';
+    await (await mod()).onIssueUpdated({ issue: { key: req.key }, changelog: { items: [{ field: 'summary' }] } });
+    const after: any = await h.store.get(`req-${req.id}`);
+    expect(after.hash).not.toBe(before.hash);
+  });
+
+  it('validateRelease reads args.issue.key and blocks while the release has gaps; no key blocks too', async () => {
+    const { validateRelease } = await mod();
+    const req = byRole('requirement').find(inRelease)!;
+    const out = await validateRelease({ issue: { key: req.key } });
+    expect(out.result).toBe(false);
+    expect(out.errorMessage).toMatch(/^Traceline: GLU 2\.4\.0 is BLOCKED: 12 gaps to close/);
+    expect((await validateRelease({})).result).toBe(false);
+  });
+});

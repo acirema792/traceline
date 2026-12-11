@@ -5,7 +5,7 @@ import type { ReleaseSnapshot } from './types';
 
 export type BaselineVerdict = 'READY' | 'BLOCKED';
 
-/** "Every issue in the release is Done." */
+/** "Every requirement and test in the release is Done." */
 export function statusOnly(snap: ReleaseSnapshot): BaselineVerdict {
   const all = [...snap.requirements, ...snap.tests];
   return all.length > 0 && all.every((i) => i.status === 'Done') ? 'READY' : 'BLOCKED';
