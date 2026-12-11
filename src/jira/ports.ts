@@ -18,8 +18,6 @@ export interface RequirementRecord {
   /** When the text last changed, as far as Traceline has observed. */
   changedAt: string;
   approvals: Array<{ approverId: string; approvedAt: string; hash: string }>;
-  /** People whose edits Traceline saw change the text. They count as authors. */
-  editors?: string[];
   /** Sample data only: the invented author shown instead of the Jira reporter. */
   sampleAuthorId?: string;
 }

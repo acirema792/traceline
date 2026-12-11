@@ -129,7 +129,7 @@ export async function loadConfig(store: Store, projectKey: string): Promise<Proj
  * text changed since Traceline last saw it. This is how an edit made outside
  * the app makes earlier test passes and approvals stale.
  */
-export async function observeRequirement(store: Store, issue: JiraIssue, now: Date, editorId?: string): Promise<RequirementRecord> {
+export async function observeRequirement(store: Store, issue: JiraIssue, now: Date): Promise<RequirementRecord> {
   const k = keys.requirement(issue.id);
   const hash = fingerprint(issue);
   const rec = await store.get<RequirementRecord>(k);
@@ -139,22 +139,38 @@ export async function observeRequirement(store: Store, issue: JiraIssue, now: Da
     return fresh;
   }
   if (rec.hash !== hash) {
-    const editors = editorId && !(rec.editors ?? []).includes(editorId) ? [...(rec.editors ?? []), editorId] : rec.editors;
-    const updated = { ...rec, hash, changedAt: now.toISOString(), ...(editors ? { editors } : {}) };
+    const updated = { ...rec, hash, changedAt: now.toISOString() };
     await store.set(k, updated);
     return updated;
   }
   return rec;
 }
 
+/** Everyone Jira's history shows changing the summary or description, however long ago. */
+export async function textEditors(jira: JiraFetch, issueKey: string): Promise<string[]> {
+  const ids = new Set<string>();
+  for (let startAt = 0, page = 0; page < MAX_PAGES; page++) {
+    const res = await jira(`/rest/api/3/issue/${encodeURIComponent(issueKey)}/changelog?startAt=${startAt}&maxResults=100`);
+    if (!res.ok) throw new Error(`Reading the history of ${issueKey} failed (${res.status}).`);
+    const body = await res.json();
+    const values: any[] = body.values ?? [];
+    for (const h of values) {
+      if ((h.items ?? []).some((i: any) => i.field === 'summary' || i.field === 'description') && h.author?.accountId) ids.add(h.author.accountId);
+    }
+    startAt += values.length;
+    if (body.isLast !== false || values.length === 0) return [...ids];
+  }
+  throw new Error(`${issueKey} has too much history to read completely.`);
+}
+
 /**
  * Everyone who wrote the requirement's text: its creator and reporter (the reporter alone can be
- * changed by anyone with edit rights), and everyone whose edit Traceline saw change the text.
- * The first is the one shown.
+ * changed by anyone with edit rights), and everyone Jira's history shows changing the summary or
+ * description. Read from Jira each time, so it doesn't depend on which of Traceline's entry points
+ * saw an edit first. In the sample, the invented author comes first.
  */
-export function authorsOf(issue: JiraIssue, rec: RequirementRecord): string[] {
-  if (rec.sampleAuthorId) return [rec.sampleAuthorId];
-  const ids = [issue.fields.reporter?.accountId, issue.fields.creator?.accountId, ...(rec.editors ?? [])];
+export async function authorsOf(jira: JiraFetch, issue: JiraIssue, rec: RequirementRecord): Promise<string[]> {
+  const ids = [rec.sampleAuthorId, issue.fields.reporter?.accountId, issue.fields.creator?.accountId, ...(await textEditors(jira, issue.key))];
   return [...new Set(ids.filter((x): x is string => !!x))];
 }
 
@@ -205,12 +221,27 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
   for (const i of inRelease) if (!reqKeys.has(i.key)) others.set(i.key, i);
   await resolveRoles([...others.values()]);
 
+  // The engine checks the latest approval against one author. If that approver wrote any of the
+  // text, they are the author that matters; Jira's history is read only for approved requirements.
+  const authorFor = new Map<string, string>();
+  const authorsFor = async (issue: JiraIssue, rec: RequirementRecord) => {
+    const latest = [...rec.approvals].sort((a, b) => Date.parse(b.approvedAt) - Date.parse(a.approvedAt))[0];
+    const first = rec.sampleAuthorId ?? issue.fields.reporter?.accountId ?? issue.fields.creator?.accountId ?? 'unknown';
+    if (!latest) return first;
+    const authors = await authorsOf(jira, issue, rec);
+    return authors.includes(latest.approverId) ? latest.approverId : first;
+  };
+
   // Read every app record the check needs in parallel rounds, not one key at a time.
   const reqRecords = new Map<string, RequirementRecord>();
   const testRecords = new Map<string, TestRecord | undefined>();
   const anomalyRecords = new Map<string, AnomalyRecord | undefined>();
   await Promise.all([
-    ...reqIssues.map(async (i) => { reqRecords.set(i.key, await observeRequirement(store, i, now)); }),
+    ...reqIssues.map(async (i) => {
+      const rec = await observeRequirement(store, i, now);
+      reqRecords.set(i.key, rec);
+      authorFor.set(i.key, await authorsFor(i, rec));
+    }),
     ...[...others.values()].map(async (i) => {
       const [t, a] = await Promise.all([store.get<TestRecord>(keys.test(i.id)), store.get<AnomalyRecord>(keys.anomaly(i.id))]);
       testRecords.set(i.key, t); anomalyRecords.set(i.key, a);
@@ -241,9 +272,7 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
     const role = roleOfKey(issue.key)!;
     // The engine checks the latest approval against one author. If that approver wrote any of the
     // text, they are the author that matters.
-    const authors = authorsOf(issue, rec);
-    const latest = [...rec.approvals].sort((a, b) => Date.parse(b.approvedAt) - Date.parse(a.approvedAt))[0];
-    const authorId = latest && authors.includes(latest.approverId) ? latest.approverId : authors[0] ?? 'unknown';
+    const authorId = authorFor.get(issue.key) ?? 'unknown';
     accountIds.add(authorId);
     requirements.push({
       key: issue.key, summary: issue.fields.summary, safetyClass: role.safetyClass ?? 'C',

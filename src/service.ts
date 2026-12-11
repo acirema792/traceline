@@ -66,7 +66,7 @@ export async function setRole(deps: Deps, issueKey: string, role: RoleProperty |
     }
     // Otherwise an approver could lower their own requirement to class A and then approve it themselves.
     const rec = await observeRequirement(deps.store, issue, deps.now());
-    if (authorsOf(issue, rec).includes(accountId)) {
+    if ((await authorsOf(deps.jira, issue, rec)).includes(accountId)) {
       throw new Refused(`You wrote ${issue.key}, so someone else in ${config.approverRole} must unmark it or lower its class.`);
     }
   }
@@ -94,7 +94,7 @@ export async function approve(deps: Deps & { userJira: JiraFetch }, issueKey: st
   }
   const rec = await observeRequirement(deps.store, issue, deps.now());
   const cls = role.safetyClass ?? 'C';
-  if (authorsOf(issue, rec).includes(accountId) && DEFAULT_POLICY.independentApprovalFor.includes(cls)) {
+  if (DEFAULT_POLICY.independentApprovalFor.includes(cls) && (await authorsOf(deps.userJira, issue, rec)).includes(accountId)) {
     throw new Refused(`${issue.key} is safety class ${cls}. You wrote it, so someone else in ${config.approverRole} must approve it.`);
   }
   const approvedAt = deps.now().toISOString();
@@ -284,8 +284,7 @@ export async function requirementEdited(deps: Deps, event: any): Promise<void> {
   const key = String(event?.issue?.key ?? '');
   if (!ISSUE_KEY.test(key)) return;
   const [issue] = await searchAll(deps.jira, `key = "${key}"`);
-  const editor = typeof event?.atlassianId === 'string' ? event.atlassianId : undefined;
-  if (issue && (await roleFor(deps.store, issue))?.role === 'requirement') await observeRequirement(deps.store, issue, deps.now(), editor);
+  if (issue && (await roleFor(deps.store, issue))?.role === 'requirement') await observeRequirement(deps.store, issue, deps.now());
 }
 
 /** Blocks a workflow transition unless every release in the issue's fix versions is READY. Fails closed. */
