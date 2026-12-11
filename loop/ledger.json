@@ -172,13 +172,13 @@
    "round": 2,
    "finding": "F2 attempt 2, F28",
    "action": "d0fb088",
-   "outcome": "pending"
+   "outcome": "success"
   },
   {
    "round": 2,
    "finding": "search limit S1",
    "action": "362e59f",
-   "outcome": "pending"
+   "outcome": "success"
   },
   {
    "round": 2,
