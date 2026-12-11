@@ -196,7 +196,7 @@ export function reportText(out: CheckOutput): string {
   const r = out.result;
   const name = (id?: string) => (id ? out.people[id] ?? id : '');
   const lines = [
-    `Traceline verdict for ${r.projectKey} ${r.version}: ${r.verdict}.`,
+    `Traceline verdict for ${r.projectKey} ${quoted(r.version)}: ${r.verdict}.`,
     `Gaps to close: ${gapsToClose(r)} (this is the count to report; do not count the lines yourself).`,
     `Requirements: ${r.counts.traced} traced, ${r.counts.gap} with gaps, ${r.counts.inconclusive} inconclusive, of ${r.counts.total}.`,
     `Checked at ${r.checkedAt} by engine ${r.engineVersion}. The verdict comes from fixed rules, not from a language model.`,
@@ -221,10 +221,10 @@ export function reportText(out: CheckOutput): string {
 export function requirementReport(out: CheckOutput, key: string): string {
   const r = out.result;
   const q = r.requirements.find((x) => x.key === key);
-  if (!q) return `${key} was not found in release ${r.version}.`;
+  if (!q) return `${key} was not found in release ${quoted(r.version)}.`;
   const hazards = r.releaseFindings.filter((f) => f.evidence.includes(key));
   return [
-    `${key} in ${r.projectKey} ${r.version}: ${q.verdict} (class ${q.safetyClass}). ${quoted(q.summary)}`,
+    `${key} in ${r.projectKey} ${quoted(r.version)}: ${q.verdict} (class ${q.safetyClass}). ${quoted(q.summary)}`,
     `Verifying tests: ${q.tests.join(', ') || 'none'}. Risk controls for hazards: ${q.hazards.join(', ') || 'none'}. Approved by: ${q.approvedBy ? quoted(out.people[q.approvedBy] ?? q.approvedBy) : 'nobody'}.`,
     DATA_NOTE,
     ...q.findings.map(findingLine),
