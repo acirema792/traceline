@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { DEFAULT_POLICY } from '../engine/evaluate';
 import type { Anomaly, Approval, Hazard, Person, ReleaseSnapshot, Requirement, Severity, TestCase, TraceLink } from '../engine/types';
 import {
-  AnomalyRecord, JiraFetch, keys, LINK_TYPES, ProjectConfig, RequirementRecord, ROLE_PROPERTY, RoleProperty, RoleRecord, Store, TestRecord,
+  AnomalyRecord, HazardRecord, JiraFetch, keys, LINK_TYPES, ProjectConfig, RequirementRecord, ROLE_PROPERTY, RoleProperty, RoleRecord, Store, TestRecord,
 } from './ports';
 
 const FIELDS = ['summary', 'description', 'reporter', 'creator', 'issuelinks', 'status', 'priority', 'issuetype', 'fixVersions'];
@@ -41,16 +41,22 @@ export function roleOf(issue: JiraIssue): RoleProperty | undefined {
  * that Traceline recorded.
  */
 export async function roleFor(store: Store, issue: JiraIssue): Promise<RoleProperty | undefined> {
-  const [rec, known] = await Promise.all([
+  const [rec, known, knownHazard] = await Promise.all([
     store.get<RoleRecord>(keys.role(issue.id)),
     store.get<RequirementRecord>(keys.requirement(issue.id)),
+    store.get<HazardRecord>(keys.hazard(issue.id)),
   ]);
   if (rec) return rec.role ? { role: rec.role, ...(rec.role === 'requirement' ? { safetyClass: rec.safetyClass ?? 'C' } : {}) } : undefined;
   // Traceline has tracked this requirement but has no role record for it (marked before roles were
   // app records, or through the API). The editable property can no longer change or drop it: it is
   // a class C requirement until someone sets its role through Traceline.
   if (known) return { role: 'requirement', safetyClass: 'C' };
-  return roleOf(issue);
+  // The same for a hazard a check has seen: deleting or changing the property cannot drop it. If the
+  // property now says requirement, it is checked as a requirement, and buildSnapshot still checks
+  // it as a hazard too (audit F29, verifier probe d1).
+  const prop = roleOf(issue);
+  if (knownHazard) return prop?.role === 'requirement' ? prop : { role: 'hazard' };
+  return prop;
 }
 
 const SEVERITY_RANK = { Minor: 0, Major: 1, Critical: 2 } as const;
@@ -253,6 +259,10 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
   await resolveRoles(inRelease);
   const reqIssues = inRelease.filter((i) => roleOfKey(i.key)?.role === 'requirement');
   const reqKeys = new Set(reqIssues.map((i) => i.key));
+  // Requirements that a check has also seen as hazards: they are checked as both.
+  const reqByKey = new Map(reqIssues.map((i) => [i.key, i]));
+  const reqHazards = new Set((await Promise.all(reqIssues.map(async (i) => ((await store.get<HazardRecord>(keys.hazard(i.id))) ? i.key : undefined))))
+    .filter((k): k is string => !!k));
 
   // Everything linked to a requirement, plus hazards and tests placed in the release directly.
   const linkedKeys = new Set<string>();
@@ -262,6 +272,14 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
   const others = await fetchByKeys(jira, [...linkedKeys].filter((k) => !isAlias(k)));
   for (const i of inRelease) if (!reqKeys.has(i.key)) others.set(i.key, i);
   await resolveRoles([...others.values()]);
+  // Remember every hazard seen, so one marked only through the property stays a hazard (audit F29).
+  await Promise.all([...others.values()].filter((i) => roleOfKey(i.key)?.role === 'hazard').map(async (i) => {
+    if (!(await store.get<HazardRecord>(keys.hazard(i.id)))) await store.set<HazardRecord>(keys.hazard(i.id), { seenAt: now.toISOString() });
+  }));
+  // Linked issues a check has seen as hazards that now count as requirements: checked as hazards too,
+  // as in-release ones are (verifier probe zz3). An approver's unmark or "test" in the panel still clears it.
+  const otherHazards = new Set((await Promise.all([...others.values()].filter((i) => roleOfKey(i.key)?.role === 'requirement')
+    .map(async (i) => ((await store.get<HazardRecord>(keys.hazard(i.id))) ? i.key : undefined)))).filter((k): k is string => !!k));
 
   // The engine checks the latest approval against one author. If that approver wrote any of the
   // text, they are the author that matters; Jira's history is read only for approved requirements.
@@ -339,8 +357,10 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
       } else if (l.type === LINK_TYPES.mitigates.name && l.direction === 'outward') {
         links.push({ from: l.other, to: issue.key, type: 'mitigates' });
         if (!hazards.has(l.other)) {
-          hazards.set(l.other, other
-            ? { key: l.other, summary: other.fields.summary, controlledBy: [], readable: true }
+          // A hazard is never its own control: a self-link stays unreadable, as before (verifier probe c-self).
+          const hz = other ?? (reqHazards.has(l.other) && l.other !== issue.key ? reqByKey.get(l.other) : undefined);
+          hazards.set(l.other, hz
+            ? { key: l.other, summary: hz.fields.summary, controlledBy: [], readable: true }
             : { key: l.other, summary: '(not visible)', controlledBy: [], readable: false });
         }
       } else if (l.type === LINK_TYPES.affects.name && l.direction === 'inward') {
@@ -373,20 +393,21 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
       if (role?.role === 'requirement') {
         requirements.push({ key: hide(i.key), summary: '(not visible to you)', safetyClass: 'C', changedAt: now.toISOString(), authorId: 'unknown', readable: false });
       } else if (role?.role === 'hazard' && !hazards.has(hide(i.key))) {
+        if (!(await store.get<HazardRecord>(keys.hazard(i.id)))) await store.set<HazardRecord>(keys.hazard(i.id), { seenAt: now.toISOString() });
         hazards.set(hide(i.key), { key: hide(i.key), summary: '(not visible to you)', controlledBy: [], readable: false });
       }
     }
   }
 
   // Hazards in the release with no control at all still count.
-  for (const issue of others.values()) {
-    if (roleOfKey(issue.key)?.role === 'hazard' && !hazards.has(issue.key)) {
+  for (const issue of [...others.values(), ...reqIssues.filter((i) => reqHazards.has(i.key))]) {
+    if ((roleOfKey(issue.key)?.role === 'hazard' || reqHazards.has(issue.key) || otherHazards.has(issue.key)) && !hazards.has(issue.key)) {
       hazards.set(issue.key, { key: issue.key, summary: issue.fields.summary, controlledBy: [], readable: true });
     }
   }
   // Controls that live outside this release: read the hazard's own links.
   for (const h of hazards.values()) {
-    const issue = others.get(h.key);
+    const issue = others.get(h.key) ?? (reqHazards.has(h.key) ? reqByKey.get(h.key) : undefined);
     if (!issue) continue;
     for (const l of linksOf(issue)) {
       if (l.type === LINK_TYPES.mitigates.name && l.direction === 'inward' && !reqKeys.has(l.other)) h.controlledBy.push(l.other);

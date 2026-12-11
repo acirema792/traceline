@@ -31,6 +31,9 @@ export interface TestRecord {
  * anyone who can edit an issue can edit its properties, but only Traceline writes app storage.
  * `role: null` means Traceline was told the issue has no role.
  */
+/** A hazard Traceline has seen in a check. Its role no longer follows the editable issue property. */
+export interface HazardRecord { seenAt: string }
+
 export interface RoleRecord {
   role: RoleProperty['role'] | null;
   safetyClass?: RoleProperty['safetyClass'];
@@ -59,6 +62,7 @@ export const keys = {
   test: (issueId: string) => `test-${issueId}`,
   role: (issueId: string) => `role-${issueId}`,
   anomaly: (issueId: string) => `bug-${issueId}`,
+  hazard: (issueId: string) => `hazard-${issueId}`,
   config: (projectKey: string) => `config-${projectKey}`,
 };
 

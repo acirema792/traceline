@@ -37,6 +37,11 @@ Updated: 2026-12-11 00:56 UTC
 - F2 attempt 2 and search limit: APPROVED (verifier F). Residual S3: page cap can trip before the issue cap at page size ≤4; testerIds that isn't a list saves as empty.
 - Open: F23 (cache authors, panel traces one requirement) and F24 code part deferred; MCP from a real client not tried.
 
+## Round 3 (2026-12-11)
+- Audit 7.1 (R2 6.7; +0.4, below the 0.5 noise rule). MAX_REACHABLE 7.3 code/docs, ~7.8 with the video and an MCP client.
+- F29 (S2) fixed in attempt 4 (person approved a 4th try after 3 rejections); verifier J APPROVE.
+- Open: F30 FACTS contradictions (protected, needs OK), F31 overclaims, F32 stale STATE/baselines comment, F33 entry points untested, F34 count leak, F35 validator scope; new F36 (hidden Relates/Blocks-linked hazard ignored, pre-existing, documented).
+
 ## Escalations (for the person)
 - F1 residual (cap reached, S2, fail-safe): issues marked only via the property before F1, or via the API, are held as class C requirements once seen, even if later re-marked as tests through the property. Fix would be a one-time migration writing role records from current properties; needs a decision on which side to trust. Documented in README limits.
 - F2 policy: who may record a test result. Now: anyone Jira lets edit the test (EDIT_ISSUES). Alternative: a named tester list per project, or not counting runs recorded by an author of the requirement. Recommendation: keep EDIT_ISSUES and show who recorded each run.

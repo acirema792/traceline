@@ -186,6 +186,41 @@
    "action": "7e1be63",
    "outcome": "success",
    "error": "maker-verified live"
+  },
+  {
+   "round": 3,
+   "finding": "F29",
+   "action": "attempt 1: sticky hazard record (uncommitted)",
+   "outcome": "failure",
+   "error": "verifier G REJECT: seen hazard re-marked requirement lost requirement checks (probe d1)"
+  },
+  {
+   "round": 3,
+   "finding": "F29",
+   "action": "attempt 2: sticky hazard record (uncommitted)",
+   "outcome": "failure",
+   "error": "verifier H REJECT: self-link counted as its own control (probe c-self)"
+  },
+  {
+   "round": 3,
+   "finding": "F29",
+   "action": "attempt 3: sticky hazard record (uncommitted)",
+   "outcome": "failure",
+   "error": "verifier I REJECT: seen hazard linked from outside the release, re-marked requirement, still drops; README overclaims"
+  },
+  {
+   "round": 3,
+   "finding": "F29",
+   "action": "attempt 4 (person-approved past cap): sticky hazard record; seen hazards re-marked requirement checked as both, in or linked from the release; no self-control",
+   "outcome": "success",
+   "error": "verifier J APPROVE after README wording fix (4b); 121 tests, eval unchanged"
+  },
+  {
+   "round": 3,
+   "finding": "F36 (new, S2, pre-existing)",
+   "action": "logged",
+   "outcome": "noop",
+   "error": "hazard hidden from the person checking, linked by Relates/Blocks from outside the release, is ignored (READY); Mitigates-linked gives INCONCLUSIVE. Documented in README Limits"
   }
  ]
 }

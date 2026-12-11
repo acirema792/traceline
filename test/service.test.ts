@@ -475,6 +475,84 @@ describe('never READY on what the checker cannot see (audit F6)', () => {
     };
     await expect(checkRelease({ ...deps(), jira: huge }, 'GLU', '2.4.0')).rejects.toThrow(/more than 2000 issues/);
   });
+  it('F29: a hazard marked only through the issue property cannot leave the release by deleting the property', async () => {
+    await ready();
+    const r = await jira.fetch('/rest/api/3/issue/bulk', { method: 'POST', body: { issueUpdates: [{ fields: { project: { key: 'GLU' }, summary: 'Property-only hazard', issuetype: { name: 'Task' }, fixVersions: [{ name: '2.4.0' }] } }] } });
+    const key = (await r.json()).issues[0].key;
+    jira.issues.get(key)!.properties.traceline = { role: 'hazard' };
+    const before = (await checkRelease(deps(), 'GLU', '2.4.0')).result;
+    expect(before.verdict).toBe('BLOCKED');
+    expect(before.releaseFindings.filter((f) => f.subject === key).map((f) => f.rule)).toContain('NO_RISK_CONTROL_LINK');
+    delete jira.issues.get(key)!.properties.traceline;
+    const after = (await checkRelease(deps(), 'GLU', '2.4.0')).result;
+    expect(after.verdict).toBe('BLOCKED');
+    expect(after.releaseFindings.filter((f) => f.subject === key).map((f) => f.rule)).toContain('NO_RISK_CONTROL_LINK');
+    jira.issues.get(key)!.properties.traceline = { role: 'test' };
+    expect((await checkRelease(deps(), 'GLU', '2.4.0')).result.verdict).toBe('BLOCKED');
+    expect((await issueState(deps(), key, 'me')).role?.role).toBe('hazard');
+  });
+
+  it('F29: a seen hazard re-marked as a requirement through the property is checked as both (verifier probe d1)', async () => {
+    await ready();
+    const r = await jira.fetch('/rest/api/3/issue/bulk', { method: 'POST', body: { issueUpdates: [{ fields: { project: { key: 'GLU' }, summary: 'Property-only hazard', issuetype: { name: 'Task' }, fixVersions: [{ name: '2.4.0' }] } }] } });
+    const key = (await r.json()).issues[0].key;
+    jira.issues.get(key)!.properties.traceline = { role: 'hazard' };
+    jira.links.push({ type: 'Mitigates', a: keyMap['GLU-111'], b: key });
+    expect((await checkRelease(deps(), 'GLU', '2.4.0')).result.verdict).toBe('READY');
+    jira.issues.get(key)!.properties.traceline = { role: 'requirement', safetyClass: 'C' };
+    const { result } = await checkRelease(deps(), 'GLU', '2.4.0');
+    expect(result.verdict).toBe('BLOCKED');
+    expect(result.requirements.find((q) => q.key === key)?.verdict).toBe('GAP');
+    expect(result.releaseFindings.filter((f) => f.subject === key && f.kind === 'GAP')).toEqual([]); // still controlled by GLU-111
+  });
+
+  it('F29: a hazard re-marked as a requirement cannot be its own risk control (verifier probe c-self)', async () => {
+    await ready();
+    const r = await jira.fetch('/rest/api/3/issue/bulk', { method: 'POST', body: { issueUpdates: [{ fields: { project: { key: 'GLU' }, summary: 'Property-only hazard', issuetype: { name: 'Task' }, fixVersions: [{ name: '2.4.0' }] } }] } });
+    const key = (await r.json()).issues[0].key;
+    jira.issues.get(key)!.properties.traceline = { role: 'hazard' };
+    expect((await checkRelease(deps(), 'GLU', '2.4.0')).result.verdict).toBe('BLOCKED');
+    jira.issues.get(key)!.properties.traceline = { role: 'requirement', safetyClass: 'C' };
+    jira.links.push({ type: 'Mitigates', a: key, b: key });
+    const t = await jira.fetch('/rest/api/3/issue/bulk', { method: 'POST', body: { issueUpdates: [{ fields: { project: { key: 'GLU' }, summary: 'Its test', issuetype: { name: 'Task' } } }] } });
+    const testKey = (await t.json()).issues[0].key;
+    jira.issues.get(testKey)!.properties.traceline = { role: 'test' };
+    jira.links.push({ type: 'Verifies', a: testKey, b: key });
+    clock = new Date('2026-12-11T11:00:00Z');
+    await checkRelease(deps(), 'GLU', '2.4.0');
+    clock = new Date('2026-12-11T12:00:00Z');
+    await recordRun(deps(), testKey, '2.4.0', 'PASS', 'me', 'manual');
+    clock = new Date('2026-12-11T13:00:00Z');
+    await approve(deps(), key, 'me');
+    clock = new Date('2026-12-11T14:00:00Z');
+    expect((await checkRelease(deps(), 'GLU', '2.4.0')).result.requirements.find((q) => q.key === key)?.verdict).toBe('TRACED');
+    expect((await checkRelease(deps(), 'GLU', '2.4.0')).result.verdict).not.toBe('READY');
+  });
+
+  it('F29: a seen hazard linked from the release, outside it, keeps its hazard check when its property says requirement (verifier probe zz3)', async () => {
+    await ready();
+    const r = await jira.fetch('/rest/api/3/issue/bulk', { method: 'POST', body: { issueUpdates: [{ fields: { project: { key: 'GLU' }, summary: 'Linked hazard', issuetype: { name: 'Task' } } }] } });
+    const key = (await r.json()).issues[0].key;
+    jira.issues.get(key)!.properties.traceline = { role: 'hazard' };
+    jira.links.push({ type: 'Relates', a: keyMap['GLU-111'], b: key });
+    const seen = (await checkRelease(deps(), 'GLU', '2.4.0')).result;
+    expect(seen.releaseFindings.filter((f) => f.subject === key).map((f) => f.rule)).toContain('NO_RISK_CONTROL_LINK');
+    jira.issues.get(key)!.properties.traceline = { role: 'requirement', safetyClass: 'C' };
+    const after = (await checkRelease(deps(), 'GLU', '2.4.0')).result;
+    expect(after.verdict).toBe('BLOCKED');
+    expect(after.releaseFindings.filter((f) => f.subject === key).map((f) => f.rule)).toContain('NO_RISK_CONTROL_LINK');
+  });
+
+  it('F29: once seen, a property-only hazard is unmarked only through Traceline, by an approver who did not write it', async () => {
+    await ready();
+    const r = await jira.fetch('/rest/api/3/issue/bulk', { method: 'POST', body: { issueUpdates: [{ fields: { project: { key: 'GLU' }, summary: 'Property-only hazard', issuetype: { name: 'Task' }, fixVersions: [{ name: '2.4.0' }] } }] } });
+    const key = (await r.json()).issues[0].key;
+    jira.issues.get(key)!.properties.traceline = { role: 'hazard' };
+    expect((await checkRelease(deps(), 'GLU', '2.4.0')).result.verdict).toBe('BLOCKED');
+    await expect(setRole(deps(), key, null, 'stranger')).rejects.toThrow(/approver/);
+    await setRole(deps(), key, null, 'me');
+    expect((await checkRelease(deps(), 'GLU', '2.4.0')).result.verdict).toBe('READY');
+  });
 });
 
 describe('an author is anyone who wrote the text, not just the reporter (audit F7)', () => {
