@@ -102,7 +102,7 @@ function AcceptRemoval({ out, issueKey, onDone }: { out: CheckOutput; issueKey: 
     <Stack space="space.050">
       <Inline space="space.100" alignBlock="center">
         <Box xcss={xcss({ width: '420px' })}>
-          <Textfield placeholder={`Why can ${out.result.version} ship without ${issueKey}? (${out.approverRole} approvers)`} value={reason} onChange={(e: any) => setReason(e.target.value)} />
+          <Textfield placeholder={`Why can ${out.result.version} ship without ${issueKey}? (${out.approverRole} approvers)`} onChange={(e: any) => setReason(e.target.value)} />
         </Box>
         <Button onClick={accept} isDisabled={busy || reason.trim().length < 20}>Accept removal</Button>
       </Inline>
@@ -324,7 +324,7 @@ function SettingsView({ projectKey, onBack }: { projectKey: string; onBack: () =
         <Stack space="space.150">
           <Stack space="space.050">
             <Label labelFor="approverRole">Approver role (shown in messages, for example Quality)</Label>
-            <Textfield id="approverRole" name="approverRole" value={role} onChange={(e: any) => setRole(e.target.value)} />
+            <Textfield id="approverRole" name="approverRole" defaultValue={s.approverRole} onChange={(e: any) => setRole(e.target.value)} />
           </Stack>
           <UserPicker
             label="Approvers"
