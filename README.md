@@ -8,6 +8,8 @@ approval by someone allowed to give it. **Code decides; Rovo explains.**
 > A "requirements and tests all Done" gate blocked **0 of 19** planted gaps; Traceline blocked **19 of 19**.
 > ([eval/results/latest.md](eval/results/latest.md), rerun with `npm run eval`)
 
+![Traceline on the GlucoDose sample: release 2.4.0 is blocked with 12 gaps to close, although every requirement and test is Done](docs/img/release-gate.png)
+
 In the GlucoDose sample, **every requirement and test is Done and every requirement has a test linked**, and the
 release still has **12 gaps**: a requirement edited after its test passed, a test run only on the
 previous version, a class C requirement approved by its own author, and more. A status board says
