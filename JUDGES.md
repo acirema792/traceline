@@ -67,6 +67,14 @@ On a freshly created sample, the issue keys are the ones below.
    project. Only project or Jira admins can change it; the server asks Jira, as you, before
    saving.
 
+9. **Sign the release, then change Jira.** Open the **Signed record** tab and click **Sign an
+   evidence snapshot** (2.4.0 is blocked, so it can't be signed as approved for release; you are an
+   approver because you created the sample). Click **Compare record 1 with Jira now**: *Jira still
+   matches record 1*. Now edit any requirement's summary, or record a run in a test's panel, and
+   compare again: the record lists what changed since you signed, entry by entry, and the verdict
+   then and now. Ask the Rovo agent step 7's question again: it adds a line on the signed record.
+   **Show record 1** prints the JSON to check offline (next section).
+
 Steps 3–6 change the sample; to start over, click **Create the sample project again** (it makes a
 new project, GLU2 and so on).
 
@@ -83,6 +91,21 @@ version, an author approving their own class B requirement, and six more. Each c
 INCONCLUSIVE, with the rule that caught it. Make your own change with a path and a JSON value, for
 example `npx tsx eval/judge.ts tests/0/runs/0/result '"BLOCKED"'`. Paths follow the `base` object
 in `eval/cases.json`.
+
+### A signed record, checked without Jira
+
+```bash
+npx tsx eval/verify-record.ts                       # the committed sample record: VALID
+npx tsx eval/verify-record.ts --demo                # 8 forgery attempts, 8 caught (one with the real key)
+npx tsx eval/verify-record.ts record.json --key <id from the Signed record tab>
+```
+
+Copy `eval/records/sample-record.json`, change a value in the evidence (a run's date or version, an
+approver), and run
+`npx tsx eval/verify-record.ts <your copy> --key 290898af44c84244fe3f0ad4429ebee0d8acf239683a51cdf4cdd030013f24cc`:
+it says NOT VALID and names the entry. Change the signer or the date instead and the signature check
+fails. Without `--key` it never says VALID. A forger with their own key can make a record that is consistent with itself, which is
+why the check takes the key id the app shows.
 
 ## Try it on your own project
 

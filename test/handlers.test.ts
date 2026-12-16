@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeJira, MemStore } from './fake-jira';
 import { seedSample } from '../src/jira/seed';
 
-const h = vi.hoisted(() => ({ jira: null as any, store: null as any, defs: {} as Record<string, (req: any) => Promise<any>> }));
+const h = vi.hoisted(() => ({ jira: null as any, store: null as any, secrets: null as any, defs: {} as Record<string, (req: any) => Promise<any>> }));
 vi.mock('@forge/resolver', () => ({
   default: class { define(name: string, fn: any) { h.defs[name] = fn; } getDefinitions() { return h.defs; } },
 }));
@@ -12,12 +12,13 @@ vi.mock('../src/forge/adapters', () => ({
   jiraAsUser: (p: string, i?: any) => h.jira.fetch(p, i),
   jiraAsApp: (p: string, i?: any) => h.jira.appFetch(p, i),
   kvsStore: { get: (k: string) => h.store.get(k), set: (k: string, v: unknown) => h.store.set(k, v), delete: (k: string) => h.store.delete(k) },
+  kvsSecrets: { get: (k: string) => h.secrets.get(k), set: (k: string, v: unknown) => h.secrets.set(k, v), delete: (k: string) => h.secrets.delete(k) },
 }));
 
 const call = (name: string, payload: object, accountId = 'me') => h.defs[name]({ payload, context: { accountId } });
 
 beforeEach(async () => {
-  h.jira = new FakeJira(); h.store = new MemStore();
+  h.jira = new FakeJira(); h.store = new MemStore(); h.secrets = new MemStore();
   await seedSample(h.jira.appFetch, h.store, 'me');
   await import('../src/index');
 });
@@ -108,5 +109,53 @@ describe('resolver refusals (audit F39)', () => {
     expect(status.state).toBe('running');
     expect(status.seed.step).toBe(0);
     expect(status.seed.accountId).toBe('me');
+  });
+});
+
+describe('signed release records through the resolvers and the agent', () => {
+  it('signs as the signed-in approver, lists, returns and compares the record', async () => {
+    expect((await call('signRecord', { projectKey: 'GLU', version: '2.4.0' }, 'stranger')).error).toMatch(/Only Quality approvers can sign/);
+    const s = await call('signRecord', { projectKey: 'GLU', version: '2.4.0' }, 'me');
+    expect(s.data).toMatchObject({ n: 1, meaning: 'Evidence snapshot', verdict: 'BLOCKED', gaps: 12, signer: 'Judge Person' });
+    const l = await call('records', { projectKey: 'GLU', version: '2.4.0' });
+    expect(l.data.records.map((r: any) => r.n)).toEqual([1]);
+    expect(l.data.key.keyId).toBe(s.data.keyId);
+    expect((await call('getRecord', { projectKey: 'GLU', version: '2.4.0', n: 1 })).data.head).toBe(s.data.head);
+    expect((await call('compareRecord', { projectKey: 'GLU', version: '2.4.0' })).data).toMatchObject({ unchanged: true, verification: { valid: true } });
+    expect((await call('getRecord', { projectKey: 'GLU', version: '9.9.9' })).error).toMatch(/No signed record/);
+  });
+
+  it('the agent says whether Jira still matches the signed record, and stays silent when there is none', async () => {
+    const { checkReleaseAction } = await import('../src/index');
+    expect(await checkReleaseAction({ projectKey: 'GLU', version: '2.4.0' })).not.toContain('Signed release record');
+    await call('signRecord', { projectKey: 'GLU', version: '2.4.0' }, 'me');
+    expect(await checkReleaseAction({ projectKey: 'GLU', version: '2.4.0' })).toMatch(/Signed release record: .*Jira still holds exactly the evidence that was signed/s);
+    const req = [...h.jira.issues.values()].find((i: any) => i.properties.traceline?.role === 'requirement') as any;
+    req.fields.summary = req.fields.summary + ' (edited)';
+    const text = await checkReleaseAction({ projectKey: 'GLU', version: '2.4.0' });
+    expect(text).toContain('Traceline verdict for GLU “2.4.0”');
+    expect(text).toMatch(/Jira has changed since it was signed .*summary changed since the record/s);
+  });
+
+  it('the agent never shows a record that covers issues the person asking cannot see', async () => {
+    const { checkReleaseAction } = await import('../src/index');
+    await call('signRecord', { projectKey: 'GLU', version: '2.4.0' }, 'me');
+    const req = [...h.jira.issues.values()].find((i: any) => i.properties.traceline?.role === 'requirement') as any;
+    h.jira.hiddenFromUser.add(req.key);
+    const text = await checkReleaseAction({ projectKey: 'GLU', version: '2.4.0' });
+    // Not even that a record exists (verifier 4, attempt 2, finding 5).
+    expect(text).toContain('Traceline verdict for GLU “2.4.0”');
+    expect(text).not.toContain('Signed release record');
+    expect((await call('getRecord', { projectKey: 'GLU', version: '2.4.0' }, 'outsider')).error).toMatch(/cannot see in Jira/);
+    expect((await call('records', { projectKey: 'GLU', version: '2.4.0' }, 'outsider')).data.records).toEqual([]);
+  });
+
+  it('a broken record lookup never hides the verdict', async () => {
+    const { checkReleaseAction } = await import('../src/index');
+    await call('signRecord', { projectKey: 'GLU', version: '2.4.0' }, 'me');
+    h.secrets.get = async () => { throw new Error('secret store down'); };
+    const text = await checkReleaseAction({ projectKey: 'GLU', version: '2.4.0' });
+    expect(text).toContain('Traceline verdict for GLU “2.4.0”: BLOCKED.');
+    expect(text).toContain('Signed release record: could not be checked (secret store down).');
   });
 });

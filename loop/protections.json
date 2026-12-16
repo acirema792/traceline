@@ -511,6 +511,230 @@
    "guard": "One admin cannot drive another admin's sample creation while it runs",
    "find": "  if (st.accountId !== context.accountId) throw new Refused('Someone else",
    "replace": "  if (false) throw new Refused('Someone else"
+  },
+  {
+   "id": "K01",
+   "file": "src/record/record.ts",
+   "guard": "Each entry is checked against the stored hash before it (an edited entry breaks the chain)",
+   "find": "  if (firstBad >= 0) {\n    brokenAt = entries[firstBad].id;",
+   "replace": "  if (false) {\n    brokenAt = entries[firstBad].id;"
+  },
+  {
+   "id": "K02",
+   "file": "src/record/record.ts",
+   "guard": "The head must match the last entry (an entry cut off the end is caught)",
+   "find": "  } else if (entries.length && r.head !== entries[entries.length - 1].hash) {",
+   "replace": "  } else if (false) {"
+  },
+  {
+   "id": "K03",
+   "file": "src/record/record.ts",
+   "guard": "The key id must match the public key in the record",
+   "find": "  if (keyId !== r.keyId) problems.push(",
+   "replace": "  if (false) problems.push("
+  },
+  {
+   "id": "K04",
+   "file": "src/record/record.ts",
+   "guard": "A record signed with any key other than the pinned one is refused",
+   "find": "  if (pinnedKeyId && keyId !== pinnedKeyId.toLowerCase()) problems.push(",
+   "replace": "  if (false) problems.push("
+  },
+  {
+   "id": "K05",
+   "file": "src/record/record.ts",
+   "guard": "The Ed25519 signature must match the signer, date, meaning, verdict and head",
+   "find": "  if (!sigOk) problems.push(",
+   "replace": "  if (false) problems.push("
+  },
+  {
+   "id": "K06",
+   "file": "src/record/record.ts",
+   "guard": "The signed verdict must match the result entry in the evidence",
+   "find": "  if (result && (result.verdict !== r.verdict || result.gaps !== r.gaps)) problems.push(",
+   "replace": "  if (false) problems.push("
+  },
+  {
+   "id": "K07",
+   "file": "src/record/record.ts",
+   "guard": "\"Approved for release\" is only possible for a READY release",
+   "find": "  if (r.meaning === 'Approved for release' && r.verdict !== 'READY') problems.push(",
+   "replace": "  if (false) problems.push("
+  },
+  {
+   "id": "K08",
+   "file": "src/record/record.ts",
+   "guard": "What the signature means comes from the verdict, not the signer",
+   "find": "    meaning: (result.verdict === 'READY' ? 'Approved for release' : 'Evidence snapshot') as Meaning,",
+   "replace": "    meaning: 'Approved for release' as Meaning,"
+  },
+  {
+   "id": "K09",
+   "file": "src/record/record.ts",
+   "guard": "The signature covers the head (re-hashing an edited chain does not help)",
+   "find": "meaning: r.meaning, verdict: r.verdict, gaps: r.gaps, engineVersion: r.engineVersion, head: r.head, keyId: r.keyId,",
+   "replace": "meaning: r.meaning, verdict: r.verdict, gaps: r.gaps, engineVersion: r.engineVersion, keyId: r.keyId,"
+  },
+  {
+   "id": "K10",
+   "file": "src/record/sign.ts",
+   "guard": "Only a named approver can sign a release record",
+   "find": "  if (!accountId || !config.approverIds.includes(accountId)) throw new Refused(`Only",
+   "replace": "  if (false) throw new Refused(`Only"
+  },
+  {
+   "id": "K11",
+   "file": "src/record/sign.ts",
+   "guard": "Project keys are checked before anything is read or signed",
+   "find": "  if (!/^[A-Z][A-Z0-9_]{0,19}$/.test(projectKey)) throw new Refused(`\"${projectKey}\" is not a Jira project key.`);\n  if (!version || version.length > 255) throw new Refused('Give the release (fix version) name.');\n  const config",
+   "replace": "  if (false) throw new Refused(`\"${projectKey}\" is not a Jira project key.`);\n  if (!version || version.length > 255) throw new Refused('Give the release (fix version) name.');\n  const config"
+  },
+  {
+   "id": "K12",
+   "file": "src/record/sign.ts",
+   "guard": "A release name is required to sign",
+   "find": "  if (!version || version.length > 255) throw new Refused('Give the release (fix version) name.');\n  const config",
+   "replace": "  if (false) throw new Refused('Give the release (fix version) name.');\n  const config"
+  },
+  {
+   "id": "K13",
+   "file": "src/record/sign.ts",
+   "guard": "Asking for a record that was never signed is refused, not answered with nothing",
+   "find": "  if (!pick) throw new Refused(`No signed record",
+   "replace": "  if (false) throw new Refused(`No signed record"
+  },
+  {
+   "id": "K14",
+   "file": "src/record/sign.ts",
+   "guard": "A record missing from storage is refused, not answered with nothing",
+   "find": "  if (!r) throw new Refused(`Record ${pick.n}",
+   "replace": "  if (false) throw new Refused(`Record ${pick.n}"
+  },
+  {
+   "id": "K15",
+   "file": "src/record/sign.ts",
+   "guard": "The comparison checks the record against this installation's key",
+   "find": "  const verification = verifyRecord(record, keyId);",
+   "replace": "  const verification = verifyRecord(record);"
+  },
+  {
+   "id": "K16",
+   "file": "src/index.ts",
+   "guard": "A failure checking the signed record never hides the verdict from the agent",
+   "find": "      if (!(e instanceof Refused)) drift = `\\n\\nSigned release record: could not be checked",
+   "replace": "      throw e; if (!(e instanceof Refused)) drift = `\\n\\nSigned release record: could not be checked"
+  },
+  {
+   "id": "K17",
+   "file": "src/record/record.ts",
+   "guard": "The verifier re-runs the engine on the signed evidence: not even the key holder can sign a failing release as READY",
+   "find": "      if (canonical(again) !== canonical(result)) problems.push(",
+   "replace": "      if (false) problems.push("
+  },
+  {
+   "id": "K18",
+   "file": "src/record/record.ts",
+   "guard": "A record from another engine version is not called valid, because its verdict cannot be re-derived",
+   "find": "    if (r.engineVersion !== ENGINE_VERSION) {",
+   "replace": "    if (false) {"
+  },
+  {
+   "id": "K19",
+   "file": "src/record/record.ts",
+   "guard": "Fields outside the signed ones are refused (no unsigned note beside the signature)",
+   "find": "  if (extra.length) problems.push(",
+   "replace": "  if (false) problems.push("
+  },
+  {
+   "id": "K20",
+   "file": "src/record/record.ts",
+   "guard": "A malformed or extra-field entry is NOT VALID",
+   "find": "  if (malformed >= 0) return {",
+   "replace": "  if (false) return {"
+  },
+  {
+   "id": "K21",
+   "file": "src/record/record.ts",
+   "guard": "Meaning and verdict must come from the fixed vocabulary",
+   "find": "  if (!MEANINGS.includes(r.meaning)) problems.push(",
+   "replace": "  if (false) problems.push("
+  },
+  {
+   "id": "K22",
+   "file": "src/record/sign.ts",
+   "guard": "A record is shown only to someone who can read its project",
+   "find": "  if (!res?.ok) throw new Refused(`You cannot read project",
+   "replace": "  if (false) throw new Refused(`You cannot read project"
+  },
+  {
+   "id": "K23",
+   "file": "src/record/sign.ts",
+   "guard": "A record is shown only to someone who can see every issue in it, without naming the hidden ones",
+   "find": "  if (hidden) throw new Refused('This record covers",
+   "replace": "  if (false) throw new Refused('This record covers"
+  },
+  {
+   "id": "K24",
+   "file": "src/record/sign.ts",
+   "guard": "An issue nobody can read now (deleted, or behind a security level that excludes the app) keeps the record hidden",
+   "find": "      return !!(await deps.jira(path).catch(() => undefined))?.ok;",
+   "replace": "      return !!(await deps.jira(path).catch(() => undefined))?.ok || true;"
+  },
+  {
+   "id": "K25",
+   "file": "eval/verify-record.ts",
+   "guard": "The command line never exits 0 without a key id to check against",
+   "find": "process.exit(!v.valid ? 1 : pin ? 0 : 3);",
+   "replace": "process.exit(!v.valid ? 1 : 0);"
+  },
+  {
+   "id": "K26",
+   "file": "src/record/sign.ts",
+   "guard": "Signer, date and meaning shown in a comparison come from the signed record, not the unsigned index",
+   "find": "    record: { n: pick.n, createdAt: record.createdAt, signer: record.signer.displayName, meaning: record.meaning,",
+   "replace": "    record: { ...pick, n: pick.n, createdAt: pick.createdAt, signer: pick.signer, meaning: pick.meaning,"
+  },
+  {
+   "id": "K27",
+   "file": "src/index.ts",
+   "guard": "When the person may not see a record, the agent says nothing about it, not even that one exists",
+   "find": "      if (!(e instanceof Refused)) drift =",
+   "replace": "      if (true) drift ="
+  },
+  {
+   "id": "K28",
+   "file": "src/record/record.ts",
+   "guard": "A record must have exactly one release, people and result entry (the verdict check cannot be skipped)",
+   "find": "  for (const id of ['release', 'people', 'result']) if (count(id) !== 1) problems.push(",
+   "replace": "  for (const id of ['release', 'people', 'result']) if (false) problems.push("
+  },
+  {
+   "id": "K29",
+   "file": "src/record/record.ts",
+   "guard": "The signed project, release and engine version must match the release entry",
+   "find": "  if (rel && (rel.projectKey !== r.projectKey",
+   "replace": "  if (false && (rel.projectKey !== r.projectKey"
+  },
+  {
+   "id": "K30",
+   "file": "src/record/record.ts",
+   "guard": "The signed verdict is taken on the evidence as the record holds it, so genuine records always verify",
+   "find": "  result = normal;\n",
+   "replace": "\n"
+  },
+  {
+   "id": "K31",
+   "file": "src/record/sign.ts",
+   "guard": "Each listed record is checked on its own before its summary is shown",
+   "find": "    if (r && await assertCanSee(deps, r).then(() => true, (e) => { if (e instanceof Refused) return false; throw e; })) out.push(s);",
+   "replace": "    if (r) out.push(s);"
+  },
+  {
+   "id": "K32",
+   "file": "src/record/record.ts",
+   "guard": "The same entry listed twice is refused",
+   "find": "  if (new Set(entries.map((e) => e.id)).size !== entries.length) problems.push(",
+   "replace": "  if (false) problems.push("
   }
  ]
 }

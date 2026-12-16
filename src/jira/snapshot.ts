@@ -113,7 +113,7 @@ const statusOf = (issue: JiraIssue): string | undefined =>
 
 const quote = (s: string) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 
-async function fetchByKeys(jira: JiraFetch, wanted: string[]): Promise<Map<string, JiraIssue>> {
+export async function fetchByKeys(jira: JiraFetch, wanted: string[]): Promise<Map<string, JiraIssue>> {
   const found = new Map<string, JiraIssue>();
   const batches: string[][] = [];
   for (let i = 0; i < wanted.length; i += 50) batches.push(wanted.slice(i, i + 50));

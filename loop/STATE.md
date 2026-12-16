@@ -2,6 +2,7 @@
 
 Round: 4 (field panel, mutation sweep, judge ergonomics; verified; waiting on the person for the video and Devpost submit)
 After round 4 (person approved "fix both"): F38 closed (the speed test counts read waves, 5 against a limit of 8, and requires exactly 32 reads at once, instead of timing; a sequential phase gives 38 waves, a cap of 1, 10, 31, 33 or 64 fails; verifier attempt 1 rejected the version without the exact cap). F39 closed (R01, R02 with tests; both survived before them).
+After round 4 (person: "go beyond what's expected"): F40, the signed release record, approved by verifier 4 at attempt 3 (two rejections, both fixed). Not deployed: needs the person's OK.
 Updated: 2026-12-16 UTC
 
 ## Baseline (tripwires)
@@ -28,9 +29,12 @@ Updated: 2026-12-16 UTC
 - F24 S2 partial: defect field edits change the verdict untracked; documented, code part deferred (product decision).
 - F26 partial: an approval carries no stated meaning.
 - F15, F17 open by decision, documented.
+- F42 S3: getRecord tells whether a record exists for a release you can't fully see; findings can name keys outside the gate (no content). Documented.
 - F37 S1 (panel, product scope): test results are typed in the panel; no Xray or CI import (named by 3/5 judges). Needs a decision: a CI webtrigger is a new authenticated surface.
 
 ## Waiting on the person
+- Deploy F40 (signed record) to production: `forge deploy -e production`, then a one-time upgrade if Forge asks (no new scopes expected). Then verify on GLU5 by hand or let me read it.
+- F41 S3 (engine): ties between same-timestamp runs or approvals, and duplicate links, are broken by input order, so a signed verdict can differ from the live page. Fix touches the engine and must be re-measured on the eval (protected): needs the person's OK.
 - Record the video on GLU5 (video-script.md, outside the repo), upload to YouTube as Public, add the URL to Devpost. The panel puts this first: every judge scored Presentation 3–4 without it.
 - Devpost: country, survey questions, eligibility boxes, then Submit (the person's click), by 2026-12-21. Then `git tag submission`.
 - MCP tools called from an external MCP client: needs the person's OAuth.

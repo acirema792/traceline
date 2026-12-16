@@ -29,12 +29,13 @@ next step.
 Step-by-step setup, what the sample changes on your site, and more things to try:
 [JUDGES.md](JUDGES.md). Every number on this page and where it comes from: [FACTS.md](FACTS.md).
 
-### Verify it yourself in 3 commands (offline, no Jira, no keys)
+### Verify it yourself in 4 commands (offline, no Jira, no keys)
 
 ```bash
 npm ci
-npm test                 # the full suite
-npx tsx eval/judge.ts    # tamper test: one small change at a time to a clean release
+npm test                                # the full suite
+npx tsx eval/judge.ts                   # tamper test: one small change at a time to a clean release
+npx tsx eval/verify-record.ts --demo    # sign a release record, then try 8 ways to forge it
 ```
 
 `eval/judge.ts` starts from the eval's clean release (READY) and changes one thing at a time, the way a
@@ -45,17 +46,45 @@ rule that caught it. Try your own change, for example
 `npx tsx eval/judge.ts requirements/0/changedAt '"2026-11-21T09:01:00Z"'`. A legitimate change, such
 as the author approving their own class A requirement, still comes out READY.
 
+### Sign the release, then catch what changed after sign-off
+
+A go/no-go meeting ends with someone saying "ship it". Traceline turns that into a **signed release
+record**: every requirement, test run, approval, link and the verdict, hashed into a chain and signed
+with the installation's Ed25519 key (held in Forge's secret store, apart from app data). Only a named
+approver can sign. What the signature *means* comes from the code, not the signer: a READY release is
+"Approved for release", anything else is an "Evidence snapshot" of why it wasn't.
+
+Then two things a status board can't do:
+
+- **Compare with Jira now.** One click (or the Rovo agent, unasked) lists what changed since the
+  signature: "GLU-101: text changed (last edit 2026-12-11) since the record", "GLU-201: new run FAIL
+  on 2.4.0", "Verdict: READY with 0 gaps when recorded, BLOCKED with 1 gap now".
+- **Check it without Jira.** The record is plain JSON. `npx tsx eval/verify-record.ts record.json --key <id>`
+  says VALID, or NOT VALID and which entry broke; without a key id it never says VALID. Try it on the
+  committed [eval/records/sample-record.json](eval/records/sample-record.json): change a value in the
+  evidence and it names the entry; change the signer or date and the signature fails. The verifier
+  also runs the engine again on the signed evidence, so **not even the key holder can sign failing
+  evidence as READY**; a record that leaves something out shows up when compared with Jira. `--demo` tries 8 forgeries (a moved test run, a
+  swapped approver with every hash recomputed, a changed signer or date, a removed hazard, a flipped
+  verdict, a FAIL re-signed as READY with the real key, a whole record forged with another key) and
+  catches **8 of 8**. The last one is caught only against the key id the app shows, and the page says so.
+- **Only for people who can see it.** A record holds summaries, people and defect rationales, so the
+  page shows it only to someone who can read the project and every issue in it now, and otherwise
+  refuses without naming any of them. The agent then says nothing about it, not even that one exists.
+
 ### Break a protection: what catches it
 
-Each of 73 protections (every rule in the engine, every refusal in the server code
-`src/service.ts` and `src/index.ts`, and the guards on hidden issues and edits) is removed alone in a scratch copy, and the whole suite runs
+Each of 105 protections (every rule in the engine, every refusal in the server code
+`src/service.ts`, `src/index.ts` and `src/record/sign.ts`, the guards on hidden issues and edits, and
+every check in the signed record and its verifier) is removed alone in a scratch copy, and the whole suite runs
 ([loop/mutation/sweep.py](loop/mutation/sweep.py), list in [loop/protections.json](loop/protections.json)).
 The first run, on the round-3 code, covered 54 of them and caught **46 of 54**; one of those only
 through a timing test, so 45 by a test of the guard itself. The independent verifier then found
-two refusals the list had left out; a search of `src/service.ts` found 15 more, and all 17 were added, then the 2 in the Forge resolvers. The 21 protections that no test exercised,
+two refusals the list had left out; a search of `src/service.ts` found 15 more, and all 17 were added, then the 2 in the Forge resolvers. The signed record's first 16 checks caught 15 of 16 on their first
+run: the check that the signed verdict matches its own evidence had no test of its own. The 22 protections that no test exercised,
 such as "approving reads the issue as the user" and "the workflow validator also blocks
-INCONCLUSIVE", now each have a test that fails without the guard: **73 of 73**
-([loop/mutation.json](loop/mutation.json)). A test fails if a refusal in either file has no
+INCONCLUSIVE", now each have a test that fails without the guard: **105 of 105**
+([loop/mutation.json](loop/mutation.json)). A test fails if a refusal in any of those files has no
 entry in the list.
 
 ## What isn't finished
@@ -73,6 +102,7 @@ entry in the list.
 | "Is it ready?" | All issues Done, or a matrix that shows a link exists | Checks what each link means: *verifies* (not *relates to*), a pass **on this version**, **after** the last edit |
 | Approval | An "Approved" status or checkbox anyone who can edit the issue can set | Stored by the app, only from a named approver; for class B and C, one who isn't the author (read from Jira's history); voided when the text changes |
 | Edits after sign-off | Not noticed | Each requirement's text is fingerprinted; an edit makes earlier passes and approvals stale at once |
+| The release decision | A comment or a status change: "approved by Priya" | A signed, hash-chained record of the exact evidence, checkable offline, compared with Jira on demand: what changed after sign-off, entry by entry |
 | Missing information | Ignored, so the release looks fine | **INCONCLUSIVE, never READY**: hidden requirements, tests, defects and hazards (except a hidden hazard linked only by Relates or Blocks: see Limits), unreadable history, deleted approvers |
 | The AI part | The model reads the issues and says "looks ready" | Code decides the verdict and the gap count; the Rovo agent explains from the engine's result: rule codes and issue keys, with summaries and names passed only as quoted data |
 | Enforcement | A report someone may read | A workflow validator: Jira itself refuses the release transition while gaps remain |
@@ -145,6 +175,7 @@ result.
 | Rovo agent | `rovo:agent` + 2 `action`s | Answers "is it ready, and what do we fix first?" from the engine's result | Verified live (development build) | [FACTS.md](FACTS.md), "Verified live" |
 | MCP tools | `rovo:mcp` | The same two actions as MCP tools ([skill](skills/traceline/SKILL.md)) | Deployed and unit-tested; not yet called from an external client | `test/handlers.test.ts` |
 | Edit tracking | `trigger` on issue updates | Re-fingerprints a requirement when its summary or description changes | Summary edit verified live (earlier build); description edit unit-tested | [FACTS.md](FACTS.md), "Verified live"; `test/service.test.ts` |
+| Signed record | `jira:projectPage` tab + Forge secret store | Seals the release evidence with the installation's key; compares a record with Jira now | Unit-tested and offline-verifiable; not yet deployed | `test/record.test.ts`, `eval/verify-record.ts` |
 | Workflow gate | `jira:workflowValidator` | Can block a transition while the issue's release has gaps | Live on production | [FACTS.md](FACTS.md), "Verified live" |
 
 Storage is `@forge/kvs` (app-owned). Everything runs on Atlassian's Forge platform; there is no
@@ -169,6 +200,18 @@ external server and no data leaves Atlassian.
   without a fix version, so it doesn't belong on every "Done". Unit-tested, and verified live on
   the sample's Done transition (FACTS.md).
 - Edits to a test's own text don't yet make its earlier passes stale; only requirement edits do.
+- Signed records: the key lives in this installation's Forge secret store, so a record proves which
+  installation sealed it and which approver was signed in, not a personal signature (no passkey yet).
+  Two approvers signing the same release in the same second can get the same record number; the
+  list keeps the last write. A record made by an older engine version can't have its verdict
+  re-derived, so the verifier says so instead of VALID. A record naming an issue that was later
+  deleted, or that no one can read any more, is no longer shown to anyone in the app (the file still
+  verifies offline).
+- Signed records, still open: when two test runs or two approvals share the exact same timestamp,
+  or a link is duplicated, the engine breaks the tie by input order, so the signed verdict can differ
+  from the live page for that release (found by the verifier; the fix is in the engine and would be
+  re-measured on the eval first). Asking the page for a record you can't see says it exists, without
+  showing it. Findings in a record can name issue keys outside the release, though never their content.
 - Taking a requirement or hazard out of the release (removing its fix version) is allowed and not
   flagged. A hazard still linked to a requirement in the release is checked either way, if the
   person checking can see it; one they can't see counts only through a Mitigates link.

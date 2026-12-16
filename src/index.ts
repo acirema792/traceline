@@ -1,5 +1,6 @@
 import Resolver from '@forge/resolver';
-import { jiraAsApp, jiraAsUser, kvsStore } from './forge/adapters';
+import { jiraAsApp, jiraAsUser, kvsSecrets, kvsStore } from './forge/adapters';
+import { compareWithNow, comparisonText, getRecord, hasRecords, listRecords, publicKeyInfo, signRelease } from './record/sign';
 import { newSeedState, SEED_STEPS, SeedState, seedStep } from './jira/seed';
 import {
   approve, assertCanCreateSample, checkRelease, requirementEdited, validateIssueRelease, getSettings, issueState, recordRun, Refused, reportText, requirementReport, saveSettings, setRationale, setRole,
@@ -8,6 +9,7 @@ import {
 const now = () => new Date();
 const userDeps = () => ({ jira: jiraAsUser, store: kvsStore, now, userJira: jiraAsUser, appJira: jiraAsApp });
 const appDeps = () => ({ jira: jiraAsApp, store: kvsStore, now });
+const recordDeps = () => ({ jira: jiraAsUser, appJira: jiraAsApp, store: kvsStore, secrets: kvsSecrets, now });
 const SEED_STATUS = 'seed-status';
 
 /** Turns refusals into a message for the person; other errors are logged and summarised. */
@@ -49,6 +51,19 @@ resolver.define('getSettings', ({ payload }) => guarded(() => getSettings(userDe
 
 resolver.define('saveSettings', ({ payload }) =>
   guarded(() => saveSettings(userDeps(), String(payload.projectKey ?? ''), { approverRole: payload.approverRole, approverIds: payload.approverIds, testerIds: payload.testerIds })));
+
+// ---------- Signed release records ----------
+const str = (v: unknown) => String(v ?? '');
+resolver.define('records', ({ payload }) => guarded(async () => ({
+  records: await listRecords(recordDeps(), str(payload.projectKey), str(payload.version)),
+  key: await publicKeyInfo(kvsSecrets),
+})));
+resolver.define('signRecord', ({ payload, context }) =>
+  guarded(async () => (await signRelease(recordDeps(), str(payload.projectKey), str(payload.version), context.accountId)).summary));
+resolver.define('getRecord', ({ payload }) =>
+  guarded(() => getRecord(recordDeps(), str(payload.projectKey), str(payload.version), payload.n === undefined ? undefined : Number(payload.n))));
+resolver.define('compareRecord', ({ payload }) =>
+  guarded(() => compareWithNow(recordDeps(), str(payload.projectKey), str(payload.version), payload.n === undefined ? undefined : Number(payload.n))));
 
 // The sample project is built in short steps that the page calls one after another,
 // so no single invocation comes near Forge's time limit.
@@ -99,7 +114,19 @@ export async function checkReleaseAction(payload: any): Promise<string> {
   try {
     const projectKey = String(payload.projectKey ?? payload.context?.jira?.projectKey ?? '').trim().toUpperCase();
     const out = await checkRelease(userDeps(), projectKey, String(payload.version ?? '').trim());
-    return reportText(out);
+    // If someone signed a record for this release, say whether Jira still matches it.
+    // A failure here must never hide the verdict above it.
+    const version = String(payload.version ?? '').trim();
+    let drift = '';
+    try {
+      if (await hasRecords(recordDeps(), projectKey, version)) {
+        drift = `\n\nSigned release record: ${comparisonText(await compareWithNow(recordDeps(), projectKey, version), projectKey, version)}`;
+      }
+    } catch (e: any) {
+      // A refusal means this person may not see the record: say nothing, not even that one exists.
+      if (!(e instanceof Refused)) drift = `\n\nSigned release record: could not be checked (${String(e?.message ?? e).slice(0, 200)}).`;
+    }
+    return reportText(out) + drift;
   } catch (e) { return actionError(e); }
 }
 

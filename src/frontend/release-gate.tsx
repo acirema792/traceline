@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
-  Box, Button, DynamicTable, EmptyState, Heading, Inline, Label, Link, Lozenge, ProgressBar, SectionMessage, Select, Spinner,
+  Box, Button, Code, CodeBlock, DynamicTable, EmptyState, Heading, Inline, Label, Link, Lozenge, ProgressBar, SectionMessage, Select, Spinner,
   Stack, Strong, Tab, TabList, TabPanel, Tabs, Text, Textfield, useProductContext, UserPicker, xcss,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
@@ -125,6 +125,91 @@ function HowItDecides({ approverRole }: { approverRole: string }) {
 }
 
 /** Link to Traceline's own page in another project, built from this page's extension id. */
+type RecordSummary = { n: number; createdAt: string; signer: string; meaning: string; verdict: string; gaps: number; head: string; keyId: string };
+type Comparison = { record: RecordSummary; verification: { valid: boolean; problems: string[] }; unchanged: boolean; changes: string[]; now: { verdict: string; gaps: number } };
+
+/** Seal the evidence with the installation's key; later, see whether Jira still matches what was signed. */
+function RecordPanel({ projectKey, version, out }: { projectKey: string; version: string; out: CheckOutput }) {
+  const [list, setList] = useState<{ records: RecordSummary[]; key: { keyId: string } } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [cmp, setCmp] = useState<Comparison | null>(null);
+  const [json, setJson] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const load = () => call<any>('records', { projectKey, version }).then((r) => (r.ok ? setList(r.data) : setMsg({ ok: false, text: r.error })));
+  useEffect(() => { setCmp(null); setJson(null); setMsg(null); load(); }, [projectKey, version]);
+  const ready = out.result.verdict === 'READY';
+  const sign = async () => {
+    setBusy(true); setMsg(null); setCmp(null); setJson(null);
+    const r = await call<RecordSummary>('signRecord', { projectKey, version });
+    setBusy(false);
+    if (r.ok) { setMsg({ ok: true, text: `Record ${r.data.n} signed: ${r.data.meaning}, ${r.data.verdict}${r.data.gaps ? ` with ${r.data.gaps} gaps` : ''}.` }); load(); } else setMsg({ ok: false, text: r.error });
+  };
+  const compare = async () => {
+    setBusy(true); setMsg(null); setJson(null);
+    const r = await call<Comparison>('compareRecord', { projectKey, version });
+    setBusy(false);
+    if (r.ok) setCmp(r.data); else setMsg({ ok: false, text: r.error });
+  };
+  const show = async () => {
+    const r = await call<any>('getRecord', { projectKey, version });
+    if (r.ok) setJson(JSON.stringify(r.data, null, 2)); else setMsg({ ok: false, text: r.error });
+  };
+  if (!list) return msg ? <SectionMessage appearance="error"><Text>{msg.text}</Text></SectionMessage> : <Spinner label="Loading records" />;
+  const latest = list.records[0];
+  return (
+    <Stack space="space.200">
+      <Text>
+        Seal the evidence behind {version} (every requirement, test run, approval, link and the verdict) in a hash chain signed with this
+        installation&apos;s key. Anyone can check the record later without Jira, and Traceline shows what changed in Jira since it was signed.
+      </Text>
+      <Text>This installation signs with key <Code>{list.key.keyId}</Code>. Only {out.approverRole} approvers can sign. What the signature means comes from the verdict, not from the signer.</Text>
+      <Text size="small" color="color.text.subtle">Check a record against this key id: anyone can make a record that is consistent with itself using their own key.</Text>
+      <Inline space="space.100" alignBlock="center">
+        <Button appearance="primary" onClick={sign} isDisabled={busy}>{ready ? 'Sign: approved for release' : 'Sign an evidence snapshot'}</Button>
+        {latest ? <Button onClick={compare} isDisabled={busy}>Compare record {latest.n} with Jira now</Button> : null}
+        {latest ? <Button appearance="subtle" onClick={show} isDisabled={busy}>Show record {latest.n}</Button> : null}
+      </Inline>
+      {!ready ? <Text size="small" color="color.text.subtle">{version} is {out.result.verdict}, so it cannot be approved for release. A snapshot records why, as of now.</Text> : null}
+      {busy ? <Spinner label="Working" /> : null}
+      {msg ? <SectionMessage appearance={msg.ok ? 'success' : 'error'}><Text>{msg.text}</Text></SectionMessage> : null}
+      {cmp ? (
+        <SectionMessage
+          appearance={!cmp.verification.valid ? 'error' : cmp.unchanged ? 'success' : 'warning'}
+          title={!cmp.verification.valid ? `Record ${cmp.record.n} does not verify` : cmp.unchanged ? `Jira still matches record ${cmp.record.n}` : `Jira has changed since record ${cmp.record.n} was signed`}
+        >
+          <Stack space="space.050">
+            {cmp.verification.problems.map((p) => <Text key={p}>{p}</Text>)}
+            {cmp.unchanged && cmp.verification.valid ? <Text>Every requirement, run, approval and link is exactly as signed by {cmp.record.signer} on {cmp.record.createdAt.slice(0, 10)}.</Text> : null}
+            {cmp.changes.map((c) => <Text key={c}>{c}</Text>)}
+          </Stack>
+        </SectionMessage>
+      ) : null}
+      {list.records.length ? (
+        <DynamicTable
+          head={{ cells: [{ key: 'n', content: '#' }, { key: 'at', content: 'Signed (UTC)' }, { key: 'by', content: 'By' }, { key: 'm', content: 'Meaning' }, { key: 'v', content: 'Verdict' }, { key: 'h', content: 'Chain head' }] }}
+          rows={list.records.map((r) => ({
+            key: String(r.n),
+            cells: [
+              { key: 'n', content: String(r.n) },
+              { key: 'at', content: r.createdAt.replace('T', ' ').slice(0, 16) },
+              { key: 'by', content: r.signer },
+              { key: 'm', content: r.meaning },
+              { key: 'v', content: `${r.verdict}${r.gaps ? `, ${r.gaps} gaps` : ''}` },
+              { key: 'h', content: <Code>{r.head.slice(0, 16)}</Code> },
+            ],
+          }))}
+        />
+      ) : <Text color="color.text.subtle">No record signed for {version} yet.</Text>}
+      {json ? (
+        <Stack space="space.100">
+          <Text size="small">Save this as record.json and check it anywhere: <Code>npx tsx eval/verify-record.ts record.json --key {list.key.keyId}</Code></Text>
+          <CodeBlock language="json" text={json} />
+        </Stack>
+      ) : null}
+    </Stack>
+  );
+}
+
 function tracelineUrl(ctx: any, projectKey: string): string {
   const m = String(ctx?.localId ?? '').match(/extension\/([0-9a-f-]{36})\/([0-9a-f-]{36})\//);
   return m ? `/jira/software/projects/${projectKey}/apps/${m[1]}/${m[2]}` : `/browse/${projectKey}`;
@@ -331,10 +416,12 @@ function App() {
               <Tab>Gaps to close</Tab>
               <Tab>Trace matrix</Tab>
               <Tab>How it decides</Tab>
+              <Tab>Signed record</Tab>
             </TabList>
             <TabPanel><Box xcss={xcss({ paddingTop: 'space.200' })}><GapList out={out} /></Box></TabPanel>
             <TabPanel><Box xcss={xcss({ paddingTop: 'space.200' })}><RequirementTable out={out} /></Box></TabPanel>
             <TabPanel><Box xcss={xcss({ paddingTop: 'space.200' })}><HowItDecides approverRole={out.approverRole} /></Box></TabPanel>
+            <TabPanel><Box xcss={xcss({ paddingTop: 'space.200' })}>{projectKey && version ? <RecordPanel projectKey={projectKey} version={version} out={out} /> : null}</Box></TabPanel>
           </Tabs>
           <Inline>
             <Button appearance="subtle" onClick={() => setShowSample(true)}>Create the sample project again</Button>

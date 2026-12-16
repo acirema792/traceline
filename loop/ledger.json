@@ -338,6 +338,27 @@
    "action": "R01/R02 mutants and tests for the src/index.ts refusals; coverage check over both files",
    "outcome": "success",
    "note": "both survived before their tests; 73/73"
+  },
+  {
+   "round": 4,
+   "finding": "F40",
+   "action": "signed release record (hash chain, Ed25519, compare with Jira, offline verifier); attempt 1",
+   "outcome": "failure",
+   "error": "verifier REJECT: record resolvers had no permission check (S1); compare used the viewer's visibility; CLI said VALID without a key; key holder could relabel a blocked release"
+  },
+  {
+   "round": 4,
+   "finding": "F40",
+   "action": "attempt 2: visibility gate, CLI never VALID without key id, verdict re-derived from signed evidence, entry validation, full key fingerprint",
+   "outcome": "failure",
+   "error": "verifier REJECT: a dropped result entry skipped the re-derivation; issues unreadable by app and user leaked; test/fake-jira.ts (gated) edited without approval"
+  },
+  {
+   "round": 4,
+   "finding": "F40",
+   "action": "attempt 3: exactly one release/people/result entry, header bound to release entry, gate fails closed on any unreadable key, verdict taken on normalized evidence, agent silent on refusal, per-record list gate; fake-jira edit reverted",
+   "outcome": "success",
+   "note": "approved at attempt 3; 5 S3 left (engine tie order, omission record caught only by compare, getRecord says a record exists, keys outside the gate) - documented in README Limits"
   }
  ]
 }

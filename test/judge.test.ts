@@ -68,8 +68,8 @@ describe("the README's mutation numbers match loop/mutation.json", () => {
     expect(last.survived).toEqual([]);
   });
 
-  it('every refusal in src/service.ts and src/index.ts has a mutant in loop/protections.json', () => {
-    const uncovered = ['src/service.ts', 'src/index.ts'].flatMap((file) => {
+  it('every refusal in src/service.ts, src/index.ts and src/record/sign.ts has a mutant in loop/protections.json', () => {
+    const uncovered = ['src/service.ts', 'src/index.ts', 'src/record/sign.ts'].flatMap((file) => {
       const lines = readFileSync(join(root, file), 'utf8').split('\n');
       const finds = protections.filter((p: any) => p.file === file)
         .flatMap((p: any) => p.find.split('\n').map((l: string) => l.trim()).filter((l: string) => l.length >= 15));

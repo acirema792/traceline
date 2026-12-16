@@ -1,0 +1,226 @@
+{
+  "format": "traceline-record/1",
+  "projectKey": "EV",
+  "version": "3.1.0",
+  "createdAt": "2026-12-10T12:00:00.000Z",
+  "signer": {
+    "accountId": "qa1",
+    "displayName": "Quinn (Quality)"
+  },
+  "meaning": "Approved for release",
+  "verdict": "READY",
+  "gaps": 0,
+  "engineVersion": "0.1.0",
+  "head": "0eec87c9f99739b1152f0a444b132e08e2a0ad10479cef7485fb89581828d6a2",
+  "publicKey": "MCowBQYDK2VwAyEAIov+ELuAcIdI79Q3chGHDhTm3S6/ZLyjiezsOKA8/TI=",
+  "keyId": "290898af44c84244fe3f0ad4429ebee0d8acf239683a51cdf4cdd030013f24cc",
+  "entries": [
+    {
+      "id": "release",
+      "data": {
+        "projectKey": "EV",
+        "version": "3.1.0",
+        "approverRole": "Quality",
+        "engineVersion": "0.1.0"
+      },
+      "hash": "d87ceb6a3849fb518024fb1becbdaad704c384a8a42ee828d80ca1682e100ddf"
+    },
+    {
+      "id": "approval/EV-1",
+      "data": [
+        {
+          "approverId": "qa1",
+          "approvedAt": "2026-11-21T09:00:00Z"
+        }
+      ],
+      "hash": "79451b9ea15492052ec1741bc0f726c35abf224d9f136743a63b916bc861e07e"
+    },
+    {
+      "id": "approval/EV-2",
+      "data": [
+        {
+          "approverId": "qa1",
+          "approvedAt": "2026-11-21T09:00:00Z"
+        }
+      ],
+      "hash": "c51bbe4efe808ad7b6c63aa1944eabea08b5b7b20026ee7739cd8fb533df1732"
+    },
+    {
+      "id": "approval/EV-3",
+      "data": [
+        {
+          "approverId": "qa1",
+          "approvedAt": "2026-11-21T09:00:00Z"
+        }
+      ],
+      "hash": "53bdd2cc0c0e624c98a9a23ec97e1d372677641e48b4e488368561694558ef70"
+    },
+    {
+      "id": "hazard/EV-21",
+      "data": {
+        "summary": "Occlusion not detected",
+        "readable": true,
+        "controlledBy": [
+          "EV-1"
+        ]
+      },
+      "hash": "80f86f1086c1de741c3557ef35f9bbc31915485c4ff0b5a06e910fd981fa5438"
+    },
+    {
+      "id": "link/EV-11/EV-1/verifies",
+      "data": {
+        "from": "EV-11",
+        "to": "EV-1",
+        "type": "verifies"
+      },
+      "hash": "e3101a0bbb10a7d963610ea1eed18d18254376f33c672850f12021e4243484d4"
+    },
+    {
+      "id": "link/EV-12/EV-2/verifies",
+      "data": {
+        "from": "EV-12",
+        "to": "EV-2",
+        "type": "verifies"
+      },
+      "hash": "a158474d9c4f0509f5461a6d0f6c309b67cc98bb3f05de8399b842ae54319c46"
+    },
+    {
+      "id": "link/EV-13/EV-3/verifies",
+      "data": {
+        "from": "EV-13",
+        "to": "EV-3",
+        "type": "verifies"
+      },
+      "hash": "328aff8a006c3fb350c77662f96332492b600fa5da4404262a626ffba0d02b8c"
+    },
+    {
+      "id": "requirement/EV-1",
+      "data": {
+        "summary": "Alarm when infusion pressure exceeds limit",
+        "safetyClass": "C",
+        "changedAt": "2026-11-01T09:00:00Z",
+        "authorId": "dev1",
+        "readable": true
+      },
+      "hash": "cdb3e18a98d9e7a02a4a74adcfc0fbaff444db796cdcd49fb44d959416216a17"
+    },
+    {
+      "id": "requirement/EV-2",
+      "data": {
+        "summary": "Show remaining volume",
+        "safetyClass": "B",
+        "changedAt": "2026-11-02T09:00:00Z",
+        "authorId": "dev1",
+        "readable": true
+      },
+      "hash": "844c1636f73586dc62ee5e585e80943d1e3f08d43887e330e27cffbb77344ebb"
+    },
+    {
+      "id": "requirement/EV-3",
+      "data": {
+        "summary": "Export therapy report",
+        "safetyClass": "A",
+        "changedAt": "2026-11-03T09:00:00Z",
+        "authorId": "dev2",
+        "readable": true
+      },
+      "hash": "1974f7fa6a1d74b8e503c01472ab94d17cc7d7bb806671f53826634c428d9494"
+    },
+    {
+      "id": "test/EV-11",
+      "data": {
+        "summary": "Pressure alarm thresholds",
+        "readable": true,
+        "runs": [
+          {
+            "version": "3.1.0",
+            "result": "PASS",
+            "executedAt": "2026-11-20T09:00:00Z"
+          }
+        ]
+      },
+      "hash": "34585783ce039ce1f6bccfeeb7ee253a1d7a517ac81444ce8a2bb6bac75bc475"
+    },
+    {
+      "id": "test/EV-12",
+      "data": {
+        "summary": "Remaining volume display",
+        "readable": true,
+        "runs": [
+          {
+            "version": "3.1.0",
+            "result": "PASS",
+            "executedAt": "2026-11-20T10:00:00Z"
+          }
+        ]
+      },
+      "hash": "a0b7ea30c82699a7f87bc3afe8a0e39a563524a781d712476cc8c83626a690a4"
+    },
+    {
+      "id": "test/EV-13",
+      "data": {
+        "summary": "Report export",
+        "readable": true,
+        "runs": [
+          {
+            "version": "3.1.0",
+            "result": "PASS",
+            "executedAt": "2026-11-20T11:00:00Z"
+          }
+        ]
+      },
+      "hash": "4c0951276e76e4006e7a4bab5eb571a92c0d06864e4cb6a86a87df94999a4789"
+    },
+    {
+      "id": "people",
+      "data": [
+        {
+          "accountId": "dev1",
+          "displayName": "Dev One",
+          "roles": [
+            "Developers"
+          ]
+        },
+        {
+          "accountId": "dev2",
+          "displayName": "Dev Two",
+          "roles": [
+            "Developers",
+            "Quality"
+          ]
+        },
+        {
+          "accountId": "po1",
+          "displayName": "PO One",
+          "roles": [
+            "Product"
+          ]
+        },
+        {
+          "accountId": "qa1",
+          "displayName": "QA One",
+          "roles": [
+            "Quality"
+          ]
+        }
+      ],
+      "hash": "1288c478b0fd2272cad5942fa8c232843b1c2709201d10cd658bbe7e9de7e9c2"
+    },
+    {
+      "id": "result",
+      "data": {
+        "verdict": "READY",
+        "gaps": 0,
+        "counts": {
+          "traced": 3,
+          "gap": 0,
+          "inconclusive": 0,
+          "total": 3
+        },
+        "findings": []
+      },
+      "hash": "0eec87c9f99739b1152f0a444b132e08e2a0ad10479cef7485fb89581828d6a2"
+    }
+  ],
+  "signature": "Rq1b449mXqlkr2imD4QuESdEmnmM5mFzKkzhmTshbv4DH598eJo4HHRd8oTjXF7rfd1wJF/7Pvtpa4f5BofaBQ=="
+}

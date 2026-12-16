@@ -26,3 +26,10 @@ export const kvsStore: Store = {
   set: (key, value) => kvs.set(key, value as any),
   delete: (key) => kvs.delete(key),
 };
+
+/** Forge's secret store, kept apart from ordinary app data: holds only the release-record signing key. */
+export const kvsSecrets: Store = {
+  get: (key) => kvs.getSecret(key) as any,
+  set: (key, value) => kvs.setSecret(key, value as any),
+  delete: (key) => kvs.deleteSecret(key),
+};
