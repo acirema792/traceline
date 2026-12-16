@@ -70,6 +70,20 @@ On a freshly created sample, the issue keys are the ones below.
 Steps 3–6 change the sample; to start over, click **Create the sample project again** (it makes a
 new project, GLU2 and so on).
 
+## No Jira at hand: tamper with it offline (two minutes)
+
+```bash
+npm ci && npm test
+npx tsx eval/judge.ts
+```
+
+The second command runs the app's engine on the eval's clean release (READY), then changes one
+thing at a time: an edit one minute after approval, a "relates to" link, a pass on last month's
+version, an author approving their own class B requirement, and six more. Each comes out BLOCKED or
+INCONCLUSIVE, with the rule that caught it. Make your own change with a path and a JSON value, for
+example `npx tsx eval/judge.ts tests/0/runs/0/result '"BLOCKED"'`. Paths follow the `base` object
+in `eval/cases.json`.
+
 ## Try it on your own project
 
 1. **Approvers** → name the people whose approval counts, and the testers who may record results.

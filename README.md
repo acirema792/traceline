@@ -27,6 +27,54 @@ next step.
 Step-by-step setup, what the sample changes on your site, and more things to try:
 [JUDGES.md](JUDGES.md). Every number on this page and where it comes from: [FACTS.md](FACTS.md).
 
+### Verify it yourself in 3 commands (offline, no Jira, no keys)
+
+```bash
+npm ci
+npm test                 # the full suite
+npx tsx eval/judge.ts    # tamper test: one small change at a time to a clean release
+```
+
+`eval/judge.ts` starts from the eval's clean release (READY) and changes one thing at a time, the way a
+person could in Jira: edit a requirement one minute after its approval, link a test with "relates to",
+record the pass on last month's version, let the author approve their own class B requirement. The
+clean release stays **READY (1/1)**; every changed one is kept from READY (**10/10**), each with the
+rule that caught it. Try your own change, for example
+`npx tsx eval/judge.ts requirements/0/changedAt '"2026-11-21T09:01:00Z"'`. A legitimate change, such
+as the author approving their own class A requirement, still comes out READY.
+
+### Break a protection: what catches it
+
+Each of 71 protections (every rule in the engine, every refusal in the server's rules module
+`src/service.ts`, and the guards on hidden issues and edits) is removed alone in a scratch copy, and the whole suite runs
+([loop/mutation/sweep.py](loop/mutation/sweep.py), list in [loop/protections.json](loop/protections.json)).
+The first run, on the round-3 code, covered 54 of them and caught **46 of 54**; one of those only
+through a timing test, so 45 by a test of the guard itself. The independent verifier then found
+two refusals the list had left out; a search of `src/service.ts` found 15 more, and all 17 were added. The 19 protections that no test exercised,
+such as "approving reads the issue as the user" and "the workflow validator also blocks
+INCONCLUSIVE", now each have a test that fails without the guard: **71 of 71**
+([loop/mutation.json](loop/mutation.json)). A test fails if a refusal in `src/service.ts` has no
+entry in the list. Two refusals in the Forge resolvers (`src/index.ts`) are not in it yet.
+
+## What isn't finished
+
+- No customers or pilots yet. GlucoDose is fictional, and nobody in a regulated team has used it unaided.
+- Test results are recorded in the Traceline panel; importing them from Xray, Zephyr or CI is not built.
+- Approvers and testers are per-project lists of people, not Jira groups or project roles.
+- The MCP tools are unit-tested and deployed, but have not been called from an external MCP client.
+- One project per check; hazards linked by Relates or Blocks that the checker can't see are not counted (see Limits).
+
+## A literal entry, and what Traceline does instead
+
+| Part | How a literal entry would build it | What Traceline does |
+|---|---|---|
+| "Is it ready?" | All issues Done, or a matrix that shows a link exists | Checks what each link means: *verifies* (not *relates to*), a pass **on this version**, **after** the last edit |
+| Approval | An "Approved" status or checkbox anyone who can edit the issue can set | Stored by the app, only from a named approver; for class B and C, one who isn't the author (read from Jira's history); voided when the text changes |
+| Edits after sign-off | Not noticed | Each requirement's text is fingerprinted; an edit makes earlier passes and approvals stale at once |
+| Missing information | Ignored, so the release looks fine | **INCONCLUSIVE, never READY**: hidden requirements, tests, defects and hazards (except a hidden hazard linked only by Relates or Blocks: see Limits), unreadable history, deleted approvers |
+| The AI part | The model reads the issues and says "looks ready" | Code decides the verdict and the gap count; the Rovo agent explains from the engine's result: rule codes and issue keys, with summaries and names passed only as quoted data |
+| Enforcement | A report someone may read | A workflow validator: Jira itself refuses the release transition while gaps remain |
+
 ## The problem
 
 Teams building medical-device software under IEC 62304 have to show, for each release, that
@@ -88,14 +136,14 @@ result.
 
 ## What's in the app
 
-| Surface | Forge module | What it does |
-|---|---|---|
-| Release gate | `jira:projectPage` | Verdict banner, gaps with next steps, trace matrix, how it decides; **Approvers** (project or Jira admins only) |
-| Issue panel | `jira:issuePanel` | Mark an issue as requirement, test, hazard; approve; record a run; write a defect rationale |
-| Rovo agent | `rovo:agent` + 2 `action`s | Answers "is it ready, and what do we fix first?" from the engine's result |
-| MCP tools | `rovo:mcp` | The same two actions as MCP tools ([skill](skills/traceline/SKILL.md)) |
-| Edit tracking | `trigger` on issue updates | Re-fingerprints a requirement when its summary or description changes |
-| Workflow gate | `jira:workflowValidator` | Can block a transition while the issue's release has gaps |
+| Surface | Forge module | What it does | Live or tested | Proof |
+|---|---|---|---|---|
+| Release gate | `jira:projectPage` | Verdict banner, gaps with next steps, trace matrix, how it decides; **Approvers** (project or Jira admins only) | Live on production | [FACTS.md](FACTS.md), "Verified live" |
+| Issue panel | `jira:issuePanel` | Mark an issue as requirement, test, hazard; approve; record a run; write a defect rationale | Approve verified live (earlier build); marking roles, recording runs and rationales unit-tested | [FACTS.md](FACTS.md), "Verified live"; `test/service.test.ts` |
+| Rovo agent | `rovo:agent` + 2 `action`s | Answers "is it ready, and what do we fix first?" from the engine's result | Verified live (development build) | [FACTS.md](FACTS.md), "Verified live" |
+| MCP tools | `rovo:mcp` | The same two actions as MCP tools ([skill](skills/traceline/SKILL.md)) | Deployed and unit-tested; not yet called from an external client | `test/handlers.test.ts` |
+| Edit tracking | `trigger` on issue updates | Re-fingerprints a requirement when its summary or description changes | Summary edit verified live (earlier build); description edit unit-tested | [FACTS.md](FACTS.md), "Verified live"; `test/service.test.ts` |
+| Workflow gate | `jira:workflowValidator` | Can block a transition while the issue's release has gaps | Live on production | [FACTS.md](FACTS.md), "Verified live" |
 
 Storage is `@forge/kvs` (app-owned). Everything runs on Atlassian's Forge platform; there is no
 external server and no data leaves Atlassian.

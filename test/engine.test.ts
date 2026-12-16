@@ -54,6 +54,12 @@ describe('each rule fires on its own planted gap', () => {
     const s = clean(); s.tests[0].runs = [];
     expect(rules(s)).toContain('TEST_NOT_PASSED');
   });
+  it('a test that never ran is a gap that blocks the release, not just a note (mutation E03)', () => {
+    const s = clean(); s.tests[0].runs = [];
+    const r = evaluateRelease(s, undefined, NOW);
+    expect(r.requirements[0].verdict).toBe('GAP');
+    expect(r.verdict).toBe('BLOCKED');
+  });
   it('TEST_WRONG_VERSION when it only ran on another version', () => {
     const s = clean(); s.tests[0].runs[0].version = '0.9';
     expect(rules(s)).toContain('TEST_WRONG_VERSION');
@@ -70,6 +76,10 @@ describe('each rule fires on its own planted gap', () => {
     const s = clean(); s.approvals[0].approverId = 'a'; s.requirements[0].safetyClass = 'A';
     // T-1 is the hazard's only control, so the hazard is unverified too.
     expect(rules(s)).toEqual(['APPROVER_NOT_AUTHORIZED', 'HAZARD_CONTROL_UNVERIFIED']);
+  });
+  it('SELF_APPROVAL for class B too: independent approval is not only for class C (mutation E14)', () => {
+    const s = clean(); s.requirements[0].safetyClass = 'B'; s.people[0].roles.push('Quality'); s.approvals[0].approverId = 'a';
+    expect(rules(s)).toEqual(['HAZARD_CONTROL_UNVERIFIED', 'SELF_APPROVAL']);
   });
   it('SELF_APPROVAL for class C even when the author holds the approver role', () => {
     const s = clean(); s.people[0].roles.push('Quality'); s.approvals[0].approverId = 'a';
@@ -143,6 +153,12 @@ describe('never READY on missing information', () => {
   it('an unknown approver is INCONCLUSIVE, not approved', () => {
     const s = clean(); s.approvals[0].approverId = 'ghost';
     expect(evaluateRelease(s, undefined, NOW).verdict).toBe('INCONCLUSIVE');
+  });
+  it('a hazard controlled only by a requirement outside the release is INCONCLUSIVE, not READY (mutation E21)', () => {
+    const s = clean(); s.hazards[0].controlledBy = ['T-9'];
+    const r = evaluateRelease(s, undefined, NOW);
+    expect(r.verdict).toBe('INCONCLUSIVE');
+    expect(rules(s)).toEqual(['HAZARD_CONTROL_UNVERIFIED']);
   });
   it('an unreadable requirement is INCONCLUSIVE', () => {
     const s = clean(); s.requirements[0].readable = false;

@@ -282,6 +282,41 @@
    "action": "attempt 3",
    "outcome": "success",
    "note": "timestamp corrected to write time; verifier K: 'with that fix, F32 passes'"
+  },
+  {
+   "round": 4,
+   "finding": "panel",
+   "action": "blind field panel, 5 judges, 11 entries",
+   "outcome": "success",
+   "note": "mean 7.1; 2nd in category for 3 of 5; Best Agents 5/5; video is the main gap"
+  },
+  {
+   "round": 4,
+   "finding": "C1",
+   "action": "offline tamper test eval/judge.ts",
+   "outcome": "success",
+   "note": "attempt 2 approved"
+  },
+  {
+   "round": 4,
+   "finding": "C2",
+   "action": "README/JUDGES judge path, literal-entry table, live column",
+   "outcome": "success",
+   "note": "attempt 2 approved"
+  },
+  {
+   "round": 4,
+   "finding": "C3",
+   "action": "mutation sweep + 9 tests for first-run survivors",
+   "outcome": "success",
+   "note": "approved"
+  },
+  {
+   "round": 4,
+   "finding": "C4",
+   "action": "71 protections, tripwire, README section",
+   "outcome": "success",
+   "note": "attempt 3 approved (cap)"
   }
  ]
 }

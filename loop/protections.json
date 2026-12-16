@@ -1,0 +1,502 @@
+{
+ "note": "Every protection the mutation sweep removes, one at a time, in a scratch copy outside the repo. Script: loop/mutation/ (copied from the round-4 scratch run).",
+ "protections": [
+  {
+   "id": "E01",
+   "file": "src/engine/evaluate.ts",
+   "guard": "Unreadable test is INCONCLUSIVE",
+   "find": "if (!test.readable) {",
+   "replace": "if (false) {"
+  },
+  {
+   "id": "E02",
+   "file": "src/engine/evaluate.ts",
+   "guard": "Runs count only on this version",
+   "find": ".filter((r) => r.version === version)",
+   "replace": ".filter((r) => true || r.version === version)"
+  },
+  {
+   "id": "E03",
+   "file": "src/engine/evaluate.ts",
+   "guard": "Never-run test is a gap",
+   "find": "rule: 'TEST_NOT_PASSED', kind: 'GAP', subject: req.key, evidence: [test.key],\n      message: `${test.key} has never been run.`",
+   "replace": "rule: 'TEST_NOT_PASSED', kind: 'NONE' as any, subject: req.key, evidence: [test.key],\n      message: `${test.key} has never been run.`"
+  },
+  {
+   "id": "E04",
+   "file": "src/engine/evaluate.ts",
+   "guard": "Latest run must be PASS",
+   "find": "if (run.result !== 'PASS') {",
+   "replace": "if (false) {"
+  },
+  {
+   "id": "E05",
+   "file": "src/engine/evaluate.ts",
+   "guard": "Pass must postdate the last edit (STALE_VERIFICATION)",
+   "find": "if (t(run.executedAt) < t(req.changedAt)) {",
+   "replace": "if (false) {"
+  },
+  {
+   "id": "E06",
+   "file": "src/engine/evaluate.ts",
+   "guard": "Unreadable requirement is INCONCLUSIVE",
+   "find": "if (!req.readable) {",
+   "replace": "if (false) {"
+  },
+  {
+   "id": "E07",
+   "file": "src/engine/evaluate.ts",
+   "guard": "No verifying test is a gap (NO_TEST)",
+   "find": "if (verifying.length === 0) {",
+   "replace": "if (false) {"
+  },
+  {
+   "id": "E08",
+   "file": "src/engine/evaluate.ts",
+   "guard": "Only \"verifies\" links count",
+   "find": "l.type === 'verifies' && l.to === req.key",
+   "replace": "(l.type === 'verifies' || l.type === 'relates') && l.to === req.key"
+  },
+  {
+   "id": "E09",
+   "file": "src/engine/evaluate.ts",
+   "guard": "Linked test missing from data is INCONCLUSIVE",
+   "find": "if (!test) {\n        findings.push(",
+   "replace": "if (!test) {\n        continue;\n        findings.push("
+  },
+  {
+   "id": "E10",
+   "file": "src/engine/evaluate.ts",
+   "guard": "No approval is a gap",
+   "find": "findings.push({\n        rule: 'NO_APPROVAL'",
+   "replace": "if (false) findings.push({\n        rule: 'NO_APPROVAL'"
+  },
+  {
+   "id": "E11",
+   "file": "src/engine/evaluate.ts",
+   "guard": "Approver whose role is unknown is INCONCLUSIVE",
+   "find": "findings.push({\n          rule: 'APPROVER_NOT_AUTHORIZED', kind: 'INCONCLUSIVE'",
+   "replace": "if (false) findings.push({\n          rule: 'APPROVER_NOT_AUTHORIZED', kind: 'INCONCLUSIVE'"
+  },
+  {
+   "id": "E12",
+   "file": "src/engine/evaluate.ts",
+   "guard": "Approver must hold the approver role",
+   "find": "} else if (!approver.roles.includes(snap.approverRole)) {",
+   "replace": "} else if (false) {"
+  },
+  {
+   "id": "E13",
+   "file": "src/engine/evaluate.ts",
+   "guard": "Author cannot approve own class B/C requirement",
+   "find": "approval.approverId === req.authorId &&",
+   "replace": "false &&"
+  },
+  {
+   "id": "E14",
+   "file": "src/engine/evaluate.ts",
+   "guard": "Independent approval applies to class B",
+   "find": "independentApprovalFor: ['B', 'C'],",
+   "replace": "independentApprovalFor: ['C'],"
+  },
+  {
+   "id": "E15",
+   "file": "src/engine/evaluate.ts",
+   "guard": "Approval must postdate the last edit (APPROVAL_STALE)",
+   "find": "if (t(approval.approvedAt) < t(req.changedAt)) {",
+   "replace": "if (false) {"
+  },
+  {
+   "id": "E16",
+   "file": "src/engine/evaluate.ts",
+   "guard": "Latest approval is the one that counts",
+   "find": ".sort((a, b) => t(b.approvedAt) - t(a.approvedAt))[0]",
+   "replace": ".sort((a, b) => t(a.approvedAt) - t(b.approvedAt))[0]"
+  },
+  {
+   "id": "E17",
+   "file": "src/engine/evaluate.ts",
+   "guard": "Open Major/Critical defect needs a rationale",
+   "find": "if (policy.rationaleRequiredFor.includes(a.severity) && !a.residualRiskRationale?.trim()) {",
+   "replace": "if (false) {"
+  },
+  {
+   "id": "E18",
+   "file": "src/engine/evaluate.ts",
+   "guard": "Blank rationale does not count",
+   "find": "!a.residualRiskRationale?.trim()",
+   "replace": "!a.residualRiskRationale"
+  },
+  {
+   "id": "E19",
+   "file": "src/engine/evaluate.ts",
+   "guard": "Unreadable hazard is INCONCLUSIVE",
+   "find": "if (!h.readable) {",
+   "replace": "if (false) {"
+  },
+  {
+   "id": "E20",
+   "file": "src/engine/evaluate.ts",
+   "guard": "Hazard with no control is a gap",
+   "find": "if (controls.length === 0) {",
+   "replace": "if (false) {"
+  },
+  {
+   "id": "E21",
+   "file": "src/engine/evaluate.ts",
+   "guard": "Control outside the release is INCONCLUSIVE",
+   "find": "releaseFindings.push({\n          rule: 'HAZARD_CONTROL_UNVERIFIED', kind: 'INCONCLUSIVE'",
+   "replace": "if (false) releaseFindings.push({\n          rule: 'HAZARD_CONTROL_UNVERIFIED', kind: 'INCONCLUSIVE'"
+  },
+  {
+   "id": "E22",
+   "file": "src/engine/evaluate.ts",
+   "guard": "Hazard control must itself be traced",
+   "find": "} else if (r.verdict !== 'TRACED') {",
+   "replace": "} else if (false) {"
+  },
+  {
+   "id": "E23",
+   "file": "src/engine/evaluate.ts",
+   "guard": "\"mitigates\" links count as controls",
+   "find": "...snap.links.filter((l) => l.type === 'mitigates' && l.from === h.key).map((l) => l.to),",
+   "replace": ""
+  },
+  {
+   "id": "E24",
+   "file": "src/engine/evaluate.ts",
+   "guard": "Unreadable defect is INCONCLUSIVE",
+   "find": "if (!a.readable) {\n      releaseFindings.push",
+   "replace": "if (false) {\n      releaseFindings.push"
+  },
+  {
+   "id": "E25",
+   "file": "src/engine/evaluate.ts",
+   "guard": "Empty release is never READY",
+   "find": "results.length === 0 || ",
+   "replace": ""
+  },
+  {
+   "id": "E26",
+   "file": "src/engine/evaluate.ts",
+   "guard": "Any INCONCLUSIVE finding blocks READY",
+   "find": "all.some((f) => f.kind === 'INCONCLUSIVE')) verdict = 'INCONCLUSIVE'",
+   "replace": "false) verdict = 'INCONCLUSIVE'"
+  },
+  {
+   "id": "E27",
+   "file": "src/engine/evaluate.ts",
+   "guard": "A gap outranks inconclusive in a requirement",
+   "find": "if (findings.some((f) => f.kind === 'GAP')) return 'GAP';",
+   "replace": ""
+  },
+  {
+   "id": "S01",
+   "file": "src/service.ts",
+   "guard": "Only named approvers approve",
+   "find": "if (!config.approverIds.includes(accountId)) {\n    throw new Refused(`Only ${config.approverRole} approvers for",
+   "replace": "if (false) {\n    throw new Refused(`Only ${config.approverRole} approvers for"
+  },
+  {
+   "id": "S02",
+   "file": "src/service.ts",
+   "guard": "Author cannot approve own class B/C (server)",
+   "find": "if (authors.includes(accountId)) {",
+   "replace": "if (false) {"
+  },
+  {
+   "id": "S03",
+   "file": "src/service.ts",
+   "guard": "Approve reads the issue as the user",
+   "find": "// Read as the user, so someone who cannot see the issue cannot approve it.\n  const issue = await getIssue(deps.userJira, issueKey);",
+   "replace": "const issue = await getIssue(deps.jira, issueKey);"
+  },
+  {
+   "id": "S04",
+   "file": "src/service.ts",
+   "guard": "Unreadable history refuses approval",
+   "find": "? await authorsOf(deps.userJira, issue, rec).catch(() => { throw new Refused(`Traceline could not read the history of ${issue.key} to see who wrote it. Try again in a minute.`); })",
+   "replace": "? await authorsOf(deps.userJira, issue, rec).catch(() => [] as string[])"
+  },
+  {
+   "id": "S05",
+   "file": "src/service.ts",
+   "guard": "Only requirements can be approved",
+   "find": "if (role?.role !== 'requirement') throw new Refused(`${issue.key} is not marked as a requirement.`);",
+   "replace": ""
+  },
+  {
+   "id": "S06",
+   "file": "src/service.ts",
+   "guard": "Only approvers loosen a role or class",
+   "find": "if (!config.approverIds.includes(accountId)) {\n      throw new Refused(`Only ${config.approverRole} approvers can unmark",
+   "replace": "if (false) {\n      throw new Refused(`Only ${config.approverRole} approvers can unmark"
+  },
+  {
+   "id": "S07",
+   "file": "src/service.ts",
+   "guard": "Author cannot loosen own requirement",
+   "find": ")).includes(accountId)) {\n      throw new Refused(`You wrote",
+   "replace": ")).includes(accountId) && false) {\n      throw new Refused(`You wrote"
+  },
+  {
+   "id": "S08",
+   "file": "src/service.ts",
+   "guard": "Unmarking a hazard counts as loosening",
+   "find": "(current?.role === 'hazard' && body?.role !== 'hazard') ||",
+   "replace": "false ||"
+  },
+  {
+   "id": "S09",
+   "file": "src/service.ts",
+   "guard": "Lowering a class counts as loosening",
+   "find": " || CLASS_RANK[body.safetyClass!] < CLASS_RANK[current.safetyClass ?? 'C']",
+   "replace": ""
+  },
+  {
+   "id": "S10",
+   "file": "src/service.ts",
+   "guard": "Recording a run needs edit rights on the test",
+   "find": "if (!perm.ok || (await perm.json())?.permissions?.EDIT_ISSUES?.havePermission !== true) {",
+   "replace": "if (false) {"
+  },
+  {
+   "id": "S11",
+   "file": "src/service.ts",
+   "guard": "Only named testers record runs",
+   "find": "if (!((await loadConfig(deps.store, projectKey)).testerIds ?? []).includes(recordedBy)) {",
+   "replace": "if (false) {"
+  },
+  {
+   "id": "S12",
+   "file": "src/service.ts",
+   "guard": "Run version must exist in the project",
+   "find": "if (!versions.ok || !(await versions.json()).some((v: any) => v.name === version)) {",
+   "replace": "if (false) {"
+  },
+  {
+   "id": "S13",
+   "file": "src/service.ts",
+   "guard": "Runs only on issues marked as tests",
+   "find": "if ((await roleFor(deps.store, issue))?.role !== 'test') throw new Refused(`${issue.key} is not marked as a test.`);",
+   "replace": ""
+  },
+  {
+   "id": "S14",
+   "file": "src/service.ts",
+   "guard": "Only approvers write defect rationales",
+   "find": "if (!config.approverIds.includes(accountId)) throw new Refused(`Only ${config.approverRole} approvers can record a residual-risk rationale.`);",
+   "replace": ""
+  },
+  {
+   "id": "S15",
+   "file": "src/service.ts",
+   "guard": "Rationale must be at least a sentence",
+   "find": "if (clean.length < 20)",
+   "replace": "if (false)"
+  },
+  {
+   "id": "S16",
+   "file": "src/service.ts",
+   "guard": "Only project admins change approvers",
+   "find": "if (!(await administers(deps.userJira, projectKey))) throw",
+   "replace": "if (false) throw"
+  },
+  {
+   "id": "S17",
+   "file": "src/service.ts",
+   "guard": "Validator blocks INCONCLUSIVE too",
+   "find": "if (result.verdict !== 'READY') {",
+   "replace": "if (result.verdict === 'BLOCKED') {"
+  },
+  {
+   "id": "S18",
+   "file": "src/service.ts",
+   "guard": "Validator needs a fix version",
+   "find": "if (!issue || versions.length === 0) {",
+   "replace": "if (!issue) {"
+  },
+  {
+   "id": "S19",
+   "file": "src/service.ts",
+   "guard": "Validator fails closed on error",
+   "find": "return { result: false, errorMessage: 'Traceline could not check the release",
+   "replace": "return { result: true, errorMessage: 'Traceline could not check the release"
+  },
+  {
+   "id": "N01",
+   "file": "src/jira/snapshot.ts",
+   "guard": "Tracked requirement cannot be dropped via property",
+   "find": "if (known) return { role: 'requirement', safetyClass: 'C' };",
+   "replace": ""
+  },
+  {
+   "id": "N02",
+   "file": "src/jira/snapshot.ts",
+   "guard": "Seen hazard cannot be dropped via property",
+   "find": "if (knownHazard) return prop?.role === 'requirement' ? prop : { role: 'hazard' };",
+   "replace": ""
+  },
+  {
+   "id": "N03",
+   "file": "src/jira/snapshot.ts",
+   "guard": "Unknown class in property is read as C",
+   "find": "['A', 'B', 'C'].includes(p.safetyClass) ? p.safetyClass : 'C'",
+   "replace": "p.safetyClass"
+  },
+  {
+   "id": "N04",
+   "file": "src/jira/snapshot.ts",
+   "guard": "Fingerprint covers the description",
+   "find": ".update(JSON.stringify(issue.fields.description ?? null))",
+   "replace": ""
+  },
+  {
+   "id": "N05",
+   "file": "src/jira/snapshot.ts",
+   "guard": "Text change resets the change time",
+   "find": "if (rec.hash !== hash) {",
+   "replace": "if (false) {"
+  },
+  {
+   "id": "N06",
+   "file": "src/jira/snapshot.ts",
+   "guard": "Hidden requirement makes the release INCONCLUSIVE",
+   "find": "if (role?.role === 'requirement') {\n        requirements.push({ key: hide(i.key)",
+   "replace": "if (false) {\n        requirements.push({ key: hide(i.key)"
+  },
+  {
+   "id": "N07",
+   "file": "src/jira/snapshot.ts",
+   "guard": "Hidden hazard makes the release INCONCLUSIVE",
+   "find": "} else if (role?.role === 'hazard' && !hazards.has(hide(i.key))) {",
+   "replace": "} else if (false) {"
+  },
+  {
+   "id": "N08",
+   "file": "src/jira/snapshot.ts",
+   "guard": "Unreadable author history makes the requirement INCONCLUSIVE",
+   "find": "readable: authorFor.has(issue.key) && authorId === undefined ? false : true,",
+   "replace": "readable: true,"
+  },
+  {
+   "id": "S20",
+   "file": "src/service.ts",
+   "guard": "Role change is written as the user, so Jira refuses one they cannot edit",
+   "find": "if (!res.ok && !(body === null && res.status === 404)) throw",
+   "replace": "if (false) throw"
+  },
+  {
+   "id": "S21",
+   "file": "src/service.ts",
+   "guard": "Only a Jira administrator may create the sample",
+   "find": "if (!ok) throw new Refused('Only a Jira administrator can create",
+   "replace": "if (false) throw new Refused('Only a Jira administrator can create"
+  },
+  {
+   "id": "S22",
+   "file": "src/service.ts",
+   "guard": "Unreadable history refuses loosening a role",
+   "find": "if ((await authorsOf(deps.jira, issue, rec).catch(() => { throw new Refused(",
+   "replace": "if ((await authorsOf(deps.jira, issue, rec).catch(() => { return [] as string[]; throw new Refused("
+  },
+  {
+   "id": "S23",
+   "file": "src/service.ts",
+   "guard": "A rationale only on a defect",
+   "find": "if (!isDefect(issue)) throw",
+   "replace": "if (false) throw"
+  },
+  {
+   "id": "S24",
+   "file": "src/service.ts",
+   "guard": "At most 50 approvers or testers",
+   "find": "if (list.length > 50) throw",
+   "replace": "if (false) throw"
+  },
+  {
+   "id": "S25",
+   "file": "src/service.ts",
+   "guard": "Approver and tester ids must be account ids",
+   "find": "if (list.some((id) => !/^[A-Za-z0-9:_-]{1,128}$/.test(id))) throw",
+   "replace": "if (false) throw"
+  },
+  {
+   "id": "S26",
+   "file": "src/service.ts",
+   "guard": "A run result is PASS, FAIL or BLOCKED",
+   "find": "if (!['PASS', 'FAIL', 'BLOCKED'].includes(result)) throw",
+   "replace": "if (false) throw"
+  },
+  {
+   "id": "S27",
+   "file": "src/service.ts",
+   "guard": "Validator refuses a malformed issue key",
+   "find": "if (!ISSUE_KEY.test(issueKey)) return { result: false",
+   "replace": "if (false) return { result: false"
+  },
+  {
+   "id": "S28",
+   "file": "src/service.ts",
+   "guard": "Only known roles can be set",
+   "find": "if (role !== null && !['requirement', 'test', 'hazard'].includes(role.role)) throw",
+   "replace": "if (false) throw"
+  },
+  {
+   "id": "S29",
+   "file": "src/service.ts",
+   "guard": "A requirement needs class A, B or C",
+   "find": "if (role?.role === 'requirement' && !['A', 'B', 'C'].includes(role.safetyClass ?? '')) throw",
+   "replace": "if (false) throw"
+  },
+  {
+   "id": "S30",
+   "file": "src/service.ts",
+   "guard": "Approver role name is 2 to 40 characters",
+   "find": "if (role.length < 2 || role.length > 40) throw",
+   "replace": "if (false) throw"
+  },
+  {
+   "id": "S31",
+   "file": "src/service.ts",
+   "guard": "Release check refuses a malformed project key",
+   "find": "if (!/^[A-Z][A-Z0-9_]{0,19}$/.test(projectKey)) throw",
+   "replace": "if (false) throw"
+  },
+  {
+   "id": "S32",
+   "file": "src/service.ts",
+   "guard": "Issue reads refuse a malformed issue key",
+   "find": "if (!/^[A-Z][A-Z0-9_]*-\\d+$/.test(key)) throw",
+   "replace": "if (false) throw"
+  },
+  {
+   "id": "S33",
+   "file": "src/service.ts",
+   "guard": "An issue the caller cannot see is refused with a clear message, not a raw error",
+   "find": "if (res.status === 404) throw new Refused(`${key} does not exist",
+   "replace": "if (false) throw new Refused(`${key} does not exist"
+  },
+  {
+   "id": "S34",
+   "file": "src/service.ts",
+   "guard": "Settings read refuses a malformed project key",
+   "find": "projectKey: string): Promise<Settings> {\n  if (!PROJECT_KEY.test(projectKey)) throw",
+   "replace": "projectKey: string): Promise<Settings> {\n  if (false) throw"
+  },
+  {
+   "id": "S35",
+   "file": "src/service.ts",
+   "guard": "Settings save refuses a malformed project key",
+   "find": "unknown },\n): Promise<Settings> {\n  if (!PROJECT_KEY.test(projectKey)) throw",
+   "replace": "unknown },\n): Promise<Settings> {\n  if (false) throw"
+  },
+  {
+   "id": "S36",
+   "file": "src/service.ts",
+   "guard": "A release name is required and at most 255 characters",
+   "find": "if (!version || version.length > 255) throw",
+   "replace": "if (false) throw"
+  }
+ ]
+}

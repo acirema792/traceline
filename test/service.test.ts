@@ -475,6 +475,18 @@ describe('never READY on what the checker cannot see (audit F6)', () => {
     };
     await expect(checkRelease({ ...deps(), jira: huge }, 'GLU', '2.4.0')).rejects.toThrow(/more than 2000 issues/);
   });
+  it('a hazard hidden from the person checking makes the release INCONCLUSIVE, not READY (mutation N07)', async () => {
+    await ready();
+    const r = await jira.fetch('/rest/api/3/issue/bulk', { method: 'POST', body: { issueUpdates: [{ fields: { project: { key: 'GLU' }, summary: 'Hazard nobody linked yet', issuetype: { name: 'Task' }, fixVersions: [{ name: '2.4.0' }] } }] } });
+    const key = (await r.json()).issues[0].key;
+    jira.issues.get(key)!.properties.traceline = { role: 'hazard' };
+    expect((await checkRelease(deps(), 'GLU', '2.4.0')).result.verdict).toBe('BLOCKED');
+    const d = { ...deps(), jira: userView(new Set([key])), appJira: withHistory(() => jira.fetch) };
+    const { result } = await checkRelease(d, 'GLU', '2.4.0');
+    expect(result.verdict).toBe('INCONCLUSIVE');
+    expect(JSON.stringify(result)).not.toContain(key);
+  });
+
   it('F29: a hazard marked only through the issue property cannot leave the release by deleting the property', async () => {
     await ready();
     const r = await jira.fetch('/rest/api/3/issue/bulk', { method: 'POST', body: { issueUpdates: [{ fields: { project: { key: 'GLU' }, summary: 'Property-only hazard', issuetype: { name: 'Task' }, fixVersions: [{ name: '2.4.0' }] } }] } });
@@ -668,6 +680,32 @@ describe('workflow validator and edit trigger (audit F4)', () => {
     expect(await validateIssueRelease(appDeps(), keyMap['GLU-101'])).toEqual({ result: true });
   });
 
+  it('blocks an INCONCLUSIVE release too, not only a BLOCKED one (mutation S17)', async () => {
+    const d = deps();
+    clock = new Date('2026-12-11T09:00:00Z');
+    await recordRun(d, keyMap['GLU-202'], '2.4.0', 'PASS', 'me', 'manual');
+    await recordRun(d, keyMap['GLU-204'], '2.4.0', 'PASS', 'me', 'manual');
+    jira.links.push({ type: 'Verifies', a: keyMap['GLU-208'], b: keyMap['GLU-108'] });
+    await setRationale(d, keyMap['GLU-301'], 'Stale flag is redrawn within 5 s of wake; dosing screen re-reads CGM before suggesting.', 'me');
+    jira.links.push({ type: 'Mitigates', a: keyMap['GLU-111'], b: keyMap['GLU-406'] });
+    clock = new Date('2026-12-11T10:00:00Z');
+    for (const k of ['GLU-102', 'GLU-105', 'GLU-111']) await approve(d, keyMap[k], 'me');
+    jira.users.delete('me'); // the approver's account is gone, so who approved can't be checked
+    expect((await checkRelease(appDeps(), 'GLU', '2.4.0')).result.verdict).toBe('INCONCLUSIVE');
+    const out = await validateIssueRelease(appDeps(), keyMap['GLU-101']);
+    expect(out.result).toBe(false);
+    expect(out.errorMessage).toMatch(/is INCONCLUSIVE/);
+  });
+
+  it('a description edit re-fingerprints the requirement, like a summary edit (mutation N04)', async () => {
+    const key = keyMap['GLU-112'];
+    const id = jira.issues.get(key)!.id;
+    clock = new Date('2026-12-12T08:00:00Z');
+    jira.issues.get(key)!.fields.description = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'All dosing screens, including alerts.' }] }] };
+    await requirementEdited(appDeps(), { issue: { key }, changelog: { items: [{ field: 'description' }] } });
+    expect(((await store.get(`req-${id}`)) as any).changedAt).toBe('2026-12-12T08:00:00.000Z');
+  });
+
   it('a summary edit re-fingerprints the requirement; a status change does not', async () => {
     const key = keyMap['GLU-112'];
     const id = jira.issues.get(key)!.id;
@@ -707,6 +745,68 @@ describe('rules enforced on the server', () => {
     expect(rec.runs.some((r: any) => r.version === '2.4.0' && r.recordedBy === 'me')).toBe(false);
   });
 
+  it('someone who cannot see the requirement cannot approve it, even though the app can (mutation S03)', async () => {
+    // Class A: no history read, so only reading the issue as the user can stop this.
+    const key = keyMap['GLU-112'];
+    jira.hiddenFromUser.add(key);
+    const id = jira.issues.get(key)!.id;
+    const before = JSON.stringify(await store.get(`req-${id}`));
+    await expect(approve({ ...deps(), jira: jira.appFetch }, key, 'me')).rejects.toThrow();
+    expect(JSON.stringify(await store.get(`req-${id}`))).toBe(before);
+  });
+  it('only an issue marked as a requirement can be approved (mutation S05)', async () => {
+    await expect(approve(deps(), keyMap['GLU-201'], 'me')).rejects.toThrow(/not marked as a requirement/);
+  });
+  it('only an approver can record a residual-risk rationale (mutation S14)', async () => {
+    await expect(setRationale(deps(), keyMap['GLU-301'], 'Stale flag is redrawn within 5 s of wake; dosing screen re-reads CGM.', 'stranger'))
+      .rejects.toThrow(/Only Quality approvers/);
+    expect(await store.get(`anomaly-${jira.issues.get(keyMap['GLU-301'])!.id}`)).toBeFalsy();
+  });
+  it('a role change Jira refuses (no edit permission) is refused, and nothing is stored (mutation S20)', async () => {
+    const r = await jira.fetch('/rest/api/3/issue/bulk', { method: 'POST', body: { issueUpdates: [{ fields: { project: { key: 'GLU' }, summary: 'Read-only to this user', issuetype: { name: 'Task' }, fixVersions: [{ name: '2.4.0' }] } }] } });
+    const key = (await r.json()).issues[0].key;
+    const id = jira.issues.get(key)!.id;
+    // Real Jira answers 403 when the user cannot edit the issue; the fake accepts every property write.
+    const readOnly: JiraFetch = async (path, init) => /\/properties\//.test(path) && (init?.method === 'PUT' || init?.method === 'DELETE')
+      ? { ok: false, status: 403, json: async () => ({}), text: async () => 'forbidden' } as any
+      : deps().jira(path, init);
+    await expect(setRole({ ...deps(), jira: readOnly }, key, { role: 'test' }, 'me')).rejects.toThrow(/cannot change/);
+    expect(await store.get(`role-${id}`)).toBeFalsy();
+  });
+  it("lowering a class is refused when Jira's history can't be read to see who wrote it (mutation S22)", async () => {
+    const key = keyMap['GLU-101'];
+    const id = jira.issues.get(key)!.id;
+    const before = JSON.stringify(await store.get(`role-${id}`));
+    const limited: JiraFetch = async (path, init) => /\/changelog/.test(path)
+      ? { ok: false, status: 429, json: async () => ({}), text: async () => 'rate limited' } as any
+      : deps().jira(path, init);
+    await expect(setRole({ ...deps(), jira: limited }, key, { role: 'requirement', safetyClass: 'A' }, 'me')).rejects.toThrow(/history/);
+    expect(JSON.stringify(await store.get(`role-${id}`))).toBe(before);
+  });
+  it('only known roles and safety classes can be set (mutations S28, S29)', async () => {
+    await expect(setRole(deps(), keyMap['GLU-101'], { role: 'admin' } as any, 'me')).rejects.toThrow(/Unknown role/);
+    await expect(setRole(deps(), keyMap['GLU-101'], { role: 'requirement', safetyClass: 'D' } as any, 'me')).rejects.toThrow(/class A, B or C/);
+  });
+  it('a run result other than PASS, FAIL or BLOCKED is refused (mutation S26)', async () => {
+    await expect(recordRun(deps(), keyMap['GLU-202'], '2.4.0', 'MAYBE' as any, 'me', 'manual')).rejects.toThrow(/PASS, FAIL or BLOCKED/);
+  });
+  it('an issue nobody can see is refused with a clear message, not a raw error (mutation S33)', async () => {
+    jira.hidden.add(keyMap['GLU-102']);
+    await expect(approve(deps(), keyMap['GLU-102'], 'me')).rejects.toThrow(/does not exist or you cannot see it/);
+  });
+  it('settings refuse more than 50 approvers (mutation S24)', async () => {
+    jira.adminOf.add('GLU');
+    const many = Array.from({ length: 51 }, (_, n) => `acct-${n}`);
+    await expect(saveSettings(deps(), 'GLU', { approverRole: 'Quality', approverIds: many, testerIds: [] })).rejects.toThrow(/At most 50/);
+  });
+  it('malformed project keys and empty release names are refused before any call (mutations S34, S35, S36)', async () => {
+    const before = jira.calls.length;
+    await expect(getSettings(deps(), 'glu"x')).rejects.toThrow(/not a Jira project key/);
+    await expect(saveSettings(deps(), 'glu"x', { approverRole: 'Quality', approverIds: [], testerIds: [] })).rejects.toThrow(/not a Jira project key/);
+    await expect(checkRelease(deps(), 'GLU', '')).rejects.toThrow(/Give the release/);
+    await expect(checkRelease(deps(), 'GLU', 'x'.repeat(256))).rejects.toThrow(/Give the release/);
+    expect(jira.calls.length).toBe(before);
+  });
   it('a one-word rationale is refused', async () => {
     await expect(setRationale(deps(), keyMap['GLU-301'], 'fine', 'me')).rejects.toThrow(/at least a sentence/);
   });
