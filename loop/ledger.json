@@ -386,6 +386,27 @@
    "action": "attempt 2: edited comments refused, quotes/code blocks/inline code ignored, exactly one result-like line, comment must be on the issue, commenter must have EDIT_ISSUES, CDATA/comments stripped in one pass, '>' in attributes, script exits 1 on unmapped failures",
    "outcome": "success",
    "note": "verifier APPROVE; live check of the permission-search call needed after deploy"
+  },
+  {
+   "round": 5,
+   "finding": "F46",
+   "action": "attempt 1: SCOPE_REMOVED rule (scope memory per release, direct read before calling a requirement removed, approver acceptance with reason, sealed in signed records); engine 0.3.0",
+   "outcome": "failure",
+   "error": "verifier REJECT: S2-1 same-named version in another project hid the removal; S3: concurrent writes, accept on app read error, key shown on app read error; S3-4 policy (author can accept)"
+  },
+  {
+   "round": 5,
+   "finding": "F46",
+   "action": "attempt 2: project checked on direct read; merge-on-write for checks and acceptances; app 404 only; alias on app errors; class B/C authors cannot accept; replay tests for A1, A4, A5, A11, B1",
+   "outcome": "failure",
+   "error": "verifier REJECT: P19, P22, P23, P25, P26 survived (no test); C09 re-pin uncatchable; README overclaim for deleted requirements"
+  },
+  {
+   "round": 5,
+   "finding": "F46",
+   "action": "attempt 3: tests for P11, P19, P22, P23, P25, P26; C09 spans both anchors; recorded authors (reporter, creator, sample author; editors at removal) checked for deleted class B/C; README limits for project-key rename, deleted-requirement authorship, storage size",
+   "outcome": "success",
+   "note": "verifier APPROVE; residual S3s D1 (last-seen reporter), D4 (stored size near the limit, fails closed), D3 sample-only churn, C2 project-key rename documented"
   }
  ]
 }

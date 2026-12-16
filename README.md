@@ -102,18 +102,21 @@ release gains a gap, 12 to 13 on a fresh sample (as the named tester the sample 
 
 ### Break a protection: what catches it
 
-Each of 125 protections (every rule in the engine, every refusal in the server code
+Each of 153 protections (every rule in the engine, every refusal in the server code
 `src/service.ts`, `src/index.ts` and `src/record/sign.ts`, the guards on hidden issues and edits,
-every check in the signed record and its verifier, and every check on CI result comments) is removed alone in a scratch copy, and the whole suite runs
+every check in the signed record and its verifier, every check on CI result comments, and every guard on taking a requirement out of a release) is removed alone in a scratch copy, and the whole suite runs
 ([loop/mutation/sweep.py](loop/mutation/sweep.py), list in [loop/protections.json](loop/protections.json)).
 The first run, on the round-3 code, covered 54 of them and caught **46 of 54**; one of those only
 through a timing test, so 45 by a test of the guard itself. The independent verifier then found
 two refusals the list had left out; a search of `src/service.ts` found 15 more, and all 17 were added, then the 2 in the Forge resolvers. The signed record's first 16 checks caught 15 of 16 on their first
 run: the check that the signed verdict matches its own evidence had no test of its own. The CI
 result comments and the approval-before-verification rule caught 8 of 11 on their first run: the
-rule had no engine test yet, and a quoted result line inside a sentence wasn't tested. The 25 protections that no test exercised,
+rule had no engine test yet, and a quoted result line inside a sentence wasn't tested. In the scope-removal rule's review, 6 of its
+new guards had no test that caught them (among them "a check writes onto a fresh read, so a concurrent
+acceptance survives"), and two mutations were broken (one could never be caught, one changed nothing);
+all were fixed before the final sweep. The 31 protections that no test exercised,
 such as "approving reads the issue as the user" and "the workflow validator also blocks
-INCONCLUSIVE", now each have a test that fails without the guard: **125 of 125**
+INCONCLUSIVE", now each have a test that fails without the guard: **153 of 153**
 ([loop/mutation.json](loop/mutation.json)). A test fails if a refusal in any of those files has no
 entry in the list.
 
@@ -132,6 +135,7 @@ entry in the list.
 | "Is it ready?" | All issues Done, or a matrix that shows a link exists | Checks what each link means: *verifies* (not *relates to*), a pass **on this version**, **after** the last edit |
 | Approval | An "Approved" status or checkbox anyone who can edit the issue can set | Stored by the app, only from a named approver; for class B and C, one who isn't the author (read from Jira's history); voided when the text changes |
 | Edits after sign-off | Not noticed | Each requirement's text is fingerprinted; an edit makes earlier passes and approvals stale at once |
+| Dropping a failing requirement | Move it to the next release (or delete it) and the release looks clean | A `SCOPE_REMOVED` gap in its place until an approver accepts the removal with a reason |
 | The release decision | A comment or a status change: "approved by Priya" | A signed, hash-chained record of the exact evidence, checkable offline, compared with Jira on demand: what changed after sign-off, entry by entry |
 | Missing information | Ignored, so the release looks fine | **INCONCLUSIVE, never READY**: hidden requirements, tests, defects and hazards (except a hidden hazard linked only by Relates or Blocks: see Limits), unreadable history, deleted approvers |
 | The AI part | The model reads the issues and says "looks ready" | Code decides the verdict and the gap count; the Rovo agent explains from the engine's result: rule codes and issue keys, with summaries and names passed only as quoted data |
@@ -168,6 +172,7 @@ snapshot of the release. No language model is involved in any verdict.
 | `OPEN_ANOMALY_NO_RATIONALE` | An open Major or Critical defect affects it with no residual-risk rationale |
 | `NO_RISK_CONTROL_LINK` | A hazard has no requirement that **mitigates** it |
 | `HAZARD_CONTROL_UNVERIFIED` | A hazard's control requirement isn't fully traced |
+| `SCOPE_REMOVED` | A requirement Traceline saw in this release was taken out of it (fix version changed or cleared, or the issue deleted), and no approver has accepted the removal with a reason since |
 | `UNREADABLE` | Traceline can't see something it needs, so it says **INCONCLUSIVE**, never READY |
 
 What makes the verdict hard to fake:
@@ -180,6 +185,16 @@ What makes the verdict hard to fake:
   or tested until an admin names them.
 - **Requirement text is fingerprinted** (SHA-256 of summary and description). When a requirement
   changes, a trigger records the time, and every earlier pass and approval becomes stale.
+- **Taking a requirement out is a decision, not a shortcut.** Traceline remembers which
+  requirements each release held when it was checked. Moving a failing requirement to the next
+  release, or deleting it, used to make the gate greener; now it opens a `SCOPE_REMOVED` gap in its
+  place until an approver accepts the removal with a written reason (for class B and C, an
+  approver who didn't write it, as for approvals; for a requirement deleted before Traceline saw it
+  leave, only the reporter and creator from the last check are known: editors are recorded only
+  when Traceline sees a requirement leave while it can still be read). Putting it back drops the
+  acceptance, so taking it out again needs a new one. A requirement merely hidden from the person
+  checking is never recorded as removed, and one the release search briefly leaves out (search lag)
+  is read directly before it is called removed.
 - **Missing information is never READY.** An unreadable test, an approver whose account is gone,
   a hazard whose control is outside the release, or a requirement in the release that the person
   checking can't see (or a defect linked to it), or a requirement whose Jira history couldn't be
@@ -244,8 +259,17 @@ external server and no data leaves Atlassian.
   from the live page for that release (found by the verifier; the fix is in the engine and would be
   re-measured on the eval first). Asking the page for a record you can't see says it exists, without
   showing it. Findings in a record can name issue keys outside the release, though never their content.
-- Taking a requirement or hazard out of the release (removing its fix version) is allowed and not
-  flagged. A hazard still linked to a requirement in the release is checked either way, if the
+- Taking a requirement out of the release counts only after Traceline has checked the release
+  with it in: a requirement removed before the first check isn't known (Jira's own fix-version
+  history isn't read yet). Taking a hazard out isn't flagged by `SCOPE_REMOVED`. Renaming the version
+  starts its scope afresh (its test runs, keyed by version name, then need re-running anyway).
+  Renaming the project key also starts the scope afresh, and there test runs, approvals and roles
+  stay valid, so a requirement removed before the rename isn't flagged after it. That rename needs
+  a Jira admin, is in Jira's audit log, and also detaches signed records and approver lists. Each
+  check and each acceptance applies its change to a fresh read just before writing, but storage
+  has no compare-and-set here: two writes in the same instant can still lose one change. The release's scope is one
+  stored value; at the 500-requirement scale with long summaries it nears the storage value limit,
+  and a write that fails blocks the check (it never passes it). A hazard still linked to a requirement in the release is checked either way, if the
   person checking can see it; one they can't see counts only through a Mitigates link.
 - Issues marked only through the issue property (before roles were app records, or through the
   API) have no role record. Once Traceline has seen one as a requirement it stays a class C

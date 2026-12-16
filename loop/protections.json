@@ -82,8 +82,8 @@
    "id": "E12",
    "file": "src/engine/evaluate.ts",
    "guard": "Approver must hold the approver role",
-   "find": "} else if (!approver.roles.includes(snap.approverRole)) {",
-   "replace": "} else if (false) {"
+   "find": "        });\n      } else if (!approver.roles.includes(snap.approverRole)) {",
+   "replace": "        });\n      } else if (false) {"
   },
   {
    "id": "E13",
@@ -201,8 +201,8 @@
    "id": "S02",
    "file": "src/service.ts",
    "guard": "Author cannot approve own class B/C (server)",
-   "find": "if (authors.includes(accountId)) {",
-   "replace": "if (false) {"
+   "find": "    : [];\n  if (authors.includes(accountId)) {",
+   "replace": "    : [];\n  if (false) {"
   },
   {
    "id": "S03",
@@ -292,8 +292,8 @@
    "id": "S15",
    "file": "src/service.ts",
    "guard": "Rationale must be at least a sentence",
-   "find": "if (clean.length < 20)",
-   "replace": "if (false)"
+   "find": "  const clean = text.trim().slice(0, 2000);\n  if (clean.length < 20)",
+   "replace": "  const clean = text.trim().slice(0, 2000);\n  if (false)"
   },
   {
    "id": "S16",
@@ -362,8 +362,8 @@
    "id": "N06",
    "file": "src/jira/snapshot.ts",
    "guard": "Hidden requirement makes the release INCONCLUSIVE",
-   "find": "if (role?.role === 'requirement') {\n        requirements.push({ key: hide(i.key)",
-   "replace": "if (false) {\n        requirements.push({ key: hide(i.key)"
+   "find": "        requirements.push({ key: hide(i.key)",
+   "replace": "        if (false) requirements.push({ key: hide(i.key)"
   },
   {
    "id": "N07",
@@ -460,8 +460,8 @@
    "id": "S31",
    "file": "src/service.ts",
    "guard": "Release check refuses a malformed project key",
-   "find": "if (!/^[A-Z][A-Z0-9_]{0,19}$/.test(projectKey)) throw",
-   "replace": "if (false) throw"
+   "find": "export async function checkRelease(deps: Deps, projectKey: string, version: string): Promise<CheckOutput> {\n  if (!/^[A-Z][A-Z0-9_]{0,19}$/.test(projectKey)) throw",
+   "replace": "export async function checkRelease(deps: Deps, projectKey: string, version: string): Promise<CheckOutput> {\n  if (false) throw"
   },
   {
    "id": "S32",
@@ -495,8 +495,8 @@
    "id": "S36",
    "file": "src/service.ts",
    "guard": "A release name is required and at most 255 characters",
-   "find": "if (!version || version.length > 255) throw",
-   "replace": "if (false) throw"
+   "find": "export async function checkRelease(deps: Deps, projectKey: string, version: string): Promise<CheckOutput> {\n  if (!/^[A-Z][A-Z0-9_]{0,19}$/.test(projectKey)) throw new Refused(`\"${projectKey}\" is not a Jira project key.`);\n  if (!version || version.length > 255) throw",
+   "replace": "export async function checkRelease(deps: Deps, projectKey: string, version: string): Promise<CheckOutput> {\n  if (!/^[A-Z][A-Z0-9_]{0,19}$/.test(projectKey)) throw new Refused(`\"${projectKey}\" is not a Jira project key.`);\n  if (false) throw"
   },
   {
    "id": "R01",
@@ -810,8 +810,8 @@
    "id": "C09",
    "file": "src/ci.ts",
    "guard": "The result line must stand on its own line",
-   "find": "/^[ \\t]*Traceline result:",
-   "replace": "/[ \\t]*Traceline result:"
+   "find": "  const all = [...text.matchAll(/^[ \\t]*Traceline result:[ \\t]*(PASS|FAIL|BLOCKED)[ \\t]+on[ \\t]+(\\S{1,100}?)[ \\t]*(?:\\(([^)\\n]*)\\))?[ \\t]*$/gim)];\n  // Two result lines in one comment are ambiguous: record neither. Count every line that starts\n  // like one, well-formed or not, so a malformed FAIL line can't leave a PASS line standing.\n  const starts = text.match(/^[ \\t]*Traceline result:",
+   "replace": "  const all = [...text.matchAll(/[ \\t]*Traceline result:[ \\t]*(PASS|FAIL|BLOCKED)[ \\t]+on[ \\t]+(\\S{1,100}?)[ \\t]*(?:\\(([^)\\n]*)\\))?[ \\t]*$/gim)];\n  // Two result lines in one comment are ambiguous: record neither. Count every line that starts\n  // like one, well-formed or not, so a malformed FAIL line can't leave a PASS line standing.\n  const starts = text.match(/[ \\t]*Traceline result:"
   },
   {
    "id": "K33",
@@ -875,6 +875,202 @@
    "guard": "A result line in inline code is not a report",
    "find": "(node.marks ?? []).some((m: any) => m?.type === 'code') ? '' : String(node.text ?? '')",
    "replace": "String(node.text ?? '')"
+  },
+  {
+   "id": "P01",
+   "file": "src/engine/evaluate.ts",
+   "guard": "A removed requirement is checked at all",
+   "find": "  for (const r of snap.removed ?? []) {",
+   "replace": "  for (const r of [] as NonNullable<typeof snap.removed>) {"
+  },
+  {
+   "id": "P02",
+   "file": "src/engine/evaluate.ts",
+   "guard": "An acceptance must postdate the removal",
+   "find": "|| t(acc.acceptedAt) < t(r.removedAt)) {",
+   "replace": ") {"
+  },
+  {
+   "id": "P03",
+   "file": "src/engine/evaluate.ts",
+   "guard": "An acceptance needs a non-blank reason",
+   "find": "if (!acc || !acc.reason?.trim() ||",
+   "replace": "if (!acc ||"
+  },
+  {
+   "id": "P04",
+   "file": "src/engine/evaluate.ts",
+   "guard": "An acceptance by someone outside the approver role is a gap",
+   "find": "    } else if (!approver.roles.includes(snap.approverRole)) {\n      releaseFindings.push({\n        rule: 'SCOPE_REMOVED'",
+   "replace": "    } else if (false) {\n      releaseFindings.push({\n        rule: 'SCOPE_REMOVED'"
+  },
+  {
+   "id": "P05",
+   "file": "src/engine/evaluate.ts",
+   "guard": "An acceptance by an unknown account is inconclusive",
+   "find": "        rule: 'SCOPE_REMOVED', kind: 'INCONCLUSIVE',",
+   "replace": "        rule: 'SCOPE_REMOVED', kind: 'INCONCLUSIVE' as any, _x:"
+  },
+  {
+   "id": "P06",
+   "file": "src/jira/snapshot.ts",
+   "guard": "The release search can lag: the issue is read before it is called removed",
+   "find": "      if (inRelease(body)) return; // still in the release",
+   "replace": "      if (false) return; // still in the release"
+  },
+  {
+   "id": "P07",
+   "file": "src/jira/snapshot.ts",
+   "guard": "Without the app view, an unreadable member is not recorded as removed",
+   "find": "    } else if (res.status === 404 && ctx.appJira) {",
+   "replace": "    } else if (res.status === 404) {"
+  },
+  {
+   "id": "P08",
+   "file": "src/jira/snapshot.ts",
+   "guard": "Putting a requirement back drops its removal and acceptance",
+   "find": "    if (scope.removed[id]) back.push(id);",
+   "replace": ""
+  },
+  {
+   "id": "P09",
+   "file": "src/jira/snapshot.ts",
+   "guard": "A removal hidden from the person checking is shown as hidden, also when the app read errors",
+   "find": "    if (app && app.status !== 404) return { ...base, key: ctx.hide(r.key), summary: '(not visible to you)', readable: false };",
+   "replace": ""
+  },
+  {
+   "id": "P10",
+   "file": "src/jira/snapshot.ts",
+   "guard": "A failed read of a member fails the check",
+   "find": "      throw new Error(`Reading ${m.key}, which was in ${version}, failed (${res.status}).`);",
+   "replace": "      return;"
+  },
+  {
+   "id": "P11",
+   "file": "src/jira/snapshot.ts",
+   "guard": "Requirements hidden from the person still count as in the release",
+   "find": "        inScope.set(i.id, { key: i.key, summary: String(i.fields.summary ?? ''), safetyClass: role.safetyClass ?? 'C', authors: authorIds(i) });",
+   "replace": ""
+  },
+  {
+   "id": "P12",
+   "file": "src/service.ts",
+   "guard": "Only an approver can accept a removal",
+   "find": "    throw new Refused(`Only ${config.approverRole} approvers can accept taking a requirement out of a release.`);",
+   "replace": "    void 0;"
+  },
+  {
+   "id": "P13",
+   "file": "src/service.ts",
+   "guard": "Accepting a removal needs a sentence of reason",
+   "find": "  if (clean.length < 20) throw new Refused(`Write at least a sentence: why can ${version} ship without ${issueKey}?`);",
+   "replace": ""
+  },
+  {
+   "id": "P14",
+   "file": "src/service.ts",
+   "guard": "Only a removal Traceline recorded can be accepted",
+   "find": "  if (!scope || !entry) throw new Refused(`${issueKey} is not recorded as taken out of ${version}. Re-check the release first.`);",
+   "replace": "  if (!scope || !entry) return { acceptedAt: '' };"
+  },
+  {
+   "id": "P15",
+   "file": "src/service.ts",
+   "guard": "An approver who cannot see a removed issue cannot accept it",
+   "find": "    throw new Refused(`You cannot see ${issueKey}, so you cannot accept its removal. Ask an approver who can.`);",
+   "replace": "    void 0;"
+  },
+  {
+   "id": "P16",
+   "file": "src/record/record.ts",
+   "guard": "The record's removed entries round-trip to the snapshot the verifier re-runs",
+   "find": "    removed: of('removed').map(",
+   "replace": "    removed: of('removed').filter(() => false).map("
+  },
+  {
+   "id": "P17",
+   "file": "src/record/record.ts",
+   "guard": "The record seals removed requirements",
+   "find": "    ...(snap.removed ?? []).map((r) => ({ id: `removed/${r.key}`,",
+   "replace": "    ...([] as NonNullable<typeof snap.removed>).map((r) => ({ id: `removed/${r.key}`,"
+  },
+  {
+   "id": "P18",
+   "file": "src/jira/snapshot.ts",
+   "guard": "Another project's same-named version is a different release",
+   "find": "  const inRelease = (body: any) => body?.fields?.project?.key === projectKey &&",
+   "replace": "  const inRelease = (body: any) => true &&"
+  },
+  {
+   "id": "P19",
+   "file": "src/jira/snapshot.ts",
+   "guard": "Scope changes are applied to a fresh read just before writing",
+   "find": "    const latest: ScopeRecord = (await store.get<ScopeRecord>(sk)) ?? { members: {}, removed: {} };",
+   "replace": "    const latest: ScopeRecord = JSON.parse(JSON.stringify(scope));"
+  },
+  {
+   "id": "P20",
+   "file": "src/service.ts",
+   "guard": "An acceptance is applied to a fresh read just before writing",
+   "find": "  const latest = (await deps.store.get<ScopeRecord>(k)) ?? scope;",
+   "replace": "  const latest = scope;"
+  },
+  {
+   "id": "P21",
+   "file": "src/service.ts",
+   "guard": "For class B and C, an author cannot accept the removal",
+   "find": "      throw new Refused(`${issueKey} is safety class ${entry.safetyClass}. You wrote it, so someone else in ${config.approverRole} must accept its removal.`);",
+   "replace": "      void 0;"
+  },
+  {
+   "id": "P22",
+   "file": "src/service.ts",
+   "guard": "Unreadable history refuses rather than allows an acceptance",
+   "find": "      throw new Refused(`Traceline could not read the history of ${issueKey} to see who wrote it. Try again in a minute.`);",
+   "replace": "      return [] as string[];"
+  },
+  {
+   "id": "P23",
+   "file": "src/service.ts",
+   "guard": "A requirement back in the release has no removal to accept",
+   "find": "  if (!id) throw new Refused(`${issueKey} is back in ${version}, so there is no removal to accept.`);",
+   "replace": "  if (!id) return { acceptedAt };"
+  },
+  {
+   "id": "P24",
+   "file": "src/service.ts",
+   "guard": "Only an app 404 counts as gone when the approver cannot see the issue",
+   "find": "  if (!mine.ok && (await (deps.appJira ?? deps.jira)(path)).status !== 404) {",
+   "replace": "  if (!mine.ok && (await (deps.appJira ?? deps.jira)(path)).ok) {"
+  },
+  {
+   "id": "P25",
+   "file": "src/service.ts",
+   "guard": "acceptRemoval refuses a malformed project key",
+   "find": "): Promise<{ acceptedAt: string }> {\n  if (!/^[A-Z][A-Z0-9_]{0,19}$/.test(projectKey)) throw",
+   "replace": "): Promise<{ acceptedAt: string }> {\n  if (false) throw"
+  },
+  {
+   "id": "P26",
+   "file": "src/service.ts",
+   "guard": "acceptRemoval refuses a missing or oversized version name",
+   "find": "  if (!/^[A-Z][A-Z0-9_]{0,19}$/.test(projectKey)) throw new Refused(`\"${projectKey}\" is not a Jira project key.`);\n  if (!version || version.length > 255) throw new Refused('Give the release (fix version) name.');\n  if (!/^[A-Z][A-Z0-9_]*-\\d+$/.test(issueKey))",
+   "replace": "  if (!/^[A-Z][A-Z0-9_]{0,19}$/.test(projectKey)) throw new Refused(`\"${projectKey}\" is not a Jira project key.`);\n  if (false) throw new Refused('Give the release (fix version) name.');\n  if (!/^[A-Z][A-Z0-9_]*-\\d+$/.test(issueKey))"
+  },
+  {
+   "id": "P27",
+   "file": "src/jira/snapshot.ts",
+   "guard": "A requirement moved out while readable records its text editors as authors",
+   "find": "      const authors = [...new Set([...(m.authors ?? []), ...editors])];",
+   "replace": "      const authors = [...(m.authors ?? [])];"
+  },
+  {
+   "id": "P28",
+   "file": "src/service.ts",
+   "guard": "A deleted class B/C requirement's recorded authors cannot accept its removal",
+   "find": "    const authors = [...(entry.authors ?? [])];",
+   "replace": "    const authors: string[] = [];"
   }
  ]
 }

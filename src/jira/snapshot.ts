@@ -5,9 +5,9 @@
 
 import { createHash } from 'node:crypto';
 import { DEFAULT_POLICY } from '../engine/evaluate';
-import type { Anomaly, Approval, Hazard, Person, ReleaseSnapshot, Requirement, Severity, TestCase, TraceLink } from '../engine/types';
+import type { Anomaly, Approval, Hazard, Person, ReleaseSnapshot, RemovedRequirement, Requirement, SafetyClass, Severity, TestCase, TraceLink } from '../engine/types';
 import {
-  AnomalyRecord, HazardRecord, JiraFetch, keys, LINK_TYPES, ProjectConfig, RequirementRecord, ROLE_PROPERTY, RoleProperty, RoleRecord, Store, TestRecord,
+  AnomalyRecord, HazardRecord, JiraFetch, keys, LINK_TYPES, ProjectConfig, RequirementRecord, ROLE_PROPERTY, RoleProperty, RoleRecord, ScopeRecord, Store, TestRecord,
 } from './ports';
 
 const FIELDS = ['summary', 'description', 'reporter', 'creator', 'issuelinks', 'status', 'priority', 'issuetype', 'fixVersions'];
@@ -384,6 +384,12 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
 
   // Issues in the release that the person checking cannot see: a hidden requirement or hazard
   // must make the verdict INCONCLUSIVE, never let it be READY.
+  // Every requirement in the release by issue id, as the fullest view this check has: the app's when it was read.
+  const authorIds = (i: JiraIssue, sample?: string) =>
+    [...new Set([sample, i.fields.reporter?.accountId, i.fields.creator?.accountId].filter((x): x is string => !!x))];
+  const inScope = new Map<string, ScopeMember>(reqIssues.map((i) => [i.id, {
+    key: i.key, summary: String(i.fields.summary ?? ''), safetyClass: roleOfKey(i.key)?.safetyClass ?? 'C', authors: authorIds(i, reqRecords.get(i.key)?.sampleAuthorId),
+  }]));
   if (checkHidden) {
     const seen = new Set(inRelease.map((i) => i.key));
     const hidden = appView.filter((i) => !seen.has(i.key));
@@ -391,6 +397,7 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
     for (const [n, i] of hidden.entries()) {
       const role = hiddenRoles[n];
       if (role?.role === 'requirement') {
+        inScope.set(i.id, { key: i.key, summary: String(i.fields.summary ?? ''), safetyClass: role.safetyClass ?? 'C', authors: authorIds(i) });
         requirements.push({ key: hide(i.key), summary: '(not visible to you)', safetyClass: 'C', changedAt: now.toISOString(), authorId: 'unknown', readable: false });
       } else if (role?.role === 'hazard' && !hazards.has(hide(i.key))) {
         if (!(await store.get<HazardRecord>(keys.hazard(i.id)))) await store.set<HazardRecord>(keys.hazard(i.id), { seenAt: now.toISOString() });
@@ -414,12 +421,91 @@ export async function buildSnapshot(deps: SnapshotDeps, projectKey: string, vers
     }
   }
 
+  const removed = await trackScope({ jira, appJira: checkHidden ? deps.appJira : undefined, store, now, readJira, hide }, projectKey, version, inScope);
+  for (const r of removed) if (r.acceptance) accountIds.add(r.acceptance.approverId);
+
   const people = await resolvePeople(jira, config, [...accountIds]);
   return {
     projectKey, version, approverRole: config.approverRole,
     requirements, tests: [...tests.values()], hazards: [...hazards.values()],
-    links, approvals, anomalies: [...anomalies.values()], people,
+    links, approvals, anomalies: [...anomalies.values()], people, removed,
   };
+}
+
+type ScopeMember = { key: string; summary: string; safetyClass: SafetyClass; authors: string[] };
+const issuePath = (key: string, fields: string) => `/rest/api/3/issue/${encodeURIComponent(key)}?fields=${fields}`;
+
+/**
+ * Compares the release's requirements with the ones Traceline saw in it before, records any taken
+ * out (or put back), and returns the ones still out, as the person checking may see them.
+ * `appJira` is set only when the app's own view of the release was read, so a requirement hidden
+ * from the person is never recorded as removed. Without it, an issue that cannot be read is still
+ * reported as removed for this check (failing closed) but not recorded.
+ */
+async function trackScope(
+  ctx: { jira: JiraFetch; appJira?: JiraFetch; store: Store; now: Date; readJira: <T>(fn: () => Promise<T>) => Promise<T>; hide: (key: string) => string },
+  projectKey: string, version: string, inScope: Map<string, ScopeMember>,
+): Promise<RemovedRequirement[]> {
+  const { jira, store, now, readJira } = ctx;
+  const sk = keys.scope(projectKey, version);
+  const scope: ScopeRecord = (await store.get<ScopeRecord>(sk)) ?? { members: {}, removed: {} };
+  // Changes are collected and applied to a fresh read just before writing, so a concurrent check or
+  // acceptance loses as little as possible (storage has no compare-and-set here).
+  const taken: Array<[string, ScopeRecord['removed'][string]]> = [];
+  const back: string[] = [];
+  const seen: Array<[string, ScopeRecord['members'][string]]> = [];
+  const transient: ScopeRecord['removed'] = {};
+  // Same project and same version name: another project's "2.4.0" is a different release (verifier S2-1).
+  const inRelease = (body: any) => body?.fields?.project?.key === projectKey &&
+    (body?.fields?.fixVersions ?? []).some((v: any) => v?.name === version);
+
+  await Promise.all(Object.entries(scope.members).filter(([id]) => !inScope.has(id)).map(async ([id, m]) => {
+    // The release search can lag behind an edit: read the issue itself before calling it removed.
+    const res = await readJira(() => (ctx.appJira ?? jira)(issuePath(m.key, 'fixVersions,summary,project')));
+    if (res.ok) {
+      const body = await res.json();
+      if (inRelease(body)) return; // still in the release (search lag, or no longer marked as a requirement)
+      // Record who edited its text while that history can still be read: if the issue is deleted
+      // later, they still may not accept its removal alone (class B and C).
+      const editors = await readJira(() => textEditors(ctx.appJira ?? jira, m.key)).catch((): string[] => []);
+      const authors = [...new Set([...(m.authors ?? []), ...editors])];
+      taken.push([id, { key: m.key, summary: String(body.fields?.summary ?? m.summary), safetyClass: m.safetyClass, removedAt: now.toISOString(), authors }]);
+    } else if (res.status === 404 && ctx.appJira) {
+      taken.push([id, { key: m.key, summary: m.summary, safetyClass: m.safetyClass, removedAt: now.toISOString(), ...(m.authors ? { authors: m.authors } : {}) }]);
+    } else if (res.status === 404) {
+      transient[id] = { key: m.key, summary: m.summary, safetyClass: m.safetyClass, removedAt: now.toISOString(), ...(m.authors ? { authors: m.authors } : {}) };
+    } else {
+      throw new Error(`Reading ${m.key}, which was in ${version}, failed (${res.status}).`);
+    }
+  }));
+  for (const [id, c] of inScope) {
+    // Put back in the release: an acceptance of its removal no longer applies.
+    if (scope.removed[id]) back.push(id);
+    const m = scope.members[id];
+    if (!m || m.key !== c.key || m.summary !== c.summary || m.safetyClass !== c.safetyClass || String(m.authors) !== String(c.authors)) seen.push([id, { ...c, since: m?.since ?? now.toISOString() }]);
+  }
+  if (taken.length || back.length || seen.length) {
+    const latest: ScopeRecord = (await store.get<ScopeRecord>(sk)) ?? { members: {}, removed: {} };
+    latest.members ??= {}; latest.removed ??= {};
+    for (const [id, r] of taken) { delete latest.members[id]; if (!latest.removed[id]) latest.removed[id] = r; }
+    for (const id of back) delete latest.removed[id];
+    for (const [id, m] of seen) latest.members[id] = { ...m, since: latest.members[id]?.since ?? m.since };
+    await store.set(sk, latest);
+    Object.assign(scope, latest);
+  }
+
+  const out = Object.entries({ ...scope.removed, ...transient });
+  return Promise.all(out.sort(([, a], [, b]) => (a.key < b.key ? -1 : 1)).map(async ([, r]): Promise<RemovedRequirement> => {
+    const mine = await readJira(() => jira(issuePath(r.key, 'summary')));
+    const base = { safetyClass: r.safetyClass, removedAt: r.removedAt, ...(r.acceptance ? { acceptance: r.acceptance } : {}) };
+    if (mine.ok) return { ...base, key: r.key, summary: String((await mine.json()).fields?.summary ?? r.summary), readable: true };
+    // Hidden from the person but readable by the app: say that something is hidden, not what it is.
+    // Its key is shown only when the app, too, is told it doesn't exist; an app read that errors
+    // could be hiding a visible issue (verifier S3-3).
+    const app = ctx.appJira ? await readJira(() => ctx.appJira!(issuePath(r.key, 'summary'))) : undefined;
+    if (app && app.status !== 404) return { ...base, key: ctx.hide(r.key), summary: '(not visible to you)', readable: false };
+    return { ...base, key: r.key, summary: '(no longer readable)', readable: false };
+  }));
 }
 
 async function resolvePeople(jira: JiraFetch, config: ProjectConfig, ids: string[]): Promise<Person[]> {

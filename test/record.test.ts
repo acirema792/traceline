@@ -365,11 +365,16 @@ describe('signing and comparing through the Jira adapter', () => {
 
   it('K31 each listed record is checked on its own: an older record naming a now-hidden issue is left out', async () => {
     const extra = keyMap['GLU-108'];
+    const related = keyMap['GLU-208']; // a test that only "relates to" GLU-108
     await signRelease(deps(), 'GLU', '2.4.0', 'me');
-    // Take GLU-108 out of the release, sign again, then hide it: record 1 names it, record 2 doesn't.
+    // Take GLU-108 out of the release and sign again: record 1 names GLU-208, record 2 doesn't. Record 2
+    // still names GLU-108 itself, as taken out of the release (SCOPE_REMOVED). Then hide GLU-208.
     jira.issues.get(extra)!.fields.fixVersions = [];
     await signRelease(deps(), 'GLU', '2.4.0', 'me');
-    jira.hiddenFromUser.add(extra);
+    const second = await getRecord(deps(), 'GLU', '2.4.0', 2);
+    expect(second.entries.map((e) => e.id)).toContain(`removed/${extra}`);
+    expect(second.entries.some((e) => e.id.includes(related))).toBe(false);
+    jira.hiddenFromUser.add(related);
     expect((await listRecords(deps(), 'GLU', '2.4.0')).map((r) => r.n)).toEqual([2]);
   });
 

@@ -13,6 +13,7 @@ export const RULE_LABEL: Record<RuleId, string> = {
   APPROVAL_STALE: 'Changed after approval',
   APPROVED_BEFORE_VERIFIED: 'Approved before it was verified',
   OPEN_ANOMALY_NO_RATIONALE: 'Open defect, no rationale',
+  SCOPE_REMOVED: 'Taken out of the release',
   UNREADABLE: 'Could not read',
 };
 
@@ -29,6 +30,7 @@ export const RULE_FIX: Record<RuleId, string> = {
   APPROVAL_STALE: 'Ask for a fresh approval of the current text.',
   APPROVED_BEFORE_VERIFIED: 'Ask for a fresh approval now that the test has passed on this version.',
   OPEN_ANOMALY_NO_RATIONALE: 'Fix the defect, or record why its residual risk is acceptable.',
+  SCOPE_REMOVED: 'Put it back in the release, or have an approver accept the removal with a reason (Gaps to close).',
   UNREADABLE: 'Check that you, or the app, can see the issue.',
 };
 

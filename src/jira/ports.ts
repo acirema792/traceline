@@ -2,6 +2,8 @@
 // offline with fakes and the same code runs in resolvers, Rovo actions and the
 // workflow validator.
 
+import { createHash } from 'node:crypto';
+
 export interface JiraResponse { status: number; ok: boolean; json(): Promise<any>; text(): Promise<string> }
 export type JiraFetch = (path: string, init?: { method?: string; body?: unknown }) => Promise<JiraResponse>;
 
@@ -46,6 +48,20 @@ export interface AnomalyRecord {
   rationale?: { text: string; by: string; at: string; severity?: 'Minor' | 'Major' | 'Critical' };
 }
 
+/**
+ * The requirements Traceline has seen in one release, by issue id, and the ones taken out since.
+ * Written only by the app. A requirement found missing is moved from `members` to `removed`; one
+ * put back is moved back, and any acceptance of its removal is dropped.
+ */
+export interface ScopeRecord {
+  /** `authors`: reporter, creator (and the sample's invented author) as last seen, kept so a deleted requirement's author is still known. */
+  members: Record<string, { key: string; summary: string; safetyClass: 'A' | 'B' | 'C'; since: string; authors?: string[] }>;
+  removed: Record<string, {
+    key: string; summary: string; safetyClass: 'A' | 'B' | 'C'; removedAt: string; authors?: string[];
+    acceptance?: { approverId: string; acceptedAt: string; reason: string };
+  }>;
+}
+
 export interface ProjectConfig {
   /** Name shown for the approver group, e.g. "Quality". */
   approverRole: string;
@@ -64,6 +80,8 @@ export const keys = {
   anomaly: (issueId: string) => `bug-${issueId}`,
   hazard: (issueId: string) => `hazard-${issueId}`,
   config: (projectKey: string) => `config-${projectKey}`,
+  /** Version names may hold characters storage keys can't, so the name is hashed. */
+  scope: (projectKey: string, version: string) => `scope-${projectKey}-${createHash('sha256').update(version).digest('hex').slice(0, 24)}`,
 };
 
 /** The issue property mirroring an issue's Traceline role (for search and other tools). The app's RoleRecord is what counts. */

@@ -64,6 +64,7 @@ export function entriesOf(snap: ReleaseSnapshot, result: ReleaseResult): Array<{
       id: `approval/${k}`,
       data: sorted(snap.approvals.filter((a) => a.requirementKey === k), (a) => `${a.approvedAt}|${a.approverId}`).map((a) => ({ approverId: a.approverId, approvedAt: a.approvedAt })),
     })),
+    ...(snap.removed ?? []).map((r) => ({ id: `removed/${r.key}`, data: { summary: r.summary, safetyClass: r.safetyClass, removedAt: r.removedAt, readable: r.readable, acceptance: r.acceptance ?? null } })),
     ...snap.anomalies.map((a) => ({ id: `anomaly/${a.key}`, data: { summary: a.summary, severity: a.severity, open: a.open, affects: [...a.affects].sort(), rationale: a.residualRiskRationale ?? null, readable: a.readable } })),
   ];
   // Duplicate ids (a link listed twice) collapse to one entry.
@@ -94,6 +95,7 @@ export function snapshotOf(entries: Array<{ id: string; data: any }>): ReleaseSn
     approvals: of('approval').flatMap(({ key, d }) => (d as any[]).map((a) => ({ requirementKey: key, approverId: a.approverId, approvedAt: a.approvedAt }))),
     anomalies: of('anomaly').map(({ key, d }) => ({ key, summary: d.summary, severity: d.severity, open: d.open, affects: d.affects, readable: d.readable, ...(d.rationale === null ? {} : { residualRiskRationale: d.rationale }) })),
     people: entries.find((e) => e.id === 'people')?.data ?? [],
+    removed: of('removed').map(({ key, d }) => ({ key, summary: d.summary, safetyClass: d.safetyClass, removedAt: d.removedAt, readable: d.readable, ...(d.acceptance ? { acceptance: d.acceptance } : {}) })),
   };
 }
 
@@ -239,6 +241,11 @@ export function describeChange(c: Change, people: Record<string, string> = {}): 
   }
   if (c.id === 'people') return 'People or their roles changed.';
   if (c.id === 'release') return 'The release settings changed (approver role or engine version).';
+  if (kind === 'removed') {
+    if (c.change === 'added') return `${key}: taken out of the release since the record.`;
+    if (c.change === 'removed') return `${key}: back in the release since the record.`;
+    return `${key}: ${after.acceptance && !before.acceptance ? `its removal was accepted by ${name(people, after.acceptance.approverId)}` : 'removal details changed'} since the record.`;
+  }
   if (c.change === 'added') {
     if (kind === 'approval') return `${key}: approved since the record by ${after.map((x: any) => name(people, x.approverId)).join(', ')}.`;
     if (kind === 'link') return `New link: ${after.from} ${after.type} ${after.to}.`;

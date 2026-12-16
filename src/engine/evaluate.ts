@@ -13,7 +13,7 @@ import type {
   TestRun,
 } from './types';
 
-export const ENGINE_VERSION = '0.2.0';
+export const ENGINE_VERSION = '0.3.0';
 
 export interface Policy {
   /** Safety classes whose requirements must be approved by someone other than their author. */
@@ -240,6 +240,32 @@ export function evaluateRelease(
           message: `Hazard ${h.key} ("${h.summary}") relies on ${c}, which is not fully traced (${r.verdict}).`,
         });
       }
+    }
+  }
+  // Scope: a requirement taken out of the release since Traceline saw it there is a gap until an
+  // approver accepts the removal, with a reason, after it happened. Otherwise moving a failing
+  // requirement to the next release (or deleting it) would turn the gate green.
+  for (const r of snap.removed ?? []) {
+    const acc = r.acceptance;
+    const where = r.readable ? '' : ' It can no longer be read (deleted, or moved out of reach).';
+    if (!acc || !acc.reason?.trim() || t(acc.acceptedAt) < t(r.removedAt)) {
+      releaseFindings.push({
+        rule: 'SCOPE_REMOVED', kind: 'GAP', subject: r.key, evidence: [r.key],
+        message: `${r.key} (class ${r.safetyClass}) was in ${snap.version} and was taken out (found ${r.removedAt.slice(0, 10)}).${where} An approver must accept the removal, with a reason, before the release can be ready.`,
+      });
+      continue;
+    }
+    const approver = peopleById.get(acc.approverId);
+    if (!approver) {
+      releaseFindings.push({
+        rule: 'SCOPE_REMOVED', kind: 'INCONCLUSIVE', subject: r.key, evidence: [r.key],
+        message: `The removal of ${r.key} from ${snap.version} was accepted by an account whose role could not be confirmed.`,
+      });
+    } else if (!approver.roles.includes(snap.approverRole)) {
+      releaseFindings.push({
+        rule: 'SCOPE_REMOVED', kind: 'GAP', subject: r.key, evidence: [r.key],
+        message: `The removal of ${r.key} from ${snap.version} was accepted by ${approver.displayName}, who is not in the ${snap.approverRole} role.`,
+      });
     }
   }
   for (const a of snap.anomalies) {

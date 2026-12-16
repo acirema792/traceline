@@ -15,7 +15,7 @@ Jira Cloud developer site, recorded below), **not claimed**.
 | F6 | The cases were committed before the runner and its first results, and never edited | `git log --diff-filter=A -- eval/cases.json eval/run.ts` (below) | reproducible |
 | F7 | The GlucoDose sample has 12 requirements, 12 tests, 6 hazards and 4 defects (34 issues) | `src/sample/glucodose.ts`; `test/service.test.ts` | reproducible |
 | F8 | In the sample's release 2.4.0, every requirement and test is Done and every requirement has a test linked, yet it is BLOCKED with 12 gaps to close | `test/service.test.ts` ("states the same gap count…", "reproduces every expected verdict…") | reproducible, and verified live |
-| F9 | 13 rules decide; none involves a language model | `RuleId` in `src/engine/types.ts`; `src/engine/evaluate.ts` imports nothing but types | reproducible |
+| F9 | 14 rules decide; none involves a language model | `RuleId` in `src/engine/types.ts`; `src/engine/evaluate.ts` imports nothing but types | reproducible |
 | F10 | The Rovo agent's gap count is the engine's, not the model's | `reportText` in `src/service.ts` states `Gaps to close: N`; prompt forbids counting | reproducible (text), verified live (agent) |
 | F11 | Only approvers can approve; authors can't approve their own class B or C requirement; only project or Jira admins can name approvers | `src/service.ts`; `test/service.test.ts` "rules enforced on the server", "project settings" | reproducible |
 

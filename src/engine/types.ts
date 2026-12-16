@@ -80,6 +80,22 @@ export interface Anomaly {
   readable: boolean;
 }
 
+/**
+ * A requirement Traceline saw in this release in an earlier check that is no longer in it (its fix
+ * version was changed or cleared, or the issue was deleted). Taking a requirement out of a release
+ * is a scope decision, so it counts as a gap until an approver accepts it with a reason.
+ */
+export interface RemovedRequirement {
+  key: string;
+  summary: string;
+  safetyClass: SafetyClass;
+  /** When a check first found it gone (ISO 8601). */
+  removedAt: string;
+  /** False when the issue can no longer be read (deleted, or moved out of reach). */
+  readable: boolean;
+  acceptance?: { approverId: string; acceptedAt: string; reason: string };
+}
+
 export interface ReleaseSnapshot {
   projectKey: string;
   version: string;
@@ -92,6 +108,8 @@ export interface ReleaseSnapshot {
   approvals: Approval[];
   anomalies: Anomaly[];
   people: Person[];
+  /** Requirements taken out of the release since Traceline first saw them in it. Missing means none. */
+  removed?: RemovedRequirement[];
 }
 
 export type RuleId =
@@ -107,6 +125,7 @@ export type RuleId =
   | 'APPROVER_NOT_AUTHORIZED'
   | 'APPROVAL_STALE'
   | 'OPEN_ANOMALY_NO_RATIONALE'
+  | 'SCOPE_REMOVED'
   | 'UNREADABLE';
 
 export type FindingKind = 'GAP' | 'INCONCLUSIVE';

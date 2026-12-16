@@ -108,7 +108,7 @@ npx tsx eval/verify-record.ts record.json --key <id from the Signed record tab>
 
 Copy `eval/records/sample-record.json`, change a value in the evidence (a run's date or version, an
 approver), and run
-`npx tsx eval/verify-record.ts <your copy> --key c2c7d9a0d081ff7272bf6209bdb41c698354431a72056430203cc7008accbff9`:
+`npx tsx eval/verify-record.ts <your copy> --key 7416a03843666ae4d14278d5641477a0d29150af86fb4ccf66c3d3473749d029`:
 it says NOT VALID and names the entry. Change the signer or the date instead and the signature check
 fails. Without `--key` it never says VALID. A forger with their own key can make a record that is consistent with itself, which is
 why the check takes the key id the app shows.

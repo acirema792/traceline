@@ -3,11 +3,12 @@
 Round: 4 (field panel, mutation sweep, judge ergonomics; verified; waiting on the person for the video and Devpost submit)
 After round 4 (person approved "fix both"): F38 closed (the speed test counts read waves, 5 against a limit of 8, and requires exactly 32 reads at once, instead of timing; a sequential phase gives 38 waves, a cap of 1, 10, 31, 33 or 64 fails; verifier attempt 1 rejected the version without the exact cap). F39 closed (R01, R02 with tests; both survived before them).
 After round 4 (person: "go beyond what's expected"): F40, the signed release record, approved by verifier 4 at attempt 3 (two rejections, both fixed). Deployed to production 2.4.0 on 2026-12-16 (person: "YES, DEPLOY"); verified live on GLU4 (practice): sign, compare after a summary edit (GLU4-1 named), and the Rovo agent's signed-record line. GLU5 untouched.
-Updated: 2026-12-16 UTC
+Round 5 (skeptical-judge review 6.0, person: "go beyond"): F43-F45 committed 7e4b26f and deployed 2.5.0; F46 SCOPE_REMOVED (person: "YES, BUILD IT") approved by the verifier at attempt 3 (two rejections, all findings fixed or documented). Engine 0.3.0; FACTS 14 rules; sample record re-sealed (key 7416a038…); not deployed.
+Updated: 2026-12-16T22:50Z
 
 ## Baseline (tripwires)
 - `npx tsc --noEmit`: OK
-- `npx vitest run`: all pass (151 after the F38/F39 fixes)
+- `npx vitest run`: all pass (247 after F46)
 - `npm run eval`: 36 cases, 36/36 verdicts, 35/36 exact, 0 false READY; gaps blocked 19/19 (status-only 0/19, link-only 2/19); clean cleared 11/11; unknown never READY 6/6
 - `npx tsx eval/judge.ts`: control READY 1/1; tampered releases kept from READY 10/10
 - Mutation sweep (`loop/mutation/sweep.py`): 73/73 protections caught (first run on f732950: 46/54, 45 by a test of the guard; 17 server refusals added after verifier 4, 2 resolver refusals added for F39). A surviving mutant is an S2 finding; a refusal in src/service.ts or src/index.ts without a mutant fails a test. Kills from the README/coverage checks don't count.
@@ -30,18 +31,17 @@ Updated: 2026-12-16 UTC
 - F26 partial: an approval carries no stated meaning.
 - F15, F17 open by decision, documented.
 - F42 S3: getRecord tells whether a record exists for a release you can't fully see; findings can name keys outside the gate (no content). Documented.
-- F37 S1 (panel, product scope): test results are typed in the panel; no Xray or CI import (named by 3/5 judges). Needs a decision: a CI webtrigger is a new authenticated surface.
+- F46 residual S3 (documented in README Limits): stored authors are the last-seen reporter/creator (D1); a project-key rename starts the scope afresh (C2; robust fix: key by project id and version id); the scope record nears the storage value limit at 500 requirements with long summaries (D4, fails closed); sample-only author churn between viewers (D3); same-instant writes can lose one change (A11).
 
 ## Waiting on the person
-- Round 5 (skeptical-judge review, 6.0): F43 approval-before-verification needs (a) FACTS.md "13 rules decide", (b) ENGINE_VERSION 0.1.0 -> 0.2.0 with `npm run eval` rewriting eval/results (same 36/35), (c) re-sealing eval/records/sample-record.json with a new throwaway key (key id changes in README/JUDGES/verify-record.ts). F44 (CI result comments) and F45 (records never deleted) approved by the verifier. Sweep 125/125. Not committed (main would be red without (a)); not deployed.
-- After deploy: live check of the comment trigger on GLU4, including the EDIT_ISSUES permission search as the app.
-- FACTS.md (protected): add the signed record's numbers (8/8 forgeries, 105/105 protections) and its live check. Needs the person's OK.
-- F41 S3 (engine): ties between same-timestamp runs or approvals, and duplicate links, are broken by input order, so a signed verdict can differ from the live page. Fix touches the engine and must be re-measured on the eval (protected): needs the person's OK.
-- Record the video on GLU5 (video-script.md, outside the repo), upload to YouTube as Public, add the URL to Devpost. The panel puts this first: every judge scored Presentation 3–4 without it.
+- Deploy F46 (engine 0.3.0) to production: needs the person's OK. After it: live check on GLU4 (practice): check, take one requirement out of 2.4.0, re-check shows SCOPE_REMOVED, accept with a reason, re-check clears it, put it back. GLU5 untouched.
+- After that deploy: Devpost story and SUBMISSION.md mention the rule (not before it is live).
+- FACTS.md (protected): add the signed record's numbers (8/8 forgeries) and its live check. Needs the person's OK.
+- F41 S3 (engine): ties between same-timestamp runs or approvals, and duplicate links, are broken by input order. Fix touches the engine and the eval: needs the person's OK.
+- Record the video on GLU5 (video-script.md, outside the repo; scene 6b uses GLU5-15), upload to YouTube as Public, add the URL to Devpost. Captions/transcript need the 6b line.
 - Devpost: country, survey questions, eligibility boxes, then Submit (the person's click), by 2026-12-21. Then `git tag submission`.
 - MCP tools called from an external MCP client: needs the person's OAuth.
 - A practitioner interview, if one can be had (never invented).
-- F37: build a CI/Xray import or leave it stated as not finished.
 - F1 residual policy; F10 keep the manage scopes (recommendation: keep).
 
 ## Watch list
@@ -49,3 +49,5 @@ Updated: 2026-12-16 UTC
 
 ## Closed directions
 - F29 closed at attempt 4 (person-approved past the cap); verifier J APPROVE.
+- F37 (CI import) closed by F44: CI results through Jira comments, live on 2.5.0.
+- F43, F44, F45, F46 closed (verifier APPROVE).

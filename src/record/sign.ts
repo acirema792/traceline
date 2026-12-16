@@ -83,7 +83,9 @@ async function index(deps: Pick<RecordDeps, 'store'>, projectKey: string, versio
 async function assertCanSee(deps: RecordDeps, record: ReleaseRecord): Promise<void> {
   const res = await deps.jira(`/rest/api/3/project/${encodeURIComponent(record.projectKey)}/versions`).catch(() => undefined);
   if (!res?.ok) throw new Refused(`You cannot read project ${record.projectKey}, so its signed records are not shown to you.`);
-  const keys = [...new Set(record.entries.filter((e) => /^(requirement|test|hazard|anomaly)\//.test(e.id)).map((e) => e.id.split('/')[1]))]
+  // A removed requirement that nobody can read any more holds no summary, so only readable ones are asked about.
+  const keys = [...new Set(record.entries.filter((e) => /^(requirement|test|hazard|anomaly)\//.test(e.id) || (e.id.startsWith('removed/') && (e.data as any)?.readable))
+    .map((e) => e.id.split('/')[1]))]
     .filter((k) => /^[A-Z][A-Z0-9_]*-\d+$/.test(k));
   const hidden = (await hiddenFromViewer(deps, keys)).length;
   if (hidden) throw new Refused('This record covers issues you cannot see in Jira, so it is not shown to you. Ask someone who can see the whole release.');

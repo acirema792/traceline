@@ -87,7 +87,31 @@ function RequirementTable({ out }: { out: CheckOutput }) {
   );
 }
 
-function GapList({ out }: { out: CheckOutput }) {
+/** An approver accepts that a requirement left the release, with a reason; the server checks who may. */
+function AcceptRemoval({ out, issueKey, onDone }: { out: CheckOutput; issueKey: string; onDone: () => void }) {
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const accept = async () => {
+    setBusy(true); setErr(null);
+    const r = await call<{ acceptedAt: string }>('acceptRemoval', { projectKey: out.result.projectKey, version: out.result.version, issueKey, reason });
+    setBusy(false);
+    if (r.ok) onDone(); else setErr(r.error);
+  };
+  return (
+    <Stack space="space.050">
+      <Inline space="space.100" alignBlock="center">
+        <Box xcss={xcss({ width: '420px' })}>
+          <Textfield placeholder={`Why can ${out.result.version} ship without ${issueKey}? (${out.approverRole} approvers)`} value={reason} onChange={(e: any) => setReason(e.target.value)} />
+        </Box>
+        <Button onClick={accept} isDisabled={busy || reason.trim().length < 20}>Accept removal</Button>
+      </Inline>
+      {err ? <Text size="small" color="color.text.danger">{err}</Text> : null}
+    </Stack>
+  );
+}
+
+function GapList({ out, onChange }: { out: CheckOutput; onChange: () => void }) {
   const reqs = new Map(out.result.requirements.map((q) => [q.key, q]));
   const all = [...out.result.releaseFindings, ...out.result.requirements.flatMap((q) => q.findings)]
     .sort((a, b) => priority(a, reqs) - priority(b, reqs));
@@ -103,6 +127,8 @@ function GapList({ out }: { out: CheckOutput }) {
             </Inline>
             <Text>{f.message}</Text>
             <Text size="small" color="color.text.subtlest">Next step: {RULE_FIX[f.rule]}</Text>
+            {f.rule === 'SCOPE_REMOVED' && f.kind === 'GAP' && /^[A-Z][A-Z0-9_]*-\d+$/.test(f.subject)
+              ? <AcceptRemoval out={out} issueKey={f.subject} onDone={onChange} /> : null}
           </Stack>
         </Box>
       ))}
@@ -119,6 +145,7 @@ function HowItDecides({ approverRole }: { approverRole: string }) {
       <Text>2. it was approved after its last change by someone in {approverRole}, and, for safety class B or C, not by its author;</Text>
       <Text>3. no open Major or Critical defect affects it without a recorded residual-risk rationale.</Text>
       <Text>Every hazard linked to the release needs at least one control requirement ("mitigates"), and each control must be traced.</Text>
+      <Text>A requirement taken out of the release after Traceline saw it there (or deleted) is a gap until a {approverRole} approver accepts the removal with a reason.</Text>
       <Text>If Traceline cannot read something it needs, the answer is <Strong>inconclusive</Strong>, never ready.</Text>
     </Stack>
   );
@@ -418,7 +445,7 @@ function App() {
               <Tab>How it decides</Tab>
               <Tab>Signed record</Tab>
             </TabList>
-            <TabPanel><Box xcss={xcss({ paddingTop: 'space.200' })}><GapList out={out} /></Box></TabPanel>
+            <TabPanel><Box xcss={xcss({ paddingTop: 'space.200' })}><GapList out={out} onChange={() => check()} /></Box></TabPanel>
             <TabPanel><Box xcss={xcss({ paddingTop: 'space.200' })}><RequirementTable out={out} /></Box></TabPanel>
             <TabPanel><Box xcss={xcss({ paddingTop: 'space.200' })}><HowItDecides approverRole={out.approverRole} /></Box></TabPanel>
             <TabPanel><Box xcss={xcss({ paddingTop: 'space.200' })}>{projectKey && version ? <RecordPanel projectKey={projectKey} version={version} out={out} /> : null}</Box></TabPanel>

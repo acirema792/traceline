@@ -3262,6 +3262,1817 @@
      ]
     }
    ]
+  },
+  {
+   "run": "scope-review",
+   "date": "2026-12-16",
+   "note": "F46 verifier attempt 2 ran each new or re-pinned mutant: P19, P22, P23, P25, P26 survived (no test); C09's re-pinned mutation could not be caught (the anchor it removed was duplicated on another line). My quick run then found P11 surviving. Tests were added for all six and C09 was re-pinned across both anchors.",
+   "total": 18,
+   "killed": 12,
+   "survived": [
+    "C09",
+    "P19",
+    "P22",
+    "P23",
+    "P25",
+    "P26"
+   ]
+  },
+  {
+   "run": "final",
+   "commit": "F46 working tree (committed with it)",
+   "date": "2026-12-16",
+   "baselineTests": 247,
+   "killRule": "failures of the README/coverage checks do not count as kills",
+   "note": "full sweep of all 153 on a frozen copy: 152 killed; P16's mutation was a no-op ([] && x is x) and was rewritten to drop the record's removed entries, then run alone after a direct signed-verdict assertion was added: killed",
+   "total": 153,
+   "killed": 153,
+   "survived": [],
+   "mutants": [
+    {
+     "id": "E01",
+     "file": "src/engine/evaluate.ts",
+     "guard": "Unreadable test is INCONCLUSIVE",
+     "status": "KILLED",
+     "failingTests": 5,
+     "suiteErrors": [],
+     "caughtBy": [
+      "engine.test.ts > never READY on missing information an unreadable test makes the requirement INCONCLUSIVE",
+      "judge.test.ts > eval/judge.ts keeps the clean release READY and every changed one from READY, and exits 0",
+      "judge.test.ts > eval/judge.ts names the rule that caught each change"
+     ]
+    },
+    {
+     "id": "E02",
+     "file": "src/engine/evaluate.ts",
+     "guard": "Runs count only on this version",
+     "status": "KILLED",
+     "failingTests": 6,
+     "suiteErrors": [],
+     "caughtBy": [
+      "engine.test.ts > each rule fires on its own planted gap TEST_WRONG_VERSION when it only ran on another version",
+      "engine.test.ts > GlucoDose 2.4.0 reference scenario GLU-104 is GAP with exactly TEST_WRONG_VERSION",
+      "judge.test.ts > eval/judge.ts keeps the clean release READY and every changed one from READY, and exits 0"
+     ]
+    },
+    {
+     "id": "E03",
+     "file": "src/engine/evaluate.ts",
+     "guard": "Never-run test is a gap",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "engine.test.ts > each rule fires on its own planted gap a test that never ran is a gap that blocks the release, not just a note (mutation E03)"
+     ]
+    },
+    {
+     "id": "E04",
+     "file": "src/engine/evaluate.ts",
+     "guard": "Latest run must be PASS",
+     "status": "KILLED",
+     "failingTests": 10,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) records the run as the commenter, at the time Jira gave the comment, with build and commit; the gate reflects it",
+      "engine.test.ts > each rule fires on its own planted gap TEST_NOT_PASSED when the latest run failed, even after an earlier pass",
+      "judge.test.ts > eval/judge.ts keeps the clean release READY and every changed one from READY, and exits 0"
+     ]
+    },
+    {
+     "id": "E05",
+     "file": "src/engine/evaluate.ts",
+     "guard": "Pass must postdate the last edit (STALE_VERIFICATION)",
+     "status": "KILLED",
+     "failingTests": 18,
+     "suiteErrors": [],
+     "caughtBy": [
+      "engine.test.ts > each rule fires on its own planted gap STALE_VERIFICATION when the requirement changed after the pass",
+      "engine.test.ts > GlucoDose 2.4.0 reference scenario GLU-102 is GAP with exactly STALE_VERIFICATION, APPROVAL_STALE",
+      "handlers.test.ts > Rovo actions, trigger and validator entry points checkReleaseAction takes the project from the Rovo context, upper-cased, and reports the engine count"
+     ]
+    },
+    {
+     "id": "E06",
+     "file": "src/engine/evaluate.ts",
+     "guard": "Unreadable requirement is INCONCLUSIVE",
+     "status": "KILLED",
+     "failingTests": 3,
+     "suiteErrors": [],
+     "caughtBy": [
+      "engine.test.ts > never READY on missing information an unreadable requirement is INCONCLUSIVE",
+      "service.test.ts > never READY on what the checker cannot see (audit F6) a requirement hidden from the person checking makes the release INCONCLUSIVE, not READY",
+      "service.test.ts > never READY on what the checker cannot see (audit F6) a failed history read makes that requirement INCONCLUSIVE, not the whole check fail (verifier S2)"
+     ]
+    },
+    {
+     "id": "E07",
+     "file": "src/engine/evaluate.ts",
+     "guard": "No verifying test is a gap (NO_TEST)",
+     "status": "KILLED",
+     "failingTests": 21,
+     "suiteErrors": [],
+     "caughtBy": [
+      "engine.test.ts > each rule fires on its own planted gap NO_TEST, and a \"relates\" link does not count",
+      "engine.test.ts > GlucoDose 2.4.0 reference scenario GLU-108 is GAP with exactly NO_TEST",
+      "handlers.test.ts > Rovo actions, trigger and validator entry points checkReleaseAction takes the project from the Rovo context, upper-cased, and reports the engine count"
+     ]
+    },
+    {
+     "id": "E08",
+     "file": "src/engine/evaluate.ts",
+     "guard": "Only \"verifies\" links count",
+     "status": "KILLED",
+     "failingTests": 21,
+     "suiteErrors": [],
+     "caughtBy": [
+      "engine.test.ts > each rule fires on its own planted gap NO_TEST, and a \"relates\" link does not count",
+      "engine.test.ts > GlucoDose 2.4.0 reference scenario GLU-108 is GAP with exactly NO_TEST",
+      "handlers.test.ts > Rovo actions, trigger and validator entry points checkReleaseAction takes the project from the Rovo context, upper-cased, and reports the engine count"
+     ]
+    },
+    {
+     "id": "E09",
+     "file": "src/engine/evaluate.ts",
+     "guard": "Linked test missing from data is INCONCLUSIVE",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "engine.test.ts > never READY on missing information a verifying link to a test missing from the data is INCONCLUSIVE"
+     ]
+    },
+    {
+     "id": "E10",
+     "file": "src/engine/evaluate.ts",
+     "guard": "No approval is a gap",
+     "status": "KILLED",
+     "failingTests": 2,
+     "suiteErrors": [],
+     "caughtBy": [
+      "engine.test.ts > each rule fires on its own planted gap NO_APPROVAL",
+      "engine.test.ts > each rule fires on its own planted gap HAZARD_CONTROL_UNVERIFIED when the control requirement has a gap"
+     ]
+    },
+    {
+     "id": "E11",
+     "file": "src/engine/evaluate.ts",
+     "guard": "Approver whose role is unknown is INCONCLUSIVE",
+     "status": "KILLED",
+     "failingTests": 4,
+     "suiteErrors": [],
+     "caughtBy": [
+      "engine.test.ts > never READY on missing information an unknown approver is INCONCLUSIVE, not approved",
+      "judge.test.ts > eval/judge.ts keeps the clean release READY and every changed one from READY, and exits 0",
+      "judge.test.ts > eval/judge.ts matches the README's numbers"
+     ]
+    },
+    {
+     "id": "E12",
+     "file": "src/engine/evaluate.ts",
+     "guard": "Approver must hold the approver role",
+     "status": "KILLED",
+     "failingTests": 20,
+     "suiteErrors": [],
+     "caughtBy": [
+      "engine.test.ts > each rule fires on its own planted gap APPROVER_NOT_AUTHORIZED",
+      "engine.test.ts > GlucoDose 2.4.0 reference scenario GLU-111 is GAP with exactly APPROVER_NOT_AUTHORIZED",
+      "handlers.test.ts > Rovo actions, trigger and validator entry points checkReleaseAction takes the project from the Rovo context, upper-cased, and reports the engine count"
+     ]
+    },
+    {
+     "id": "E13",
+     "file": "src/engine/evaluate.ts",
+     "guard": "Author cannot approve own class B/C requirement",
+     "status": "KILLED",
+     "failingTests": 24,
+     "suiteErrors": [],
+     "caughtBy": [
+      "engine.test.ts > each rule fires on its own planted gap SELF_APPROVAL for class B too: independent approval is not only for class C (mutation E14)",
+      "engine.test.ts > each rule fires on its own planted gap SELF_APPROVAL for class C even when the author holds the approver role",
+      "engine.test.ts > GlucoDose 2.4.0 reference scenario GLU-105 is GAP with exactly SELF_APPROVAL"
+     ]
+    },
+    {
+     "id": "E14",
+     "file": "src/engine/evaluate.ts",
+     "guard": "Independent approval applies to class B",
+     "status": "KILLED",
+     "failingTests": 4,
+     "suiteErrors": [],
+     "caughtBy": [
+      "engine.test.ts > each rule fires on its own planted gap SELF_APPROVAL for class B too: independent approval is not only for class C (mutation E14)",
+      "judge.test.ts > eval/judge.ts keeps the clean release READY and every changed one from READY, and exits 0",
+      "judge.test.ts > eval/judge.ts names the rule that caught each change"
+     ]
+    },
+    {
+     "id": "E15",
+     "file": "src/engine/evaluate.ts",
+     "guard": "Approval must postdate the last edit (APPROVAL_STALE)",
+     "status": "KILLED",
+     "failingTests": 18,
+     "suiteErrors": [],
+     "caughtBy": [
+      "engine.test.ts > each rule fires on its own planted gap APPROVAL_STALE",
+      "engine.test.ts > GlucoDose 2.4.0 reference scenario GLU-102 is GAP with exactly STALE_VERIFICATION, APPROVAL_STALE",
+      "handlers.test.ts > Rovo actions, trigger and validator entry points checkReleaseAction takes the project from the Rovo context, upper-cased, and reports the engine count"
+     ]
+    },
+    {
+     "id": "E16",
+     "file": "src/engine/evaluate.ts",
+     "guard": "Latest approval is the one that counts",
+     "status": "KILLED",
+     "failingTests": 14,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > sample project through the Jira adapter closing every gap turns the release READY",
+      "service.test.ts > what a judge can try (JUDGES.md) approving GLU-5 as someone other than its author closes its gap and its hazard GLU-26: 12 -> 10",
+      "service.test.ts > what a judge can try (JUDGES.md) approving GLU-2 does not clear its stale test: 12 -> 11"
+     ]
+    },
+    {
+     "id": "E17",
+     "file": "src/engine/evaluate.ts",
+     "guard": "Open Major/Critical defect needs a rationale",
+     "status": "KILLED",
+     "failingTests": 22,
+     "suiteErrors": [],
+     "caughtBy": [
+      "engine.test.ts > each rule fires on its own planted gap OPEN_ANOMALY_NO_RATIONALE for an open Major defect",
+      "engine.test.ts > look-alikes are cleared, not flagged an approval whitespace-only rationale does not count",
+      "engine.test.ts > GlucoDose 2.4.0 reference scenario GLU-109 is GAP with exactly OPEN_ANOMALY_NO_RATIONALE"
+     ]
+    },
+    {
+     "id": "E18",
+     "file": "src/engine/evaluate.ts",
+     "guard": "Blank rationale does not count",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "engine.test.ts > look-alikes are cleared, not flagged an approval whitespace-only rationale does not count"
+     ]
+    },
+    {
+     "id": "E19",
+     "file": "src/engine/evaluate.ts",
+     "guard": "Unreadable hazard is INCONCLUSIVE",
+     "status": "KILLED",
+     "failingTests": 2,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > never READY on what the checker cannot see (audit F6) a hazard hidden from the person checking makes the release INCONCLUSIVE, not READY (mutation N07)",
+      "service.test.ts > never READY on what the checker cannot see (audit F6) F29: a hazard re-marked as a requirement cannot be its own risk control (verifier probe c-self)"
+     ]
+    },
+    {
+     "id": "E20",
+     "file": "src/engine/evaluate.ts",
+     "guard": "Hazard with no control is a gap",
+     "status": "KILLED",
+     "failingTests": 24,
+     "suiteErrors": [],
+     "caughtBy": [
+      "engine.test.ts > each rule fires on its own planted gap NO_RISK_CONTROL_LINK for a hazard with no control",
+      "engine.test.ts > GlucoDose 2.4.0 reference scenario hazard GLU-406: NO_RISK_CONTROL_LINK",
+      "handlers.test.ts > Rovo actions, trigger and validator entry points checkReleaseAction takes the project from the Rovo context, upper-cased, and reports the engine count"
+     ]
+    },
+    {
+     "id": "E21",
+     "file": "src/engine/evaluate.ts",
+     "guard": "Control outside the release is INCONCLUSIVE",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "engine.test.ts > never READY on missing information a hazard controlled only by a requirement outside the release is INCONCLUSIVE, not READY (mutation E21)"
+     ]
+    },
+    {
+     "id": "E22",
+     "file": "src/engine/evaluate.ts",
+     "guard": "Hazard control must itself be traced",
+     "status": "KILLED",
+     "failingTests": 25,
+     "suiteErrors": [],
+     "caughtBy": [
+      "engine.test.ts > each rule fires on its own planted gap APPROVER_NOT_AUTHORIZED",
+      "engine.test.ts > each rule fires on its own planted gap SELF_APPROVAL for class B too: independent approval is not only for class C (mutation E14)",
+      "engine.test.ts > each rule fires on its own planted gap SELF_APPROVAL for class C even when the author holds the approver role"
+     ]
+    },
+    {
+     "id": "E23",
+     "file": "src/engine/evaluate.ts",
+     "guard": "\"mitigates\" links count as controls",
+     "status": "KILLED",
+     "failingTests": 26,
+     "suiteErrors": [],
+     "caughtBy": [
+      "handlers.test.ts > Rovo actions, trigger and validator entry points checkReleaseAction takes the project from the Rovo context, upper-cased, and reports the engine count",
+      "handlers.test.ts > Rovo actions, trigger and validator entry points validateRelease reads args.issue.key and blocks while the release has gaps; no key blocks too",
+      "handlers.test.ts > signed release records through the resolvers and the agent signs as the signed-in approver, lists, returns and compares the record"
+     ]
+    },
+    {
+     "id": "E24",
+     "file": "src/engine/evaluate.ts",
+     "guard": "Unreadable defect is INCONCLUSIVE",
+     "status": "KILLED",
+     "failingTests": 2,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > never READY on what the checker cannot see (audit F6) audit F22: keys only the app can see are never searched as the user (real Jira refuses them)",
+      "service.test.ts > never READY on what the checker cannot see (audit F6) an open defect hidden from the person checking makes the release INCONCLUSIVE, not READY (verifier bypass)"
+     ]
+    },
+    {
+     "id": "E25",
+     "file": "src/engine/evaluate.ts",
+     "guard": "Empty release is never READY",
+     "status": "KILLED",
+     "failingTests": 2,
+     "suiteErrors": [],
+     "caughtBy": [
+      "engine.test.ts > never READY on missing information an empty release is INCONCLUSIVE",
+      "handlers.test.ts > Rovo actions, trigger and validator entry points checkReleaseAction: a release with nothing in it is never READY, and no project is a message, not a throw"
+     ]
+    },
+    {
+     "id": "E26",
+     "file": "src/engine/evaluate.ts",
+     "guard": "Any INCONCLUSIVE finding blocks READY",
+     "status": "KILLED",
+     "failingTests": 13,
+     "suiteErrors": [],
+     "caughtBy": [
+      "engine.test.ts > never READY on missing information an unreadable test makes the requirement INCONCLUSIVE",
+      "engine.test.ts > never READY on missing information an unknown approver is INCONCLUSIVE, not approved",
+      "engine.test.ts > never READY on missing information a hazard controlled only by a requirement outside the release is INCONCLUSIVE, not READY (mutation E21)"
+     ]
+    },
+    {
+     "id": "E27",
+     "file": "src/engine/evaluate.ts",
+     "guard": "A gap outranks inconclusive in a requirement",
+     "status": "KILLED",
+     "failingTests": 38,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) records the run as the commenter, at the time Jira gave the comment, with build and commit; the gate reflects it",
+      "engine.test.ts > each rule fires on its own planted gap a test that never ran is a gap that blocks the release, not just a note (mutation E03)",
+      "engine.test.ts > each rule fires on its own planted gap APPROVER_NOT_AUTHORIZED"
+     ]
+    },
+    {
+     "id": "S01",
+     "file": "src/service.ts",
+     "guard": "Only named approvers approve",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > rules enforced on the server only configured approvers can approve"
+     ]
+    },
+    {
+     "id": "S02",
+     "file": "src/service.ts",
+     "guard": "Author cannot approve own class B/C (server)",
+     "status": "KILLED",
+     "failingTests": 3,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > an author is anyone who wrote the text, not just the reporter (audit F7) the creator cannot approve after handing the reporter field to someone else",
+      "service.test.ts > an author is anyone who wrote the text, not just the reporter (audit F7) someone who edited the text cannot approve it, whatever saw the edit first",
+      "service.test.ts > rules enforced on the server the author cannot approve their own class C requirement"
+     ]
+    },
+    {
+     "id": "S03",
+     "file": "src/service.ts",
+     "guard": "Approve reads the issue as the user",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > rules enforced on the server someone who cannot see the requirement cannot approve it, even though the app can (mutation S03)"
+     ]
+    },
+    {
+     "id": "S04",
+     "file": "src/service.ts",
+     "guard": "Unreadable history refuses approval",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > never READY on what the checker cannot see (audit F6) a failed history read makes that requirement INCONCLUSIVE, not the whole check fail (verifier S2)"
+     ]
+    },
+    {
+     "id": "S05",
+     "file": "src/service.ts",
+     "guard": "Only requirements can be approved",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > rules enforced on the server only an issue marked as a requirement can be approved (mutation S05)"
+     ]
+    },
+    {
+     "id": "S06",
+     "file": "src/service.ts",
+     "guard": "Only approvers loosen a role or class",
+     "status": "KILLED",
+     "failingTests": 3,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > round 2 (audit F18, F19, F27) F18: only an approver who did not write it can unmark a hazard or change its role",
+      "service.test.ts > roles live in app storage, not in the editable issue property (audit F1) someone who is not an approver cannot lower a class or unmark a requirement in the panel",
+      "service.test.ts > never READY on what the checker cannot see (audit F6) F29: once seen, a property-only hazard is unmarked only through Traceline, by an approver who did not write it"
+     ]
+    },
+    {
+     "id": "S07",
+     "file": "src/service.ts",
+     "guard": "Author cannot loosen own requirement",
+     "status": "KILLED",
+     "failingTests": 2,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > round 2 (audit F18, F19, F27) F18: only an approver who did not write it can unmark a hazard or change its role",
+      "service.test.ts > roles live in app storage, not in the editable issue property (audit F1) an approver who wrote the requirement cannot lower its class and then approve it (verifier bypass)"
+     ]
+    },
+    {
+     "id": "S08",
+     "file": "src/service.ts",
+     "guard": "Unmarking a hazard counts as loosening",
+     "status": "KILLED",
+     "failingTests": 2,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > round 2 (audit F18, F19, F27) F18: only an approver who did not write it can unmark a hazard or change its role",
+      "service.test.ts > never READY on what the checker cannot see (audit F6) F29: once seen, a property-only hazard is unmarked only through Traceline, by an approver who did not write it"
+     ]
+    },
+    {
+     "id": "S09",
+     "file": "src/service.ts",
+     "guard": "Lowering a class counts as loosening",
+     "status": "KILLED",
+     "failingTests": 3,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > roles live in app storage, not in the editable issue property (audit F1) someone who is not an approver cannot lower a class or unmark a requirement in the panel",
+      "service.test.ts > roles live in app storage, not in the editable issue property (audit F1) an approver who wrote the requirement cannot lower its class and then approve it (verifier bypass)",
+      "service.test.ts > rules enforced on the server lowering a class is refused when Jira's history can't be read to see who wrote it (mutation S22)"
+     ]
+    },
+    {
+     "id": "S10",
+     "file": "src/service.ts",
+     "guard": "Recording a run needs edit rights on the test",
+     "status": "KILLED",
+     "failingTests": 2,
+     "suiteErrors": [],
+     "caughtBy": [
+      "handlers.test.ts > resolvers pass every field through (verifier: testers were dropped) recordRun records as the signed-in person, and refuses someone who is not a tester",
+      "service.test.ts > rules enforced on the server only someone who can edit the test can record its result (audit F2)"
+     ]
+    },
+    {
+     "id": "S11",
+     "file": "src/service.ts",
+     "guard": "Only named testers record runs",
+     "status": "KILLED",
+     "failingTests": 3,
+     "suiteErrors": [],
+     "caughtBy": [
+      "handlers.test.ts > resolvers pass every field through (verifier: testers were dropped) recordRun records as the signed-in person, and refuses someone who is not a tester",
+      "service.test.ts > project settings: who may record test results (escalation F2, decided by the person) only testers named in the settings can record a result; the sample names its creator",
+      "service.test.ts > project settings: who may record test results (escalation F2, decided by the person) a real project starts with no testers, so nobody can record until an admin names them"
+     ]
+    },
+    {
+     "id": "S12",
+     "file": "src/service.ts",
+     "guard": "Run version must exist in the project",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > rules enforced on the server runs can only be recorded on tests and on versions that exist"
+     ]
+    },
+    {
+     "id": "S13",
+     "file": "src/service.ts",
+     "guard": "Runs only on issues marked as tests",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > rules enforced on the server runs can only be recorded on tests and on versions that exist"
+     ]
+    },
+    {
+     "id": "S14",
+     "file": "src/service.ts",
+     "guard": "Only approvers write defect rationales",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > rules enforced on the server only an approver can record a residual-risk rationale (mutation S14)"
+     ]
+    },
+    {
+     "id": "S15",
+     "file": "src/service.ts",
+     "guard": "Rationale must be at least a sentence",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > rules enforced on the server a one-word rationale is refused"
+     ]
+    },
+    {
+     "id": "S16",
+     "file": "src/service.ts",
+     "guard": "Only project admins change approvers",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > project settings: who may approve refuses a change from someone who does not administer the project"
+     ]
+    },
+    {
+     "id": "S17",
+     "file": "src/service.ts",
+     "guard": "Validator blocks INCONCLUSIVE too",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > workflow validator and edit trigger (audit F4) blocks an INCONCLUSIVE release too, not only a BLOCKED one (mutation S17)"
+     ]
+    },
+    {
+     "id": "S18",
+     "file": "src/service.ts",
+     "guard": "Validator needs a fix version",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > workflow validator and edit trigger (audit F4) blocks when the issue has no fix version"
+     ]
+    },
+    {
+     "id": "S19",
+     "file": "src/service.ts",
+     "guard": "Validator fails closed on error",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > workflow validator and edit trigger (audit F4) fails closed when Traceline cannot read the release"
+     ]
+    },
+    {
+     "id": "N01",
+     "file": "src/jira/snapshot.ts",
+     "guard": "Tracked requirement cannot be dropped via property",
+     "status": "KILLED",
+     "failingTests": 2,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > roles live in app storage, not in the editable issue property (audit F1) a requirement Traceline knew, with no role record (marked earlier or via the API), cannot vanish by deleting its property",
+      "service.test.ts > roles live in app storage, not in the editable issue property (audit F1) a known requirement without a role record ignores an edited property (verifier probes a3, b2)"
+     ]
+    },
+    {
+     "id": "N02",
+     "file": "src/jira/snapshot.ts",
+     "guard": "Seen hazard cannot be dropped via property",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > never READY on what the checker cannot see (audit F6) F29: a hazard marked only through the issue property cannot leave the release by deleting the property"
+     ]
+    },
+    {
+     "id": "N03",
+     "file": "src/jira/snapshot.ts",
+     "guard": "Unknown class in property is read as C",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > round 2 (audit F18, F19, F27) F19: a safety class in the issue property other than A, B or C counts as C and cannot inject text"
+     ]
+    },
+    {
+     "id": "N04",
+     "file": "src/jira/snapshot.ts",
+     "guard": "Fingerprint covers the description",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > workflow validator and edit trigger (audit F4) a description edit re-fingerprints the requirement, like a summary edit (mutation N04)"
+     ]
+    },
+    {
+     "id": "N05",
+     "file": "src/jira/snapshot.ts",
+     "guard": "Text change resets the change time",
+     "status": "KILLED",
+     "failingTests": 5,
+     "suiteErrors": [],
+     "caughtBy": [
+      "handlers.test.ts > Rovo actions, trigger and validator entry points onIssueUpdated re-fingerprints a requirement whose summary changed",
+      "record.test.ts > signing and comparing through the Jira adapter a requirement edited after signing shows up as a change, with the verdict line first",
+      "service.test.ts > sample project through the Jira adapter a requirement edited in Jira makes its earlier pass and approval stale"
+     ]
+    },
+    {
+     "id": "N06",
+     "file": "src/jira/snapshot.ts",
+     "guard": "Hidden requirement makes the release INCONCLUSIVE",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > never READY on what the checker cannot see (audit F6) a requirement hidden from the person checking makes the release INCONCLUSIVE, not READY"
+     ]
+    },
+    {
+     "id": "N07",
+     "file": "src/jira/snapshot.ts",
+     "guard": "Hidden hazard makes the release INCONCLUSIVE",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > never READY on what the checker cannot see (audit F6) a hazard hidden from the person checking makes the release INCONCLUSIVE, not READY (mutation N07)"
+     ]
+    },
+    {
+     "id": "N08",
+     "file": "src/jira/snapshot.ts",
+     "guard": "Unreadable author history makes the requirement INCONCLUSIVE",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > never READY on what the checker cannot see (audit F6) a failed history read makes that requirement INCONCLUSIVE, not the whole check fail (verifier S2)"
+     ]
+    },
+    {
+     "id": "S20",
+     "file": "src/service.ts",
+     "guard": "Role change is written as the user, so Jira refuses one they cannot edit",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > rules enforced on the server a role change Jira refuses (no edit permission) is refused, and nothing is stored (mutation S20)"
+     ]
+    },
+    {
+     "id": "S21",
+     "file": "src/service.ts",
+     "guard": "Only a Jira administrator may create the sample",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > sample project creation only a Jira administrator may start it, because it runs as the app (audit F3)"
+     ]
+    },
+    {
+     "id": "S22",
+     "file": "src/service.ts",
+     "guard": "Unreadable history refuses loosening a role",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > rules enforced on the server lowering a class is refused when Jira's history can't be read to see who wrote it (mutation S22)"
+     ]
+    },
+    {
+     "id": "S23",
+     "file": "src/service.ts",
+     "guard": "A rationale only on a defect",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > defects and their rationales (audit F9) any issue that affects a requirement is treated as a defect, whatever its type is called"
+     ]
+    },
+    {
+     "id": "S24",
+     "file": "src/service.ts",
+     "guard": "At most 50 approvers or testers",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > rules enforced on the server settings refuse more than 50 approvers (mutation S24)"
+     ]
+    },
+    {
+     "id": "S25",
+     "file": "src/service.ts",
+     "guard": "Approver and tester ids must be account ids",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > project settings: who may approve cannot smuggle in a sample person or a malformed account"
+     ]
+    },
+    {
+     "id": "S26",
+     "file": "src/service.ts",
+     "guard": "A run result is PASS, FAIL or BLOCKED",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > rules enforced on the server a run result other than PASS, FAIL or BLOCKED is refused (mutation S26)"
+     ]
+    },
+    {
+     "id": "S27",
+     "file": "src/service.ts",
+     "guard": "Validator refuses a malformed issue key",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > workflow validator and edit trigger (audit F4) refuses a malformed key without searching"
+     ]
+    },
+    {
+     "id": "S28",
+     "file": "src/service.ts",
+     "guard": "Only known roles can be set",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > rules enforced on the server only known roles and safety classes can be set (mutations S28, S29)"
+     ]
+    },
+    {
+     "id": "S29",
+     "file": "src/service.ts",
+     "guard": "A requirement needs class A, B or C",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > rules enforced on the server only known roles and safety classes can be set (mutations S28, S29)"
+     ]
+    },
+    {
+     "id": "S30",
+     "file": "src/service.ts",
+     "guard": "Approver role name is 2 to 40 characters",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > project settings: who may approve cannot smuggle in a sample person or a malformed account"
+     ]
+    },
+    {
+     "id": "S31",
+     "file": "src/service.ts",
+     "guard": "Release check refuses a malformed project key",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > rules enforced on the server bad project keys and issue keys are refused before any call"
+     ]
+    },
+    {
+     "id": "S32",
+     "file": "src/service.ts",
+     "guard": "Issue reads refuse a malformed issue key",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > rules enforced on the server bad project keys and issue keys are refused before any call"
+     ]
+    },
+    {
+     "id": "S33",
+     "file": "src/service.ts",
+     "guard": "An issue the caller cannot see is refused with a clear message, not a raw error",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > rules enforced on the server an issue nobody can see is refused with a clear message, not a raw error (mutation S33)"
+     ]
+    },
+    {
+     "id": "S34",
+     "file": "src/service.ts",
+     "guard": "Settings read refuses a malformed project key",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > rules enforced on the server malformed project keys and empty release names are refused before any call (mutations S34, S35, S36)"
+     ]
+    },
+    {
+     "id": "S35",
+     "file": "src/service.ts",
+     "guard": "Settings save refuses a malformed project key",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > rules enforced on the server malformed project keys and empty release names are refused before any call (mutations S34, S35, S36)"
+     ]
+    },
+    {
+     "id": "S36",
+     "file": "src/service.ts",
+     "guard": "A release name is required and at most 255 characters",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "service.test.ts > rules enforced on the server malformed project keys and empty release names are refused before any call (mutations S34, S35, S36)"
+     ]
+    },
+    {
+     "id": "R01",
+     "file": "src/index.ts",
+     "guard": "A project whose versions cannot be read is refused by name",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "handlers.test.ts > resolver refusals (audit F39) a project whose versions cannot be read is refused by name, not crashed on (mutation R01)"
+     ]
+    },
+    {
+     "id": "R02",
+     "file": "src/index.ts",
+     "guard": "One admin cannot drive another admin's sample creation while it runs",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "handlers.test.ts > resolver refusals (audit F39) one admin cannot drive another admin's sample creation while it runs (mutation R02)"
+     ]
+    },
+    {
+     "id": "K01",
+     "file": "src/record/record.ts",
+     "guard": "Each entry is checked against the stored hash before it (an edited entry breaks the chain)",
+     "status": "KILLED",
+     "failingTests": 3,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > signed release record, offline one character changed in the evidence breaks the chain at that entry",
+      "record.test.ts > signed release record, offline a removed entry is caught",
+      "record.test.ts > the committed sample record and the offline verifier (judges run these) the CLI says VALID for the sample, NOT VALID with the entry for a one-character change, and the demo catches 8 of 8"
+     ]
+    },
+    {
+     "id": "K02",
+     "file": "src/record/record.ts",
+     "guard": "The head must match the last entry (an entry cut off the end is caught)",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > signed release record, offline an entry cut off the end is caught by the head"
+     ]
+    },
+    {
+     "id": "K03",
+     "file": "src/record/record.ts",
+     "guard": "The key id must match the public key in the record",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > signed release record, offline a key id that does not match the public key is caught"
+     ]
+    },
+    {
+     "id": "K04",
+     "file": "src/record/record.ts",
+     "guard": "A record signed with any key other than the pinned one is refused",
+     "status": "KILLED",
+     "failingTests": 3,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > signed release record, offline a record re-signed with someone else's key verifies on its own, and fails against the pinned key id",
+      "record.test.ts > signing and comparing through the Jira adapter a record signed with another key fails against this installation",
+      "record.test.ts > the committed sample record and the offline verifier (judges run these) the CLI says VALID for the sample, NOT VALID with the entry for a one-character change, and the demo catches 8 of 8"
+     ]
+    },
+    {
+     "id": "K05",
+     "file": "src/record/record.ts",
+     "guard": "The Ed25519 signature must match the signer, date, meaning, verdict and head",
+     "status": "KILLED",
+     "failingTests": 4,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > signed release record, offline re-hashing the chain after an edit still fails: the signature covers the head",
+      "record.test.ts > signed release record, offline changing the signer, date, meaning or verdict breaks the signature",
+      "record.test.ts > signed release record, offline not a record at all"
+     ]
+    },
+    {
+     "id": "K06",
+     "file": "src/record/record.ts",
+     "guard": "The signed verdict must match the result entry in the evidence",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > signed release record, offline K06 a record whose signed verdict disagrees with its own evidence is refused, even re-hashed and re-signed by the key holder"
+     ]
+    },
+    {
+     "id": "K07",
+     "file": "src/record/record.ts",
+     "guard": "\"Approved for release\" is only possible for a READY release",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > signed release record, offline \"Approved for release\" on a blocked verdict is refused even with a valid signature"
+     ]
+    },
+    {
+     "id": "K08",
+     "file": "src/record/record.ts",
+     "guard": "What the signature means comes from the verdict, not the signer",
+     "status": "KILLED",
+     "failingTests": 6,
+     "suiteErrors": [],
+     "caughtBy": [
+      "handlers.test.ts > signed release records through the resolvers and the agent signs as the signed-in approver, lists, returns and compares the record",
+      "record.test.ts > signed release record, offline a blocked release can only be sealed as an \"Evidence snapshot\"",
+      "record.test.ts > signed release record, offline K30 records the app makes always verify, even with duplicate links, same-time runs or same-time approvals"
+     ]
+    },
+    {
+     "id": "K09",
+     "file": "src/record/record.ts",
+     "guard": "The signature covers the head (re-hashing an edited chain does not help)",
+     "status": "KILLED",
+     "failingTests": 3,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > signed release record, offline re-hashing the chain after an edit still fails: the signature covers the head",
+      "record.test.ts > the committed sample record and the offline verifier (judges run these) verifies against its published key id, and its evidence is exactly the clean release in eval/cases.json",
+      "record.test.ts > the committed sample record and the offline verifier (judges run these) the CLI says VALID for the sample, NOT VALID with the entry for a one-character change, and the demo catches 8 of 8"
+     ]
+    },
+    {
+     "id": "K10",
+     "file": "src/record/sign.ts",
+     "guard": "Only a named approver can sign a release record",
+     "status": "KILLED",
+     "failingTests": 2,
+     "suiteErrors": [],
+     "caughtBy": [
+      "handlers.test.ts > signed release records through the resolvers and the agent signs as the signed-in approver, lists, returns and compares the record",
+      "record.test.ts > signing and comparing through the Jira adapter S01 only a named approver can sign"
+     ]
+    },
+    {
+     "id": "K11",
+     "file": "src/record/sign.ts",
+     "guard": "Project keys are checked before anything is read or signed",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > signing and comparing through the Jira adapter S02 bad project keys and versions are refused before anything is read"
+     ]
+    },
+    {
+     "id": "K12",
+     "file": "src/record/sign.ts",
+     "guard": "A release name is required to sign",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > signing and comparing through the Jira adapter S02 bad project keys and versions are refused before anything is read"
+     ]
+    },
+    {
+     "id": "K13",
+     "file": "src/record/sign.ts",
+     "guard": "Asking for a record that was never signed is refused, not answered with nothing",
+     "status": "KILLED",
+     "failingTests": 2,
+     "suiteErrors": [],
+     "caughtBy": [
+      "handlers.test.ts > signed release records through the resolvers and the agent signs as the signed-in approver, lists, returns and compares the record",
+      "record.test.ts > signing and comparing through the Jira adapter S03 asking for a record that does not exist is refused"
+     ]
+    },
+    {
+     "id": "K14",
+     "file": "src/record/sign.ts",
+     "guard": "A record missing from storage is refused, not answered with nothing",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > signing and comparing through the Jira adapter S03 asking for a record that does not exist is refused"
+     ]
+    },
+    {
+     "id": "K15",
+     "file": "src/record/sign.ts",
+     "guard": "The comparison checks the record against this installation's key",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > signing and comparing through the Jira adapter a record signed with another key fails against this installation"
+     ]
+    },
+    {
+     "id": "K16",
+     "file": "src/index.ts",
+     "guard": "A failure checking the signed record never hides the verdict from the agent",
+     "status": "KILLED",
+     "failingTests": 2,
+     "suiteErrors": [],
+     "caughtBy": [
+      "handlers.test.ts > signed release records through the resolvers and the agent the agent never shows a record that covers issues the person asking cannot see",
+      "handlers.test.ts > signed release records through the resolvers and the agent a broken record lookup never hides the verdict"
+     ]
+    },
+    {
+     "id": "K17",
+     "file": "src/record/record.ts",
+     "guard": "The verifier re-runs the engine on the signed evidence: not even the key holder can sign a failing release as READY",
+     "status": "KILLED",
+     "failingTests": 2,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > signed release record, offline K17 even the key holder cannot sign a failing release as READY: the verifier re-runs the engine on the signed evidence",
+      "record.test.ts > the committed sample record and the offline verifier (judges run these) the CLI says VALID for the sample, NOT VALID with the entry for a one-character change, and the demo catches 8 of 8"
+     ]
+    },
+    {
+     "id": "K18",
+     "file": "src/record/record.ts",
+     "guard": "A record from another engine version is not called valid, because its verdict cannot be re-derived",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > signed release record, offline K18 a record signed by another engine version is not called valid: its verdict cannot be re-derived"
+     ]
+    },
+    {
+     "id": "K19",
+     "file": "src/record/record.ts",
+     "guard": "Fields outside the signed ones are refused (no unsigned note beside the signature)",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > signed release record, offline K19 nothing unsigned may ride along: an added note or entry field is refused"
+     ]
+    },
+    {
+     "id": "K20",
+     "file": "src/record/record.ts",
+     "guard": "A malformed or extra-field entry is NOT VALID",
+     "status": "KILLED",
+     "failingTests": 2,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > signed release record, offline K19 nothing unsigned may ride along: an added note or entry field is refused",
+      "record.test.ts > signed release record, offline K20 a null or malformed entry is NOT VALID, not a crash"
+     ]
+    },
+    {
+     "id": "K21",
+     "file": "src/record/record.ts",
+     "guard": "Meaning and verdict must come from the fixed vocabulary",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > signed release record, offline K21 a meaning or verdict outside the vocabulary is refused even when signed"
+     ]
+    },
+    {
+     "id": "K22",
+     "file": "src/record/sign.ts",
+     "guard": "A record is shown only to someone who can read its project",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > signing and comparing through the Jira adapter S04 a record is shown only to someone who can read the project and every issue in it, without naming the hidden ones"
+     ]
+    },
+    {
+     "id": "K23",
+     "file": "src/record/sign.ts",
+     "guard": "A record is shown only to someone who can see every issue in it, without naming the hidden ones",
+     "status": "KILLED",
+     "failingTests": 4,
+     "suiteErrors": [],
+     "caughtBy": [
+      "handlers.test.ts > signed release records through the resolvers and the agent the agent never shows a record that covers issues the person asking cannot see",
+      "record.test.ts > signing and comparing through the Jira adapter S04 a record is shown only to someone who can read the project and every issue in it, without naming the hidden ones",
+      "record.test.ts > signing and comparing through the Jira adapter K24 an issue nobody can read now (deleted, or a security level that excludes the app too) keeps the record hidden"
+     ]
+    },
+    {
+     "id": "K24",
+     "file": "src/record/sign.ts",
+     "guard": "An issue nobody can read now (deleted, or behind a security level that excludes the app) keeps the record hidden",
+     "status": "KILLED",
+     "failingTests": 4,
+     "suiteErrors": [],
+     "caughtBy": [
+      "handlers.test.ts > signed release records through the resolvers and the agent the agent never shows a record that covers issues the person asking cannot see",
+      "record.test.ts > signing and comparing through the Jira adapter S04 a record is shown only to someone who can read the project and every issue in it, without naming the hidden ones",
+      "record.test.ts > signing and comparing through the Jira adapter K24 an issue nobody can read now (deleted, or a security level that excludes the app too) keeps the record hidden"
+     ]
+    },
+    {
+     "id": "K25",
+     "file": "eval/verify-record.ts",
+     "guard": "The command line never exits 0 without a key id to check against",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > the committed sample record and the offline verifier (judges run these) the CLI says VALID for the sample, NOT VALID with the entry for a one-character change, and the demo catches 8 of 8"
+     ]
+    },
+    {
+     "id": "K26",
+     "file": "src/record/sign.ts",
+     "guard": "Signer, date and meaning shown in a comparison come from the signed record, not the unsigned index",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > signing and comparing through the Jira adapter the comparison shows who signed, when and what it meant from the signed record, not from the unsigned index"
+     ]
+    },
+    {
+     "id": "K27",
+     "file": "src/index.ts",
+     "guard": "When the person may not see a record, the agent says nothing about it, not even that one exists",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "handlers.test.ts > signed release records through the resolvers and the agent the agent never shows a record that covers issues the person asking cannot see"
+     ]
+    },
+    {
+     "id": "K28",
+     "file": "src/record/record.ts",
+     "guard": "A record must have exactly one release, people and result entry (the verdict check cannot be skipped)",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > signed release record, offline K28 a record with its result entry dropped is refused, so the verdict check cannot be skipped"
+     ]
+    },
+    {
+     "id": "K29",
+     "file": "src/record/record.ts",
+     "guard": "The signed project, release and engine version must match the release entry",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > signed release record, offline K29 the signed project and release must be the ones in the evidence"
+     ]
+    },
+    {
+     "id": "K30",
+     "file": "src/record/record.ts",
+     "guard": "The signed verdict is taken on the evidence as the record holds it, so genuine records always verify",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > signed release record, offline K30 records the app makes always verify, even with duplicate links, same-time runs or same-time approvals"
+     ]
+    },
+    {
+     "id": "K31",
+     "file": "src/record/sign.ts",
+     "guard": "Each listed record is checked on its own before its summary is shown",
+     "status": "KILLED",
+     "failingTests": 4,
+     "suiteErrors": [],
+     "caughtBy": [
+      "handlers.test.ts > signed release records through the resolvers and the agent the agent never shows a record that covers issues the person asking cannot see",
+      "record.test.ts > signing and comparing through the Jira adapter S04 a record is shown only to someone who can read the project and every issue in it, without naming the hidden ones",
+      "record.test.ts > signing and comparing through the Jira adapter K24 an issue nobody can read now (deleted, or a security level that excludes the app too) keeps the record hidden"
+     ]
+    },
+    {
+     "id": "K32",
+     "file": "src/record/record.ts",
+     "guard": "The same entry listed twice is refused",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > signed release record, offline K32 the same entry listed twice is refused"
+     ]
+    },
+    {
+     "id": "E28",
+     "file": "src/engine/evaluate.ts",
+     "guard": "An approval older than the first covering pass on this version is a gap",
+     "status": "KILLED",
+     "failingTests": 3,
+     "suiteErrors": [],
+     "caughtBy": [
+      "engine.test.ts > each rule fires on its own planted gap APPROVED_BEFORE_VERIFIED: an approval given before the test first passed on this version (E28)",
+      "engine.test.ts > each rule fires on its own planted gap APPROVED_BEFORE_VERIFIED: an approval carried over from the previous release (E29)",
+      "engine.test.ts > each rule fires on its own planted gap an approval after the first covering pass stays valid when the test passes again later (nightly CI does not undo it)"
+     ]
+    },
+    {
+     "id": "E29",
+     "file": "src/engine/evaluate.ts",
+     "guard": "Only passes on this release's version count as the verification an approval must follow",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "engine.test.ts > each rule fires on its own planted gap APPROVED_BEFORE_VERIFIED: an approval carried over from the previous release (E29)"
+     ]
+    },
+    {
+     "id": "C01",
+     "file": "src/ci.ts",
+     "guard": "A result comment counts only if its author is a named tester",
+     "status": "KILLED",
+     "failingTests": 2,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) refuses a comment by someone who is not a named tester, and records nothing",
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) trusts Jira's copy of the comment, not the event: a forged event body or author changes nothing"
+     ]
+    },
+    {
+     "id": "C02",
+     "file": "src/ci.ts",
+     "guard": "A result comment counts only on an issue marked as a test",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) refuses a comment on an issue that is not a test, or on a version the project does not have"
+     ]
+    },
+    {
+     "id": "C03",
+     "file": "src/ci.ts",
+     "guard": "A result comment counts only for a version the project has",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) refuses a comment on an issue that is not a test, or on a version the project does not have"
+     ]
+    },
+    {
+     "id": "C04",
+     "file": "src/ci.ts",
+     "guard": "One comment is one run (duplicate events ignored)",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) one comment is one run, even if Forge delivers the event twice; ordinary comments are ignored"
+     ]
+    },
+    {
+     "id": "C05",
+     "file": "src/ci.ts",
+     "guard": "The author comes from Jira's copy of the comment, not the event",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) trusts Jira's copy of the comment, not the event: a forged event body or author changes nothing"
+     ]
+    },
+    {
+     "id": "C06",
+     "file": "src/ci.ts",
+     "guard": "Any failing case fails the test",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > reading a CI report (offline) groups by issue key: any failing case fails the test; skipped cases count for nothing; other projects are ignored"
+     ]
+    },
+    {
+     "id": "C07",
+     "file": "src/ci.ts",
+     "guard": "Only whole keys of the given project are matched",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > reading a CI report (offline) groups by issue key: any failing case fails the test; skipped cases count for nothing; other projects are ignored"
+     ]
+    },
+    {
+     "id": "C08",
+     "file": "src/ci.ts",
+     "guard": "Skipped cases record nothing",
+     "status": "KILLED",
+     "failingTests": 2,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > reading a CI report (offline) groups by issue key: any failing case fails the test; skipped cases count for nothing; other projects are ignored",
+      "ci.test.ts > reading a CI report (offline) the CI script turns the report into one comment per test issue (dry run, no Jira)"
+     ]
+    },
+    {
+     "id": "C09",
+     "file": "src/ci.ts",
+     "guard": "The result line must stand on its own line",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > reading a CI report (offline) the result line round-trips, inside a longer comment; nothing else counts as one"
+     ]
+    },
+    {
+     "id": "K33",
+     "file": "src/record/sign.ts",
+     "guard": "Past the cap, signing is refused instead of deleting a record",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > signing and comparing through the Jira adapter never deletes a signed record; refuses a record past the cap instead (K33)"
+     ]
+    },
+    {
+     "id": "C10",
+     "file": "src/ci.ts",
+     "guard": "An edited comment records nothing",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) an old comment edited into a result line records nothing: it would date the run in the past (verifier S2-a)"
+     ]
+    },
+    {
+     "id": "C11",
+     "file": "src/ci.ts",
+     "guard": "A quoted or code-block result line is not a report",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) a result line quoted or pasted in a code block is not a report (verifier S2-b)"
+     ]
+    },
+    {
+     "id": "C12",
+     "file": "src/ci.ts",
+     "guard": "Two result lines in one comment record nothing",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) two result lines in one comment are ambiguous and record nothing (verifier S3)"
+     ]
+    },
+    {
+     "id": "C13",
+     "file": "src/ci.ts",
+     "guard": "The comment must be on this issue",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) checks for itself that the comment is on this issue, even if Jira served it (verifier S3)"
+     ]
+    },
+    {
+     "id": "C14",
+     "file": "src/ci.ts",
+     "guard": "The commenter must be able to edit the test",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) as in the panel, a named tester who cannot edit the test cannot record its result (verifier S3)"
+     ]
+    },
+    {
+     "id": "C15",
+     "file": "src/ci.ts",
+     "guard": "CDATA and XML comments are stripped in one pass, leftmost first",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > reading a CI report (offline) JUnit cases: a failure or error fails, skipped did not run, everything else passed"
+     ]
+    },
+    {
+     "id": "C16",
+     "file": "src/ci.ts",
+     "guard": "Every line that starts like a result line counts toward 'exactly one'",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) two result lines in one comment are ambiguous and record nothing (verifier S3)"
+     ]
+    },
+    {
+     "id": "C17",
+     "file": "src/ci.ts",
+     "guard": "A result line in inline code is not a report",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) two result lines in one comment are ambiguous and record nothing (verifier S3)"
+     ]
+    },
+    {
+     "id": "P01",
+     "file": "src/engine/evaluate.ts",
+     "guard": "A removed requirement is checked at all",
+     "status": "KILLED",
+     "failingTests": 15,
+     "suiteErrors": [],
+     "caughtBy": [
+      "scope.test.ts > SCOPE_REMOVED in the engine a removed requirement with no acceptance blocks an otherwise ready release",
+      "scope.test.ts > SCOPE_REMOVED in the engine an acceptance older than the removal does not count",
+      "scope.test.ts > SCOPE_REMOVED in the engine an acceptance with a blank reason does not count"
+     ]
+    },
+    {
+     "id": "P02",
+     "file": "src/engine/evaluate.ts",
+     "guard": "An acceptance must postdate the removal",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "scope.test.ts > SCOPE_REMOVED in the engine an acceptance older than the removal does not count"
+     ]
+    },
+    {
+     "id": "P03",
+     "file": "src/engine/evaluate.ts",
+     "guard": "An acceptance needs a non-blank reason",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "scope.test.ts > SCOPE_REMOVED in the engine an acceptance with a blank reason does not count"
+     ]
+    },
+    {
+     "id": "P04",
+     "file": "src/engine/evaluate.ts",
+     "guard": "An acceptance by someone outside the approver role is a gap",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "scope.test.ts > SCOPE_REMOVED in the engine an acceptance by someone outside the approver role is a gap; by an unknown account, inconclusive"
+     ]
+    },
+    {
+     "id": "P05",
+     "file": "src/engine/evaluate.ts",
+     "guard": "An acceptance by an unknown account is inconclusive",
+     "status": "KILLED",
+     "failingTests": 4,
+     "suiteErrors": [
+      "ci.test.ts",
+      "engine.test.ts",
+      "handlers.test.ts",
+      "record.test.ts",
+      "scope.test.ts",
+      "service.test.ts"
+     ],
+     "caughtBy": [
+      "judge.test.ts > eval/judge.ts keeps the clean release READY and every changed one from READY, and exits 0",
+      "judge.test.ts > eval/judge.ts names the rule that caught each change",
+      "judge.test.ts > eval/judge.ts matches the README's numbers"
+     ]
+    },
+    {
+     "id": "P06",
+     "file": "src/jira/snapshot.ts",
+     "guard": "The release search can lag: the issue is read before it is called removed",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter a release search that lags behind an edit does not count as a removal"
+     ]
+    },
+    {
+     "id": "P07",
+     "file": "src/jira/snapshot.ts",
+     "guard": "Without the app view, an unreadable member is not recorded as removed",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter without the app view, an unreadable requirement fails closed for this check but is not recorded"
+     ]
+    },
+    {
+     "id": "P08",
+     "file": "src/jira/snapshot.ts",
+     "guard": "Putting a requirement back drops its removal and acceptance",
+     "status": "KILLED",
+     "failingTests": 2,
+     "suiteErrors": [],
+     "caughtBy": [
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter putting it back drops the acceptance: taking it out again needs a new one",
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter P23 an acceptance is refused when the requirement went back into the release meanwhile"
+     ]
+    },
+    {
+     "id": "P09",
+     "file": "src/jira/snapshot.ts",
+     "guard": "A removal hidden from the person checking is shown as hidden, also when the app read errors",
+     "status": "KILLED",
+     "failingTests": 3,
+     "suiteErrors": [],
+     "caughtBy": [
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter a removal hidden from the person checking shows that something is hidden, not what, and they cannot accept it",
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter S3-3 a hidden removal is not named when the app read of its summary errors",
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter P11 a requirement hidden from the person from the first check on still counts, and its removal is a gap"
+     ]
+    },
+    {
+     "id": "P10",
+     "file": "src/jira/snapshot.ts",
+     "guard": "A failed read of a member fails the check",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter a failed read of a removed requirement fails the check instead of guessing"
+     ]
+    },
+    {
+     "id": "P11",
+     "file": "src/jira/snapshot.ts",
+     "guard": "Requirements hidden from the person still count as in the release",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter P11 a requirement hidden from the person from the first check on still counts, and its removal is a gap"
+     ]
+    },
+    {
+     "id": "P12",
+     "file": "src/service.ts",
+     "guard": "Only an approver can accept a removal",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter only an approver can accept, with a sentence of reason, for a removal Traceline recorded"
+     ]
+    },
+    {
+     "id": "P13",
+     "file": "src/service.ts",
+     "guard": "Accepting a removal needs a sentence of reason",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter only an approver can accept, with a sentence of reason, for a removal Traceline recorded"
+     ]
+    },
+    {
+     "id": "P14",
+     "file": "src/service.ts",
+     "guard": "Only a removal Traceline recorded can be accepted",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter only an approver can accept, with a sentence of reason, for a removal Traceline recorded"
+     ]
+    },
+    {
+     "id": "P15",
+     "file": "src/service.ts",
+     "guard": "An approver who cannot see a removed issue cannot accept it",
+     "status": "KILLED",
+     "failingTests": 2,
+     "suiteErrors": [],
+     "caughtBy": [
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter a removal hidden from the person checking shows that something is hidden, not what, and they cannot accept it",
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter S3-2 an approver who cannot see the issue cannot accept when the app read errors"
+     ]
+    },
+    {
+     "id": "P16",
+     "file": "src/record/record.ts",
+     "guard": "The record's removed entries round-trip to the snapshot the verifier re-runs",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter the signed record seals the removal and its acceptance, verifies, and the comparison names the acceptance"
+     ]
+    },
+    {
+     "id": "P17",
+     "file": "src/record/record.ts",
+     "guard": "The record seals removed requirements",
+     "status": "KILLED",
+     "failingTests": 2,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > signing and comparing through the Jira adapter K31 each listed record is checked on its own: an older record naming a now-hidden issue is left out",
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter the signed record seals the removal and its acceptance, verifies, and the comparison names the acceptance"
+     ]
+    },
+    {
+     "id": "P18",
+     "file": "src/jira/snapshot.ts",
+     "guard": "Another project's same-named version is a different release",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter S2-1 moving a requirement to another project with a same-named version is a removal"
+     ]
+    },
+    {
+     "id": "P19",
+     "file": "src/jira/snapshot.ts",
+     "guard": "Scope changes are applied to a fresh read just before writing",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter P19 a check that read the scope before an acceptance and writes after it keeps the acceptance"
+     ]
+    },
+    {
+     "id": "P20",
+     "file": "src/service.ts",
+     "guard": "An acceptance is applied to a fresh read just before writing",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter S3-1 a check that runs while an acceptance is in flight keeps the requirement it recorded"
+     ]
+    },
+    {
+     "id": "P21",
+     "file": "src/service.ts",
+     "guard": "For class B and C, an author cannot accept the removal",
+     "status": "KILLED",
+     "failingTests": 3,
+     "suiteErrors": [],
+     "caughtBy": [
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter S3-4 for class B and C, someone who wrote the requirement cannot accept its removal",
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter C1 a deleted class C requirement: its recorded reporter, or a text editor recorded when it was moved out, cannot accept alone",
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter the sample's invented author counts as an author for accepting a removal, as for approving"
+     ]
+    },
+    {
+     "id": "P22",
+     "file": "src/service.ts",
+     "guard": "Unreadable history refuses rather than allows an acceptance",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter P22 an acceptance is refused when the history needed to check authorship cannot be read"
+     ]
+    },
+    {
+     "id": "P23",
+     "file": "src/service.ts",
+     "guard": "A requirement back in the release has no removal to accept",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter P23 an acceptance is refused when the requirement went back into the release meanwhile"
+     ]
+    },
+    {
+     "id": "P24",
+     "file": "src/service.ts",
+     "guard": "Only an app 404 counts as gone when the approver cannot see the issue",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter S3-2 an approver who cannot see the issue cannot accept when the app read errors"
+     ]
+    },
+    {
+     "id": "P25",
+     "file": "src/service.ts",
+     "guard": "acceptRemoval refuses a malformed project key",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter P25 P26 acceptRemoval refuses a malformed project key or release name"
+     ]
+    },
+    {
+     "id": "P26",
+     "file": "src/service.ts",
+     "guard": "acceptRemoval refuses a missing or oversized version name",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter P25 P26 acceptRemoval refuses a malformed project key or release name"
+     ]
+    },
+    {
+     "id": "P27",
+     "file": "src/jira/snapshot.ts",
+     "guard": "A requirement moved out while readable records its text editors as authors",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter C1 a deleted class C requirement: its recorded reporter, or a text editor recorded when it was moved out, cannot accept alone"
+     ]
+    },
+    {
+     "id": "P28",
+     "file": "src/service.ts",
+     "guard": "A deleted class B/C requirement's recorded authors cannot accept its removal",
+     "status": "KILLED",
+     "failingTests": 2,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > the committed sample record and the offline verifier (judges run these) the CLI says VALID for the sample, NOT VALID with the entry for a one-character change, and the demo catches 8 of 8",
+      "scope.test.ts > SCOPE_REMOVED through the Jira adapter C1 a deleted class C requirement: its recorded reporter, or a text editor recorded when it was moved out, cannot accept alone"
+     ]
+    }
+   ]
   }
  ],
  "noTestBefore": [
@@ -3289,6 +5100,12 @@
   "K06",
   "E28",
   "E29",
-  "C09"
+  "C09",
+  "P11",
+  "P19",
+  "P22",
+  "P23",
+  "P25",
+  "P26"
  ]
 }

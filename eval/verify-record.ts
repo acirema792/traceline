@@ -15,7 +15,7 @@ import type { ReleaseSnapshot } from '../src/engine/types';
 import { buildRecord, canonical, newSigningKey, ReleaseRecord, signedPayload, verifyRecord } from '../src/record/record';
 
 export const SAMPLE = join(__dirname, 'records', 'sample-record.json');
-export const SAMPLE_KEY_ID = 'c2c7d9a0d081ff7272bf6209bdb41c698354431a72056430203cc7008accbff9';
+export const SAMPLE_KEY_ID = '7416a03843666ae4d14278d5641477a0d29150af86fb4ccf66c3d3473749d029';
 export const NOW = new Date('2026-12-10T12:00:00Z');
 
 const args = process.argv.slice(2);

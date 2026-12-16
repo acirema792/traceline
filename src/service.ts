@@ -5,7 +5,7 @@ import { DEFAULT_POLICY, evaluateRelease, gapsToClose } from './engine/evaluate'
 import { linkOnly, statusOnly } from './engine/baselines';
 import type { ReleaseResult, ReleaseSnapshot, RuleId } from './engine/types';
 import { RULE_FIX, RULE_LABEL } from './frontend/labels';
-import { AnomalyRecord, JiraFetch, keys, ProjectConfig, RequirementRecord, ROLE_PROPERTY, RoleProperty, RoleRecord, Store, TestRecord } from './jira/ports';
+import { AnomalyRecord, JiraFetch, keys, ProjectConfig, RequirementRecord, ROLE_PROPERTY, RoleProperty, RoleRecord, ScopeRecord, Store, TestRecord } from './jira/ports';
 import { authorsOf, isDefect, severityOf, buildSnapshot, fingerprint, JiraIssue, loadConfig, observeRequirement, roleFor, searchAll } from './jira/snapshot';
 
 export interface Deps { jira: JiraFetch; store: Store; now: () => Date; appJira?: JiraFetch }
@@ -144,6 +144,59 @@ export async function setRationale(deps: Deps & { userJira: JiraFetch }, issueKe
   if (clean.length < 20) throw new Refused('Write at least a sentence: why does this open defect not add unacceptable risk?');
   const rec: AnomalyRecord = { rationale: { text: clean, by: accountId, at: deps.now().toISOString(), severity: severityOf(issue) } };
   await deps.store.set(keys.anomaly(issue.id), rec);
+}
+
+/**
+ * Accepts that a requirement was taken out of a release, with a reason. Only an approver may, and
+ * only for an issue they can see now, or that nobody can read any more (deleted). Putting the
+ * requirement back in the release drops the acceptance.
+ */
+export async function acceptRemoval(
+  deps: Deps & { userJira: JiraFetch }, projectKey: string, version: string, issueKey: string, reason: string, accountId: string,
+): Promise<{ acceptedAt: string }> {
+  if (!/^[A-Z][A-Z0-9_]{0,19}$/.test(projectKey)) throw new Refused(`"${projectKey}" is not a Jira project key.`);
+  if (!version || version.length > 255) throw new Refused('Give the release (fix version) name.');
+  if (!/^[A-Z][A-Z0-9_]*-\d+$/.test(issueKey)) throw new Refused(`"${issueKey}" is not an issue key.`);
+  const config = await loadConfig(deps.store, projectKey);
+  if (!config.approverIds.includes(accountId)) {
+    throw new Refused(`Only ${config.approverRole} approvers can accept taking a requirement out of a release.`);
+  }
+  const clean = String(reason ?? '').trim().slice(0, 2000);
+  if (clean.length < 20) throw new Refused(`Write at least a sentence: why can ${version} ship without ${issueKey}?`);
+  const k = keys.scope(projectKey, version);
+  const scope = await deps.store.get<ScopeRecord>(k);
+  const entry = Object.values(scope?.removed ?? {}).find((r) => r.key === issueKey);
+  if (!scope || !entry) throw new Refused(`${issueKey} is not recorded as taken out of ${version}. Re-check the release first.`);
+  const path = `/rest/api/3/issue/${encodeURIComponent(issueKey)}?fields=summary,reporter,creator`;
+  const mine = await deps.userJira(path);
+  // Only an issue the app is told doesn't exist counts as gone; any other failure could hide a visible issue.
+  if (!mine.ok && (await (deps.appJira ?? deps.jira)(path)).status !== 404) {
+    throw new Refused(`You cannot see ${issueKey}, so you cannot accept its removal. Ask an approver who can.`);
+  }
+  // As for approvals: for class B and C, nobody who wrote the requirement accepts its removal alone.
+  // A deleted one has no history left, so the reporter and creator Traceline recorded still count.
+  if (DEFAULT_POLICY.independentApprovalFor.includes(entry.safetyClass)) {
+    const authors = [...(entry.authors ?? [])];
+    if (mine.ok) {
+      const issue: JiraIssue = await mine.json();
+      const rec = await deps.store.get<RequirementRecord>(keys.requirement(issue.id));
+      authors.push(...await authorsOf(deps.userJira, issue, rec).catch((): string[] => {
+        throw new Refused(`Traceline could not read the history of ${issueKey} to see who wrote it. Try again in a minute.`);
+      }));
+    }
+    if (authors.includes(accountId)) {
+      throw new Refused(`${issueKey} is safety class ${entry.safetyClass}. You wrote it, so someone else in ${config.approverRole} must accept its removal.`);
+    }
+  }
+  const acceptedAt = deps.now().toISOString();
+  const acceptance = { approverId: accountId, acceptedAt, reason: clean };
+  // Applied to a fresh read, so a check that ran meanwhile keeps what it recorded.
+  const latest = (await deps.store.get<ScopeRecord>(k)) ?? scope;
+  const id = Object.keys(latest.removed ?? {}).find((x) => latest.removed[x].key === issueKey);
+  if (!id) throw new Refused(`${issueKey} is back in ${version}, so there is no removal to accept.`);
+  latest.removed[id] = { ...latest.removed[id], acceptance };
+  await deps.store.set(k, latest);
+  return { acceptedAt };
 }
 
 export interface IssueState {

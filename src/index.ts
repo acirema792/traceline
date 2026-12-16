@@ -4,7 +4,7 @@ import { jiraAsApp, jiraAsUser, kvsSecrets, kvsStore } from './forge/adapters';
 import { compareWithNow, comparisonText, getRecord, hasRecords, listRecords, publicKeyInfo, signRelease } from './record/sign';
 import { newSeedState, SEED_STEPS, SeedState, seedStep } from './jira/seed';
 import {
-  approve, assertCanCreateSample, checkRelease, requirementEdited, validateIssueRelease, getSettings, issueState, recordRun, Refused, reportText, requirementReport, saveSettings, setRationale, setRole,
+  acceptRemoval, approve, assertCanCreateSample, checkRelease, requirementEdited, validateIssueRelease, getSettings, issueState, recordRun, Refused, reportText, requirementReport, saveSettings, setRationale, setRole,
 } from './service';
 
 const now = () => new Date();
@@ -47,6 +47,9 @@ resolver.define('recordRun', ({ payload, context }) =>
 
 resolver.define('setRationale', ({ payload, context }) =>
   guarded(() => setRationale(userDeps(), payload.issueKey, payload.text, context.accountId)));
+
+resolver.define('acceptRemoval', ({ payload, context }) =>
+  guarded(() => acceptRemoval(userDeps(), String(payload.projectKey ?? ''), String(payload.version ?? ''), String(payload.issueKey ?? ''), String(payload.reason ?? ''), context.accountId)));
 
 resolver.define('getSettings', ({ payload }) => guarded(() => getSettings(userDeps(), String(payload.projectKey ?? ''))));
 
