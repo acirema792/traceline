@@ -175,7 +175,7 @@ result.
 | Rovo agent | `rovo:agent` + 2 `action`s | Answers "is it ready, and what do we fix first?" from the engine's result | Verified live (development build) | [FACTS.md](FACTS.md), "Verified live" |
 | MCP tools | `rovo:mcp` | The same two actions as MCP tools ([skill](skills/traceline/SKILL.md)) | Deployed and unit-tested; not yet called from an external client | `test/handlers.test.ts` |
 | Edit tracking | `trigger` on issue updates | Re-fingerprints a requirement when its summary or description changes | Summary edit verified live (earlier build); description edit unit-tested | [FACTS.md](FACTS.md), "Verified live"; `test/service.test.ts` |
-| Signed record | `jira:projectPage` tab + Forge secret store | Seals the release evidence with the installation's key; compares a record with Jira now | Unit-tested and offline-verifiable; not yet deployed | `test/record.test.ts`, `eval/verify-record.ts` |
+| Signed record | `jira:projectPage` tab + Forge secret store | Seals the release evidence with the installation's key; compares a record with Jira now | Live on production 2.4.0: signed, compared after an edit, and named by the Rovo agent, on the practice copy GLU4 (2026-12-16) | `test/record.test.ts`, `eval/verify-record.ts` |
 | Workflow gate | `jira:workflowValidator` | Can block a transition while the issue's release has gaps | Live on production | [FACTS.md](FACTS.md), "Verified live" |
 
 Storage is `@forge/kvs` (app-owned). Everything runs on Atlassian's Forge platform; there is no

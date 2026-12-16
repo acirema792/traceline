@@ -2,7 +2,7 @@
 
 Round: 4 (field panel, mutation sweep, judge ergonomics; verified; waiting on the person for the video and Devpost submit)
 After round 4 (person approved "fix both"): F38 closed (the speed test counts read waves, 5 against a limit of 8, and requires exactly 32 reads at once, instead of timing; a sequential phase gives 38 waves, a cap of 1, 10, 31, 33 or 64 fails; verifier attempt 1 rejected the version without the exact cap). F39 closed (R01, R02 with tests; both survived before them).
-After round 4 (person: "go beyond what's expected"): F40, the signed release record, approved by verifier 4 at attempt 3 (two rejections, both fixed). Not deployed: needs the person's OK.
+After round 4 (person: "go beyond what's expected"): F40, the signed release record, approved by verifier 4 at attempt 3 (two rejections, both fixed). Deployed to production 2.4.0 on 2026-12-16 (person: "YES, DEPLOY"); verified live on GLU4 (practice): sign, compare after a summary edit (GLU4-1 named), and the Rovo agent's signed-record line. GLU5 untouched.
 Updated: 2026-12-16 UTC
 
 ## Baseline (tripwires)
@@ -11,7 +11,7 @@ Updated: 2026-12-16 UTC
 - `npm run eval`: 36 cases, 36/36 verdicts, 35/36 exact, 0 false READY; gaps blocked 19/19 (status-only 0/19, link-only 2/19); clean cleared 11/11; unknown never READY 6/6
 - `npx tsx eval/judge.ts`: control READY 1/1; tampered releases kept from READY 10/10
 - Mutation sweep (`loop/mutation/sweep.py`): 73/73 protections caught (first run on f732950: 46/54, 45 by a test of the guard; 17 server refusals added after verifier 4, 2 resolver refusals added for F39). A surviving mutant is an S2 finding; a refusal in src/service.ts or src/index.ts without a mutant fails a test. Kills from the README/coverage checks don't count.
-- Live: production 2.3.0 (b5fab1b), GLU5 2.4.0 BLOCKED with 12 gaps (FACTS.md "Verified live"). Round 4 changed no app code, so no redeploy.
+- Live: production 2.4.0 (c447e94, signed record), GLU5 2.4.0 BLOCKED with 12 gaps (FACTS.md "Verified live").
 
 ## Scores
 | Round | Score | Notes |
@@ -33,7 +33,7 @@ Updated: 2026-12-16 UTC
 - F37 S1 (panel, product scope): test results are typed in the panel; no Xray or CI import (named by 3/5 judges). Needs a decision: a CI webtrigger is a new authenticated surface.
 
 ## Waiting on the person
-- Deploy F40 (signed record) to production: `forge deploy -e production`, then a one-time upgrade if Forge asks (no new scopes expected). Then verify on GLU5 by hand or let me read it.
+- FACTS.md (protected): add the signed record's numbers (8/8 forgeries, 105/105 protections) and its live check. Needs the person's OK.
 - F41 S3 (engine): ties between same-timestamp runs or approvals, and duplicate links, are broken by input order, so a signed verdict can differ from the live page. Fix touches the engine and must be re-measured on the eval (protected): needs the person's OK.
 - Record the video on GLU5 (video-script.md, outside the repo), upload to YouTube as Public, add the URL to Devpost. The panel puts this first: every judge scored Presentation 3–4 without it.
 - Devpost: country, survey questions, eligibility boxes, then Submit (the person's click), by 2026-12-21. Then `git tag submission`.
