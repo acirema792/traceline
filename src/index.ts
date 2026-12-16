@@ -1,4 +1,5 @@
 import Resolver from '@forge/resolver';
+import { recordResultComment } from './ci';
 import { jiraAsApp, jiraAsUser, kvsSecrets, kvsStore } from './forge/adapters';
 import { compareWithNow, comparisonText, getRecord, hasRecords, listRecords, publicKeyInfo, signRelease } from './record/sign';
 import { newSeedState, SEED_STEPS, SeedState, seedStep } from './jira/seed';
@@ -139,6 +140,14 @@ export async function traceRequirementAction(payload: any): Promise<string> {
     const out = await checkRelease(userDeps(), st.projectKey, st.versions[0]);
     return requirementReport(out, key);
   } catch (e) { return actionError(e); }
+}
+
+// ---------- Results from CI: a named tester's "Traceline result:" comment records a run ----------
+export async function onComment(event: any): Promise<void> {
+  const out = await recordResultComment(appDeps(), event);
+  if (!out.recorded && out.reason !== 'no result line' && out.reason !== 'not a comment event') {
+    console.log('Traceline result comment not recorded:', out.reason);
+  }
 }
 
 // ---------- Requirement edits make earlier passes and approvals stale ----------

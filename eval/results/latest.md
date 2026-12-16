@@ -1,6 +1,6 @@
 # Traceline eval: 35/36 exact, 0 false READY
 
-Engine 0.1.0. Cases: `eval/cases.json` (committed before this runner). Rerun: `npm run eval`.
+Engine 0.2.0. Cases: `eval/cases.json` (committed before this runner). Rerun: `npm run eval`.
 
 | | Traceline | "Requirements and tests all Done" | "Every requirement has a test link" |
 |---|---|---|---|

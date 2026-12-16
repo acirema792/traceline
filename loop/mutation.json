@@ -1757,13 +1757,52 @@
    "total": 16
   },
   {
-   "run": "final",
+   "run": "final-F40",
    "commit": "F40 working tree (committed with it)",
    "date": "2026-12-16",
    "baselineTests": 199,
    "killRule": "failures of the README/coverage checks do not count as kills",
    "total": 105,
    "killed": 105,
+   "survived": []
+  },
+  {
+   "run": "ci-approval-first",
+   "date": "2026-12-16",
+   "note": "F43 (approval before verification, E28-E29) and F44 (CI result comments, C01-C09), run with ONLY= on a frozen copy before the engine tests for E28/E29 and the C09 test were written. K33 (signing refused past the cap) was added with its test.",
+   "total": 11,
+   "killed": 8,
+   "survived": [
+    "E28",
+    "E29",
+    "C09"
+   ]
+  },
+  {
+   "run": "final-117",
+   "commit": "F43-F45 working tree (committed with it)",
+   "date": "2026-12-16",
+   "baselineTests": 213,
+   "killRule": "failures of the README/coverage checks do not count as kills",
+   "note": "run on a frozen copy whose FACTS.md says 13 rules (the repo's FACTS.md change awaits the person's approval)",
+   "total": 117,
+   "killed": 117,
+   "survived": []
+  },
+  {
+   "run": "ci-verifier-fixes",
+   "date": "2026-12-16",
+   "note": "C10-C17 were added with their tests while fixing the independent verifier's findings on F44 (attempts 1-2); the verifier checked C10-C15 fail-then-pass. No separate before-run."
+  },
+  {
+   "run": "final",
+   "commit": "F43-F45 working tree (committed with it)",
+   "date": "2026-12-16",
+   "baselineTests": 218,
+   "killRule": "failures of the README/coverage checks do not count as kills",
+   "note": "full sweep of 123 on a frozen copy, then C12 (changed), C16 and C17 on a second frozen copy; both copies' FACTS.md say 13 rules (the repo's change awaits the person's approval)",
+   "total": 125,
+   "killed": 125,
    "survived": [],
    "mutants": [
     {
@@ -1808,12 +1847,12 @@
      "file": "src/engine/evaluate.ts",
      "guard": "Latest run must be PASS",
      "status": "KILLED",
-     "failingTests": 9,
+     "failingTests": 10,
      "suiteErrors": [],
      "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) records the run as the commenter, at the time Jira gave the comment, with build and commit; the gate reflects it",
       "engine.test.ts > each rule fires on its own planted gap TEST_NOT_PASSED when the latest run failed, even after an earlier pass",
-      "judge.test.ts > eval/judge.ts keeps the clean release READY and every changed one from READY, and exits 0",
-      "judge.test.ts > eval/judge.ts names the rule that caught each change"
+      "judge.test.ts > eval/judge.ts keeps the clean release READY and every changed one from READY, and exits 0"
      ]
     },
     {
@@ -2034,7 +2073,7 @@
      "file": "src/engine/evaluate.ts",
      "guard": "Hazard control must itself be traced",
      "status": "KILLED",
-     "failingTests": 22,
+     "failingTests": 25,
      "suiteErrors": [],
      "caughtBy": [
       "engine.test.ts > each rule fires on its own planted gap APPROVER_NOT_AUTHORIZED",
@@ -2097,12 +2136,12 @@
      "file": "src/engine/evaluate.ts",
      "guard": "A gap outranks inconclusive in a requirement",
      "status": "KILLED",
-     "failingTests": 34,
+     "failingTests": 38,
      "suiteErrors": [],
      "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) records the run as the commenter, at the time Jira gave the comment, with build and commit; the gate reflects it",
       "engine.test.ts > each rule fires on its own planted gap a test that never ran is a gap that blocks the release, not just a note (mutation E03)",
-      "engine.test.ts > each rule fires on its own planted gap APPROVER_NOT_AUTHORIZED",
-      "engine.test.ts > each rule fires on its own planted gap SELF_APPROVAL for class B too: independent approval is not only for class C (mutation E14)"
+      "engine.test.ts > each rule fires on its own planted gap APPROVER_NOT_AUTHORIZED"
      ]
     },
     {
@@ -2997,6 +3036,230 @@
      "caughtBy": [
       "record.test.ts > signed release record, offline K32 the same entry listed twice is refused"
      ]
+    },
+    {
+     "id": "E28",
+     "file": "src/engine/evaluate.ts",
+     "guard": "An approval older than the first covering pass on this version is a gap",
+     "status": "KILLED",
+     "failingTests": 3,
+     "suiteErrors": [],
+     "caughtBy": [
+      "engine.test.ts > each rule fires on its own planted gap APPROVED_BEFORE_VERIFIED: an approval given before the test first passed on this version (E28)",
+      "engine.test.ts > each rule fires on its own planted gap APPROVED_BEFORE_VERIFIED: an approval carried over from the previous release (E29)",
+      "engine.test.ts > each rule fires on its own planted gap an approval after the first covering pass stays valid when the test passes again later (nightly CI does not undo it)"
+     ]
+    },
+    {
+     "id": "E29",
+     "file": "src/engine/evaluate.ts",
+     "guard": "Only passes on this release's version count as the verification an approval must follow",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "engine.test.ts > each rule fires on its own planted gap APPROVED_BEFORE_VERIFIED: an approval carried over from the previous release (E29)"
+     ]
+    },
+    {
+     "id": "C01",
+     "file": "src/ci.ts",
+     "guard": "A result comment counts only if its author is a named tester",
+     "status": "KILLED",
+     "failingTests": 2,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) refuses a comment by someone who is not a named tester, and records nothing",
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) trusts Jira's copy of the comment, not the event: a forged event body or author changes nothing"
+     ]
+    },
+    {
+     "id": "C02",
+     "file": "src/ci.ts",
+     "guard": "A result comment counts only on an issue marked as a test",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) refuses a comment on an issue that is not a test, or on a version the project does not have"
+     ]
+    },
+    {
+     "id": "C03",
+     "file": "src/ci.ts",
+     "guard": "A result comment counts only for a version the project has",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) refuses a comment on an issue that is not a test, or on a version the project does not have"
+     ]
+    },
+    {
+     "id": "C04",
+     "file": "src/ci.ts",
+     "guard": "One comment is one run (duplicate events ignored)",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) one comment is one run, even if Forge delivers the event twice; ordinary comments are ignored"
+     ]
+    },
+    {
+     "id": "C05",
+     "file": "src/ci.ts",
+     "guard": "The author comes from Jira's copy of the comment, not the event",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) trusts Jira's copy of the comment, not the event: a forged event body or author changes nothing"
+     ]
+    },
+    {
+     "id": "C06",
+     "file": "src/ci.ts",
+     "guard": "Any failing case fails the test",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > reading a CI report (offline) groups by issue key: any failing case fails the test; skipped cases count for nothing; other projects are ignored"
+     ]
+    },
+    {
+     "id": "C07",
+     "file": "src/ci.ts",
+     "guard": "Only whole keys of the given project are matched",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > reading a CI report (offline) groups by issue key: any failing case fails the test; skipped cases count for nothing; other projects are ignored"
+     ]
+    },
+    {
+     "id": "C08",
+     "file": "src/ci.ts",
+     "guard": "Skipped cases record nothing",
+     "status": "KILLED",
+     "failingTests": 2,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > reading a CI report (offline) groups by issue key: any failing case fails the test; skipped cases count for nothing; other projects are ignored",
+      "ci.test.ts > reading a CI report (offline) the CI script turns the report into one comment per test issue (dry run, no Jira)"
+     ]
+    },
+    {
+     "id": "C09",
+     "file": "src/ci.ts",
+     "guard": "The result line must stand on its own line",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > reading a CI report (offline) the result line round-trips, inside a longer comment; nothing else counts as one"
+     ]
+    },
+    {
+     "id": "K33",
+     "file": "src/record/sign.ts",
+     "guard": "Past the cap, signing is refused instead of deleting a record",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "record.test.ts > signing and comparing through the Jira adapter never deletes a signed record; refuses a record past the cap instead (K33)"
+     ]
+    },
+    {
+     "id": "C10",
+     "file": "src/ci.ts",
+     "guard": "An edited comment records nothing",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) an old comment edited into a result line records nothing: it would date the run in the past (verifier S2-a)"
+     ]
+    },
+    {
+     "id": "C11",
+     "file": "src/ci.ts",
+     "guard": "A quoted or code-block result line is not a report",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) a result line quoted or pasted in a code block is not a report (verifier S2-b)"
+     ]
+    },
+    {
+     "id": "C12",
+     "file": "src/ci.ts",
+     "guard": "Two result lines in one comment record nothing",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) two result lines in one comment are ambiguous and record nothing (verifier S3)"
+     ]
+    },
+    {
+     "id": "C13",
+     "file": "src/ci.ts",
+     "guard": "The comment must be on this issue",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) checks for itself that the comment is on this issue, even if Jira served it (verifier S3)"
+     ]
+    },
+    {
+     "id": "C14",
+     "file": "src/ci.ts",
+     "guard": "The commenter must be able to edit the test",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) as in the panel, a named tester who cannot edit the test cannot record its result (verifier S3)"
+     ]
+    },
+    {
+     "id": "C15",
+     "file": "src/ci.ts",
+     "guard": "CDATA and XML comments are stripped in one pass, leftmost first",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > reading a CI report (offline) JUnit cases: a failure or error fails, skipped did not run, everything else passed"
+     ]
+    },
+    {
+     "id": "C16",
+     "file": "src/ci.ts",
+     "guard": "Every line that starts like a result line counts toward 'exactly one'",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) two result lines in one comment are ambiguous and record nothing (verifier S3)"
+     ]
+    },
+    {
+     "id": "C17",
+     "file": "src/ci.ts",
+     "guard": "A result line in inline code is not a report",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "ci.test.ts > a named tester's result comment records a run (the comment trigger) two result lines in one comment are ambiguous and record nothing (verifier S3)"
+     ]
     }
    ]
   }
@@ -3023,6 +3286,9 @@
   "S36",
   "R01",
   "R02",
-  "K06"
+  "K06",
+  "E28",
+  "E29",
+  "C09"
  ]
 }

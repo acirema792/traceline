@@ -33,6 +33,8 @@ Updated: 2026-12-16 UTC
 - F37 S1 (panel, product scope): test results are typed in the panel; no Xray or CI import (named by 3/5 judges). Needs a decision: a CI webtrigger is a new authenticated surface.
 
 ## Waiting on the person
+- Round 5 (skeptical-judge review, 6.0): F43 approval-before-verification needs (a) FACTS.md "13 rules decide", (b) ENGINE_VERSION 0.1.0 -> 0.2.0 with `npm run eval` rewriting eval/results (same 36/35), (c) re-sealing eval/records/sample-record.json with a new throwaway key (key id changes in README/JUDGES/verify-record.ts). F44 (CI result comments) and F45 (records never deleted) approved by the verifier. Sweep 125/125. Not committed (main would be red without (a)); not deployed.
+- After deploy: live check of the comment trigger on GLU4, including the EDIT_ISSUES permission search as the app.
 - FACTS.md (protected): add the signed record's numbers (8/8 forgeries, 105/105 protections) and its live check. Needs the person's OK.
 - F41 S3 (engine): ties between same-timestamp runs or approvals, and duplicate links, are broken by input order, so a signed verdict can differ from the live page. Fix touches the engine and must be re-measured on the eval (protected): needs the person's OK.
 - Record the video on GLU5 (video-script.md, outside the repo), upload to YouTube as Public, add the URL to Devpost. The panel puts this first: every judge scored Presentation 3–4 without it.

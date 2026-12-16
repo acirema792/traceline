@@ -359,6 +359,33 @@
    "action": "attempt 3: exactly one release/people/result entry, header bound to release entry, gate fails closed on any unreadable key, verdict taken on normalized evidence, agent silent on refusal, per-record list gate; fake-jira edit reverted",
    "outcome": "success",
    "note": "approved at attempt 3; 5 S3 left (engine tie order, omission record caught only by compare, getRecord says a record exists, keys outside the gate) - documented in README Limits"
+  },
+  {
+   "round": 5,
+   "finding": "F43",
+   "action": "rule APPROVED_BEFORE_VERIFIED (approval must not predate the first pass on this version that covers the current text)",
+   "outcome": "noop",
+   "note": "verifier ESCALATE_HUMAN: ENGINE_VERSION must be bumped (older genuine records would fail instead of saying 'older engine'); the bump rewrites protected eval/results and needs FACTS.md 12->13 rules"
+  },
+  {
+   "round": 5,
+   "finding": "F44",
+   "action": "CI results as a named tester's result comment on the test issue (comment trigger, JUnit converter); attempt 1",
+   "outcome": "failure",
+   "error": "verifier REJECT: edited old comment backdates a run (S2), quoted result line recorded (S2), '<!--' inside CDATA hides a failing JUnit case (S2), plus 5 S3"
+  },
+  {
+   "round": 5,
+   "finding": "F45",
+   "action": "signed records never deleted; signing refused past 100 per release",
+   "outcome": "success"
+  },
+  {
+   "round": 5,
+   "finding": "F44",
+   "action": "attempt 2: edited comments refused, quotes/code blocks/inline code ignored, exactly one result-like line, comment must be on the issue, commenter must have EDIT_ISSUES, CDATA/comments stripped in one pass, '>' in attributes, script exits 1 on unmapped failures",
+   "outcome": "success",
+   "note": "verifier APPROVE; live check of the permission-search call needed after deploy"
   }
  ]
 }

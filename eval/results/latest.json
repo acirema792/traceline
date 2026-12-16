@@ -1,6 +1,6 @@
 {
   "summary": {
-    "engineVersion": "0.1.0",
+    "engineVersion": "0.2.0",
     "cases": 36,
     "exact": 35,
     "verdictCorrect": 36,

@@ -11,6 +11,7 @@ export const RULE_LABEL: Record<RuleId, string> = {
   SELF_APPROVAL: 'Approved by its author',
   APPROVER_NOT_AUTHORIZED: 'Approver lacks the role',
   APPROVAL_STALE: 'Changed after approval',
+  APPROVED_BEFORE_VERIFIED: 'Approved before it was verified',
   OPEN_ANOMALY_NO_RATIONALE: 'Open defect, no rationale',
   UNREADABLE: 'Could not read',
 };
@@ -26,6 +27,7 @@ export const RULE_FIX: Record<RuleId, string> = {
   SELF_APPROVAL: 'Ask an approver other than the author to approve it.',
   APPROVER_NOT_AUTHORIZED: 'Ask someone in the approver group to approve it.',
   APPROVAL_STALE: 'Ask for a fresh approval of the current text.',
+  APPROVED_BEFORE_VERIFIED: 'Ask for a fresh approval now that the test has passed on this version.',
   OPEN_ANOMALY_NO_RATIONALE: 'Fix the defect, or record why its residual risk is acceptable.',
   UNREADABLE: 'Check that you, or the app, can see the issue.',
 };

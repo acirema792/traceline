@@ -735,6 +735,146 @@
    "guard": "The same entry listed twice is refused",
    "find": "  if (new Set(entries.map((e) => e.id)).size !== entries.length) problems.push(",
    "replace": "  if (false) problems.push("
+  },
+  {
+   "id": "E28",
+   "file": "src/engine/evaluate.ts",
+   "guard": "An approval older than the first covering pass on this version is a gap",
+   "find": "          if (covering.length && t(approval.approvedAt) < Math.min(...covering)) {",
+   "replace": "          if (false) {"
+  },
+  {
+   "id": "E29",
+   "file": "src/engine/evaluate.ts",
+   "guard": "Only passes on this release's version count as the verification an approval must follow",
+   "find": ".filter((r) => r.version === snap.version && r.result === 'PASS' && t(r.executedAt) >= t(req.changedAt))",
+   "replace": ".filter((r) => r.result === 'PASS' && t(r.executedAt) >= t(req.changedAt))"
+  },
+  {
+   "id": "C01",
+   "file": "src/ci.ts",
+   "guard": "A result comment counts only if its author is a named tester",
+   "find": "  if (!author || !(config.testerIds ?? []).includes(author)) return",
+   "replace": "  if (false) return"
+  },
+  {
+   "id": "C02",
+   "file": "src/ci.ts",
+   "guard": "A result comment counts only on an issue marked as a test",
+   "find": "  if ((await roleFor(deps.store, issue))?.role !== 'test') return",
+   "replace": "  if (false) return"
+  },
+  {
+   "id": "C03",
+   "file": "src/ci.ts",
+   "guard": "A result comment counts only for a version the project has",
+   "find": "  if (!versions.ok || !(await versions.json()).some((v: any) => v.name === run.version)) {\n    return",
+   "replace": "  if (false) {\n    return"
+  },
+  {
+   "id": "C04",
+   "file": "src/ci.ts",
+   "guard": "One comment is one run (duplicate events ignored)",
+   "find": "  if (rec.runs.some((r) => r.commentId === commentId)) return",
+   "replace": "  if (false) return"
+  },
+  {
+   "id": "C05",
+   "file": "src/ci.ts",
+   "guard": "The author comes from Jira's copy of the comment, not the event",
+   "find": "  const author = String(comment?.author?.accountId ?? '');",
+   "replace": "  const author = String(event?.comment?.author?.accountId ?? comment?.author?.accountId ?? '');"
+  },
+  {
+   "id": "C06",
+   "file": "src/ci.ts",
+   "guard": "Any failing case fails the test",
+   "find": "results.get(k) === 'FAIL' || c.result === 'FAIL' ? 'FAIL' : 'PASS'",
+   "replace": "c.result === 'FAIL' ? 'FAIL' : 'PASS'"
+  },
+  {
+   "id": "C07",
+   "file": "src/ci.ts",
+   "guard": "Only whole keys of the given project are matched",
+   "find": "new RegExp(`\\\\b${projectKey}-\\\\d+\\\\b`, 'g')",
+   "replace": "new RegExp(`${projectKey}-\\\\d+`, 'g')"
+  },
+  {
+   "id": "C08",
+   "file": "src/ci.ts",
+   "guard": "Skipped cases record nothing",
+   "find": "    if (c.result === 'SKIPPED') continue;",
+   "replace": ""
+  },
+  {
+   "id": "C09",
+   "file": "src/ci.ts",
+   "guard": "The result line must stand on its own line",
+   "find": "/^[ \\t]*Traceline result:",
+   "replace": "/[ \\t]*Traceline result:"
+  },
+  {
+   "id": "K33",
+   "file": "src/record/sign.ts",
+   "guard": "Past the cap, signing is refused instead of deleting a record",
+   "find": "  if ((await index(deps, projectKey, version)).length >= MAX_RECORDS) {",
+   "replace": "  if (false) {"
+  },
+  {
+   "id": "C10",
+   "file": "src/ci.ts",
+   "guard": "An edited comment records nothing",
+   "find": "  if (Number.isNaN(created) || Number.isNaN(updated) || updated - created > 2000) return",
+   "replace": "  if (false) return"
+  },
+  {
+   "id": "C11",
+   "file": "src/ci.ts",
+   "guard": "A quoted or code-block result line is not a report",
+   "find": "  if (node.type === 'blockquote' || node.type === 'codeBlock') return '\\n';",
+   "replace": ""
+  },
+  {
+   "id": "C12",
+   "file": "src/ci.ts",
+   "guard": "Two result lines in one comment record nothing",
+   "find": "  if (all.length !== 1 || starts !== 1) return undefined;",
+   "replace": "  if (all.length === 0) return undefined;"
+  },
+  {
+   "id": "C13",
+   "file": "src/ci.ts",
+   "guard": "The comment must be on this issue",
+   "find": "  if (!String(comment?.self ?? '').includes(`/issue/${issue.id}/comment/${commentId}`)) return",
+   "replace": "  if (false) return"
+  },
+  {
+   "id": "C14",
+   "file": "src/ci.ts",
+   "guard": "The commenter must be able to edit the test",
+   "find": "  if (!perm.ok || !((await perm.json()) as any[]).some((u) => u?.accountId === author)) return",
+   "replace": "  if (false) return"
+  },
+  {
+   "id": "C15",
+   "file": "src/ci.ts",
+   "guard": "CDATA and XML comments are stripped in one pass, leftmost first",
+   "find": "xml.replace(/<!\\[CDATA\\[[\\s\\S]*?\\]\\]>|<!--[\\s\\S]*?-->/g, '')",
+   "replace": "xml.replace(/<!--[\\s\\S]*?-->/g, '').replace(/<!\\[CDATA\\[[\\s\\S]*?\\]\\]>/g, '')"
+  },
+  {
+   "id": "C16",
+   "file": "src/ci.ts",
+   "guard": "Every line that starts like a result line counts toward 'exactly one'",
+   "find": "  if (all.length !== 1 || starts !== 1) return undefined;",
+   "replace": "  if (all.length !== 1) return undefined;"
+  },
+  {
+   "id": "C17",
+   "file": "src/ci.ts",
+   "guard": "A result line in inline code is not a report",
+   "find": "(node.marks ?? []).some((m: any) => m?.type === 'code') ? '' : String(node.text ?? '')",
+   "replace": "String(node.text ?? '')"
   }
  ]
 }

@@ -11,7 +11,8 @@ import { Refused } from '../service';
 export interface RecordDeps extends SnapshotDeps { secrets: Store }
 
 const KEY = 'signing-key-ed25519';
-const MAX_RECORDS = 20;
+/** Records are evidence: none is ever deleted. Past this many for one release, signing is refused. */
+export const MAX_RECORDS = 100;
 const vid = (projectKey: string, version: string) => `${projectKey}-${createHash('sha256').update(version).digest('hex').slice(0, 16)}`;
 export const recordKeys = {
   index: (projectKey: string, version: string) => `records-${vid(projectKey, version)}`,
@@ -54,6 +55,9 @@ export async function signRelease(deps: RecordDeps, projectKey: string, version:
   if (!version || version.length > 255) throw new Refused('Give the release (fix version) name.');
   const config = await loadConfig(deps.store, projectKey);
   if (!accountId || !config.approverIds.includes(accountId)) throw new Refused(`Only ${config.approverRole} approvers can sign a release record.`);
+  if ((await index(deps, projectKey, version)).length >= MAX_RECORDS) {
+    throw new Refused(`${projectKey} ${version} already has ${MAX_RECORDS} signed records, and Traceline never deletes one. Sign the next release instead.`);
+  }
   const snap = await buildSnapshot(deps, projectKey, version);
   const result = evaluateRelease(snap, DEFAULT_POLICY, deps.now());
   const signer = { accountId, displayName: await displayName(deps, accountId, snap.people) };
@@ -63,9 +67,7 @@ export async function signRelease(deps: RecordDeps, projectKey: string, version:
   const n = (prior[0]?.n ?? 0) + 1;
   const summary: RecordSummary = { n, createdAt: record.createdAt, signer: signer.displayName, meaning: record.meaning, verdict: record.verdict, gaps: record.gaps, head: record.head, keyId: record.keyId };
   await deps.store.set(recordKeys.record(projectKey, version, n), record);
-  const kept = [summary, ...prior].slice(0, MAX_RECORDS);
-  await deps.store.set(recordKeys.index(projectKey, version), kept);
-  for (const old of prior.slice(MAX_RECORDS - 1)) await deps.store.delete(recordKeys.record(projectKey, version, old.n));
+  await deps.store.set(recordKeys.index(projectKey, version), [summary, ...prior]);
   return { record, summary };
 }
 

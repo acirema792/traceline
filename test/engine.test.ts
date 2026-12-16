@@ -89,6 +89,24 @@ describe('each rule fires on its own planted gap', () => {
     const s = clean(); s.approvals[0].approvedAt = '2026-10-30T00:00:00Z';
     expect(rules(s)).toContain('APPROVAL_STALE');
   });
+  it('APPROVED_BEFORE_VERIFIED: an approval given before the test first passed on this version (E28)', () => {
+    const s = clean(); s.approvals[0].approvedAt = '2026-11-01T12:00:00Z'; // after the edit, before the pass
+    expect(rules(s)).toEqual(['APPROVED_BEFORE_VERIFIED', 'HAZARD_CONTROL_UNVERIFIED']);
+  });
+  it('APPROVED_BEFORE_VERIFIED: an approval carried over from the previous release (E29)', () => {
+    // Approved on 11-03 after a pass on 0.9; 1.0 first passed on 11-10. Only passes on 1.0 count.
+    const s = clean();
+    s.tests[0].runs = [{ version: '0.9', result: 'PASS', executedAt: '2026-11-02T00:00:00Z' }, { version: '1.0', result: 'PASS', executedAt: '2026-11-10T00:00:00Z' }];
+    expect(rules(s)).toEqual(['APPROVED_BEFORE_VERIFIED', 'HAZARD_CONTROL_UNVERIFIED']);
+  });
+  it('an approval after the first covering pass stays valid when the test passes again later (nightly CI does not undo it)', () => {
+    const s = clean(); s.tests[0].runs.push({ version: '1.0', result: 'PASS', executedAt: '2026-11-20T00:00:00Z' });
+    expect(rules(s)).toEqual([]);
+    // A pass from before the last edit does not count as the evidence an approval rests on.
+    const t = clean(); t.tests[0].runs.unshift({ version: '1.0', result: 'PASS', executedAt: '2026-10-01T00:00:00Z' });
+    t.approvals[0].approvedAt = '2026-11-01T12:00:00Z';
+    expect(rules(t)).toEqual(['APPROVED_BEFORE_VERIFIED', 'HAZARD_CONTROL_UNVERIFIED']);
+  });
   it('OPEN_ANOMALY_NO_RATIONALE for an open Major defect', () => {
     const s = clean();
     s.anomalies = [{ key: 'T-9', summary: 'd', severity: 'Major', open: true, affects: ['T-1'], readable: true }];

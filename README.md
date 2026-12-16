@@ -72,18 +72,48 @@ Then two things a status board can't do:
   page shows it only to someone who can read the project and every issue in it now, and otherwise
   refuses without naming any of them. The agent then says nothing about it, not even that one exists.
 
+### Test results from CI, through Jira
+
+A click on **Record pass** is the fallback, not the source of evidence. CI reports through Jira
+itself: the pipeline's Jira account, named as a tester in Traceline's settings, comments on the
+test issue
+
+```
+Traceline result: FAIL on 2.4.0 (build 1843, commit 9f3c2e1)
+```
+
+and Traceline's comment trigger records that run against that account, at the time Jira gave the
+comment, with the build and commit. The trigger re-reads the comment from Jira and trusts only
+Jira's word for who wrote it; a comment by anyone not named as a tester, on an issue that isn't a
+test, or for a version the project doesn't have records nothing, and Forge delivering the event
+twice still makes one run. As in the panel, the commenter must also be someone Jira lets edit the test. The comment stays on the test issue as the record of the result, and no
+data leaves Atlassian (the build keeps Runs on Atlassian eligibility). The gate, the validator and the
+Rovo agent see the new run on the next check.
+
+[scripts/junit-to-jira.ts](scripts/junit-to-jira.ts) turns any JUnit XML report (Jest, Vitest,
+pytest, JUnit, Maven, Gradle, Go) into those comments: every case naming a test issue key counts,
+any failing case fails that test, skipped cases count for nothing. Try it offline:
+`npx tsx scripts/junit-to-jira.ts eval/ci/glucodose-junit.xml --project GLU --version 2.4.0 --build 1843 --dry-run`.
+In CI, set `JIRA_BASE_URL`, `JIRA_EMAIL` and `JIRA_API_TOKEN` for the CI account and drop `--dry-run`.
+
+A judge can do the same by hand: on the sample's **GLU-13**, comment
+`Traceline result: FAIL on 2.4.0 (build 1)`, then click **Re-check**: GLU-1 loses its pass and the
+release gains a gap, 12 to 13 on a fresh sample (as the named tester the sample made: the person who created it).
+
 ### Break a protection: what catches it
 
-Each of 105 protections (every rule in the engine, every refusal in the server code
-`src/service.ts`, `src/index.ts` and `src/record/sign.ts`, the guards on hidden issues and edits, and
-every check in the signed record and its verifier) is removed alone in a scratch copy, and the whole suite runs
+Each of 125 protections (every rule in the engine, every refusal in the server code
+`src/service.ts`, `src/index.ts` and `src/record/sign.ts`, the guards on hidden issues and edits,
+every check in the signed record and its verifier, and every check on CI result comments) is removed alone in a scratch copy, and the whole suite runs
 ([loop/mutation/sweep.py](loop/mutation/sweep.py), list in [loop/protections.json](loop/protections.json)).
 The first run, on the round-3 code, covered 54 of them and caught **46 of 54**; one of those only
 through a timing test, so 45 by a test of the guard itself. The independent verifier then found
 two refusals the list had left out; a search of `src/service.ts` found 15 more, and all 17 were added, then the 2 in the Forge resolvers. The signed record's first 16 checks caught 15 of 16 on their first
-run: the check that the signed verdict matches its own evidence had no test of its own. The 22 protections that no test exercised,
+run: the check that the signed verdict matches its own evidence had no test of its own. The CI
+result comments and the approval-before-verification rule caught 8 of 11 on their first run: the
+rule had no engine test yet, and a quoted result line inside a sentence wasn't tested. The 25 protections that no test exercised,
 such as "approving reads the issue as the user" and "the workflow validator also blocks
-INCONCLUSIVE", now each have a test that fails without the guard: **105 of 105**
+INCONCLUSIVE", now each have a test that fails without the guard: **125 of 125**
 ([loop/mutation.json](loop/mutation.json)). A test fails if a refusal in any of those files has no
 entry in the list.
 
@@ -134,6 +164,7 @@ snapshot of the release. No language model is involved in any verdict.
 | `SELF_APPROVAL` | Class B or C, approved by its own author |
 | `APPROVER_NOT_AUTHORIZED` | The approver isn't in the project's approver group |
 | `APPROVAL_STALE` | The text changed after the approval |
+| `APPROVED_BEFORE_VERIFIED` | The approval is older than the first pass on this version that covers the current text: it was given before the test passed, or carried over from an earlier release |
 | `OPEN_ANOMALY_NO_RATIONALE` | An open Major or Critical defect affects it with no residual-risk rationale |
 | `NO_RISK_CONTROL_LINK` | A hazard has no requirement that **mitigates** it |
 | `HAZARD_CONTROL_UNVERIFIED` | A hazard's control requirement isn't fully traced |
@@ -176,6 +207,7 @@ result.
 | MCP tools | `rovo:mcp` | The same two actions as MCP tools ([skill](skills/traceline/SKILL.md)) | Deployed and unit-tested; not yet called from an external client | `test/handlers.test.ts` |
 | Edit tracking | `trigger` on issue updates | Re-fingerprints a requirement when its summary or description changes | Summary edit verified live (earlier build); description edit unit-tested | [FACTS.md](FACTS.md), "Verified live"; `test/service.test.ts` |
 | Signed record | `jira:projectPage` tab + Forge secret store | Seals the release evidence with the installation's key; compares a record with Jira now | Live on production 2.4.0: signed, compared after an edit, and named by the Rovo agent, on the practice copy GLU4 (2026-12-16) | `test/record.test.ts`, `eval/verify-record.ts` |
+| Results from CI | `trigger` on `avi:jira:commented:issue` + `scripts/junit-to-jira.ts` | A named tester's `Traceline result:` comment on a test issue records a run with build and commit; the script turns JUnit XML into those comments | Unit-tested against the fake Jira; script dry run offline; not yet deployed | `test/ci.test.ts`, `eval/ci/glucodose-junit.xml` |
 | Workflow gate | `jira:workflowValidator` | Can block a transition while the issue's release has gaps | Live on production | [FACTS.md](FACTS.md), "Verified live" |
 
 Storage is `@forge/kvs` (app-owned). Everything runs on Atlassian's Forge platform; there is no
@@ -189,12 +221,12 @@ external server and no data leaves Atlassian.
 | Jira reads (issues, links, versions, users) and writes (sample, roles) | Real Jira REST API through Forge |
 | Approvals, test runs, rationales | Real, stored by the app, rules enforced on the server |
 | GlucoDose project | **Sample**: a fictional insulin dosing app. People marked "(sample)" don't exist |
-| Test execution | Traceline doesn't run tests. Results are recorded in the panel (a test-management integration is future work) |
+| Test execution | Traceline doesn't run tests. Results come from CI as a tester's result comment on the test issue (JUnit converter included), or are recorded in the panel |
 
 ## Limits
 
 - One project per release check. Requirements, tests and hazards must be in the same project.
-- Test results are recorded in Traceline, not imported from Xray, Zephyr or CI yet.
+- Test results come from CI through result comments, or from the panel; there is no direct import from Xray or Zephyr. A result counts only as first written: a comment edited into (or out of) a result line records nothing new, and deleting it later doesn't remove the run. A result line quoted or in a code block doesn't count, nor do two result lines in one comment. Restricted comments (visible to a role or group only) aren't read. Two deliveries of the same event at the same instant could, in principle, record a run twice.
 - Approvers and testers are lists of people per project, not Jira groups or project roles yet.
 - Workflow validator: add it to your release-approval transition yourself. It blocks any issue
   without a fix version, so it doesn't belong on every "Done". Unit-tested, and verified live on
@@ -203,7 +235,7 @@ external server and no data leaves Atlassian.
 - Signed records: the key lives in this installation's Forge secret store, so a record proves which
   installation sealed it and which approver was signed in, not a personal signature (no passkey yet).
   Two approvers signing the same release in the same second can get the same record number; the
-  list keeps the last write. A record made by an older engine version can't have its verdict
+  list keeps the last write. Records are never deleted; past 100 for one release, signing is refused. A record made by an older engine version can't have its verdict
   re-derived, so the verifier says so instead of VALID. A record naming an issue that was later
   deleted, or that no one can read any more, is no longer shown to anyone in the app (the file still
   verifies offline).

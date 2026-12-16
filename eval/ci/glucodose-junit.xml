@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A CI report for the GlucoDose sample (sample data): test names carry the test issue keys. -->
+<testsuites name="glucodose" tests="6" failures="1" skipped="1">
+  <testsuite name="dosing" tests="4">
+    <testcase classname="dosing.bolus" name="GLU-13 bolus = carbs/ICR + correction, rounded to 0.1 U" time="0.012"/>
+    <testcase classname="dosing.bolus" name="GLU-13 rounding never exceeds the max bolus" time="0.004"/>
+    <testcase classname="dosing.iob" name="GLU-16 insulin on board subtracts stacked doses" time="0.020">
+      <failure message="expected 1.2 U, got 2.0 U">AssertionError: stacked bolus not subtracted</failure>
+    </testcase>
+    <testcase classname="dosing.cgm" name="GLU-21 stale CGM value blocks a suggestion" time="0.001"><skipped/></testcase>
+  </testsuite>
+  <testsuite name="ui" tests="2">
+    <testcase classname="ui.units" name="GLU-14 units shown as U &amp; mg/dL" time="0.030"/>
+    <testcase classname="ui.smoke" name="app starts" time="0.100"/>
+  </testsuite>
+</testsuites>

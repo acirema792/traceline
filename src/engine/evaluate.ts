@@ -13,7 +13,7 @@ import type {
   TestRun,
 } from './types';
 
-export const ENGINE_VERSION = '0.1.0';
+export const ENGINE_VERSION = '0.2.0';
 
 export interface Policy {
   /** Safety classes whose requirements must be approved by someone other than their author. */
@@ -166,6 +166,25 @@ export function evaluateRelease(
           rule: 'APPROVAL_STALE', kind: 'GAP', subject: req.key, evidence: [req.key],
           message: `${req.key} was approved on ${approval.approvedAt.slice(0, 10)}, before it changed on ${req.changedAt.slice(0, 10)}.`,
         });
+      }
+      // An approval must rest on evidence that existed when it was given: the first pass on this
+      // version that still covers the current text. An approval older than that (given before the
+      // test passed, or carried over from an earlier release) approved nothing that is here now.
+      if (t(approval.approvedAt) >= t(req.changedAt)) {
+        for (const key of verifying) {
+          const test = testsByKey.get(key);
+          if (!test?.readable) continue;
+          const covering = test.runs
+            .filter((r) => r.version === snap.version && r.result === 'PASS' && t(r.executedAt) >= t(req.changedAt))
+            .map((r) => t(r.executedAt));
+          if (covering.length && t(approval.approvedAt) < Math.min(...covering)) {
+            const first = new Date(Math.min(...covering)).toISOString().slice(0, 10);
+            findings.push({
+              rule: 'APPROVED_BEFORE_VERIFIED', kind: 'GAP', subject: req.key, evidence: [req.key, key],
+              message: `${req.key} was approved on ${approval.approvedAt.slice(0, 10)}, before ${key} first passed on ${snap.version} (${first}). An approval must follow the verification it relies on.`,
+            });
+          }
+        }
       }
     }
 

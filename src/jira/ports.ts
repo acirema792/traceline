@@ -23,7 +23,7 @@ export interface RequirementRecord {
 }
 
 export interface TestRecord {
-  runs: Array<{ version: string; result: 'PASS' | 'FAIL' | 'BLOCKED' | 'NOT_RUN'; executedAt: string; recordedBy: string; source: 'manual' | 'ci' | 'sample' }>;
+  runs: Array<{ version: string; result: 'PASS' | 'FAIL' | 'BLOCKED' | 'NOT_RUN'; executedAt: string; recordedBy: string; source: 'manual' | 'ci' | 'sample'; build?: string; commit?: string; commentId?: string }>;
 }
 
 /**

@@ -27,6 +27,10 @@ modules:
       function: on-issue-updated
       events:
         - avi:jira:updated:issue
+    - key: traceline-result-comment
+      function: on-comment
+      events:
+        - avi:jira:commented:issue
   rovo:agent:
     - key: traceline-agent
       name: Traceline
@@ -86,6 +90,8 @@ modules:
       handler: index.onIssueUpdated
     - key: validator
       handler: index.validateRelease
+    - key: on-comment
+      handler: index.onComment
 resources:
   - key: release-gate
     path: src/frontend/release-gate.tsx

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { ENGINE_VERSION, evaluateRelease } from '../src/engine/evaluate';
 import type { ReleaseSnapshot } from '../src/engine/types';
 import { buildRecord, canonical, keyIdOf, snapshotOf, compareEntries, describeChange, entriesOf, newSigningKey, ReleaseRecord, signedPayload, verifyRecord } from '../src/record/record';
-import { compareWithNow, comparisonText, getRecord, hasRecords, listRecords, publicKeyInfo, recordKeys, signingKey, signRelease } from '../src/record/sign';
+import { compareWithNow, comparisonText, getRecord, hasRecords, listRecords, publicKeyInfo, MAX_RECORDS, recordKeys, signingKey, signRelease } from '../src/record/sign';
 import { seedSample } from '../src/jira/seed';
 import { recordRun, requirementEdited, Refused } from '../src/service';
 import { FakeJira, MemStore } from './fake-jira';
@@ -391,12 +391,17 @@ describe('signing and comparing through the Jira adapter', () => {
     await expect(getRecord(deps(), 'GLU', '2.4.0', 1)).rejects.toThrow(/is no longer stored/);
   });
 
-  it('keeps the 20 newest records and deletes older ones', async () => {
+  it('never deletes a signed record; refuses a record past the cap instead (K33)', async () => {
     for (let i = 0; i < 22; i++) await signRelease(deps(), 'GLU', '2.4.0', 'me');
     const idx = await listRecords(deps(), 'GLU', '2.4.0');
-    expect(idx.map((s) => s.n)).toEqual(Array.from({ length: 20 }, (_, i) => 22 - i));
-    expect(await store.get(recordKeys.record('GLU', '2.4.0', 2))).toBeUndefined();
-    expect(await store.get(recordKeys.record('GLU', '2.4.0', 3))).toBeDefined();
+    expect(idx.map((s) => s.n)).toEqual(Array.from({ length: 22 }, (_, i) => 22 - i));
+    for (const n of [1, 2, 22]) expect(await store.get(recordKeys.record('GLU', '2.4.0', n))).toBeDefined();
+    // At the cap, signing is refused and nothing is written or removed.
+    const full = Array.from({ length: MAX_RECORDS }, (_, i) => ({ ...idx[0], n: MAX_RECORDS - i }));
+    await store.set(recordKeys.index('GLU', '2.4.0'), full);
+    await expect(signRelease(deps(), 'GLU', '2.4.0', 'me')).rejects.toThrow(/never deletes one/);
+    expect((await store.get<any[]>(recordKeys.index('GLU', '2.4.0')))!.length).toBe(MAX_RECORDS);
+    expect(await store.get(recordKeys.record('GLU', '2.4.0', 1))).toBeDefined();
   });
 
   it('one key per installation: a second first use keeps the stored key', async () => {

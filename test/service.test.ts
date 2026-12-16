@@ -78,7 +78,7 @@ describe('sample project through the Jira adapter', () => {
     await setRationale(d, keyMap['GLU-301'], 'Stale flag is redrawn within 5 s of wake; dosing screen re-reads CGM before suggesting.', 'me');
     jira.links.push({ type: 'Mitigates', a: keyMap['GLU-111'], b: keyMap['GLU-406'] });
     clock = new Date('2026-12-11T10:00:00Z');
-    for (const k of ['GLU-102', 'GLU-105', 'GLU-111']) await approve(d, keyMap[k], 'me');
+    for (const k of ['GLU-102', 'GLU-104', 'GLU-105', 'GLU-111']) await approve(d, keyMap[k], 'me');
     const { result } = await checkRelease(d, 'GLU', '2.4.0');
     expect(reportText({ result, people: {}, approverRole: 'Quality', baselines: { allDone: true, everyRequirementHasATest: true } })).toContain('READY');
     expect(result.verdict).toBe('READY');
@@ -377,7 +377,7 @@ describe('never READY on what the checker cannot see (audit F6)', () => {
     await setRationale(d, keyMap['GLU-301'], 'Stale flag is redrawn within 5 s of wake; dosing screen re-reads CGM before suggesting.', 'me');
     jira.links.push({ type: 'Mitigates', a: keyMap['GLU-111'], b: keyMap['GLU-406'] });
     clock = new Date('2026-12-11T10:00:00Z');
-    for (const k of ['GLU-102', 'GLU-105', 'GLU-111']) await approve(d, keyMap[k], 'me');
+    for (const k of ['GLU-102', 'GLU-104', 'GLU-105', 'GLU-111']) await approve(d, keyMap[k], 'me');
     expect((await checkRelease(d, 'GLU', '2.4.0')).result.verdict).toBe('READY');
   };
 
@@ -677,7 +677,7 @@ describe('workflow validator and edit trigger (audit F4)', () => {
     await setRationale(d, keyMap['GLU-301'], 'Stale flag is redrawn within 5 s of wake; dosing screen re-reads CGM before suggesting.', 'me');
     jira.links.push({ type: 'Mitigates', a: keyMap['GLU-111'], b: keyMap['GLU-406'] });
     clock = new Date('2026-12-11T10:00:00Z');
-    for (const k of ['GLU-102', 'GLU-105', 'GLU-111']) await approve(d, keyMap[k], 'me');
+    for (const k of ['GLU-102', 'GLU-104', 'GLU-105', 'GLU-111']) await approve(d, keyMap[k], 'me');
     expect(await validateIssueRelease(appDeps(), keyMap['GLU-101'])).toEqual({ result: true });
   });
 
@@ -690,7 +690,7 @@ describe('workflow validator and edit trigger (audit F4)', () => {
     await setRationale(d, keyMap['GLU-301'], 'Stale flag is redrawn within 5 s of wake; dosing screen re-reads CGM before suggesting.', 'me');
     jira.links.push({ type: 'Mitigates', a: keyMap['GLU-111'], b: keyMap['GLU-406'] });
     clock = new Date('2026-12-11T10:00:00Z');
-    for (const k of ['GLU-102', 'GLU-105', 'GLU-111']) await approve(d, keyMap[k], 'me');
+    for (const k of ['GLU-102', 'GLU-104', 'GLU-105', 'GLU-111']) await approve(d, keyMap[k], 'me');
     jira.users.delete('me'); // the approver's account is gone, so who approved can't be checked
     expect((await checkRelease(appDeps(), 'GLU', '2.4.0')).result.verdict).toBe('INCONCLUSIVE');
     const out = await validateIssueRelease(appDeps(), keyMap['GLU-101']);

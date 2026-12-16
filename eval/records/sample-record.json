@@ -10,10 +10,10 @@
   "meaning": "Approved for release",
   "verdict": "READY",
   "gaps": 0,
-  "engineVersion": "0.1.0",
-  "head": "0eec87c9f99739b1152f0a444b132e08e2a0ad10479cef7485fb89581828d6a2",
-  "publicKey": "MCowBQYDK2VwAyEAIov+ELuAcIdI79Q3chGHDhTm3S6/ZLyjiezsOKA8/TI=",
-  "keyId": "290898af44c84244fe3f0ad4429ebee0d8acf239683a51cdf4cdd030013f24cc",
+  "engineVersion": "0.2.0",
+  "head": "d7b049017f18294828b40bb71243356e7ffe84c5032d96f26167108012b33a6c",
+  "publicKey": "MCowBQYDK2VwAyEAED63qzPvNwQgeB6o7yEmRaf1mCp5qu3xTTKs4/oaCY8=",
+  "keyId": "c2c7d9a0d081ff7272bf6209bdb41c698354431a72056430203cc7008accbff9",
   "entries": [
     {
       "id": "release",
@@ -21,9 +21,9 @@
         "projectKey": "EV",
         "version": "3.1.0",
         "approverRole": "Quality",
-        "engineVersion": "0.1.0"
+        "engineVersion": "0.2.0"
       },
-      "hash": "d87ceb6a3849fb518024fb1becbdaad704c384a8a42ee828d80ca1682e100ddf"
+      "hash": "4aca1ff4e58cec499e1f9740fd6135745479ba4ac297c3c1c53c36feed88af99"
     },
     {
       "id": "approval/EV-1",
@@ -33,7 +33,7 @@
           "approvedAt": "2026-11-21T09:00:00Z"
         }
       ],
-      "hash": "79451b9ea15492052ec1741bc0f726c35abf224d9f136743a63b916bc861e07e"
+      "hash": "0e6ac95fb4b4ee54cee079c87b4ae22b3a5c93ce26b139a650430e096d09ca3c"
     },
     {
       "id": "approval/EV-2",
@@ -43,7 +43,7 @@
           "approvedAt": "2026-11-21T09:00:00Z"
         }
       ],
-      "hash": "c51bbe4efe808ad7b6c63aa1944eabea08b5b7b20026ee7739cd8fb533df1732"
+      "hash": "16aea88eeadff9648e4841659dbba3a0bbcea9faf149ea1b2979ee33898e6424"
     },
     {
       "id": "approval/EV-3",
@@ -53,7 +53,7 @@
           "approvedAt": "2026-11-21T09:00:00Z"
         }
       ],
-      "hash": "53bdd2cc0c0e624c98a9a23ec97e1d372677641e48b4e488368561694558ef70"
+      "hash": "f3d992ddc584f5d55797ec48b980dcc21270ebc7cdefa2152b8e334ecbd1fe83"
     },
     {
       "id": "hazard/EV-21",
@@ -64,7 +64,7 @@
           "EV-1"
         ]
       },
-      "hash": "80f86f1086c1de741c3557ef35f9bbc31915485c4ff0b5a06e910fd981fa5438"
+      "hash": "f89b9548c45b3fcfdf01a6856151d5481d3eebfb0df7b37f3bf757924f57e608"
     },
     {
       "id": "link/EV-11/EV-1/verifies",
@@ -73,7 +73,7 @@
         "to": "EV-1",
         "type": "verifies"
       },
-      "hash": "e3101a0bbb10a7d963610ea1eed18d18254376f33c672850f12021e4243484d4"
+      "hash": "36e160ee57ba81b3dd6ed5cbe0b679a730635c5f0d9194d3eee7ccc89d747fae"
     },
     {
       "id": "link/EV-12/EV-2/verifies",
@@ -82,7 +82,7 @@
         "to": "EV-2",
         "type": "verifies"
       },
-      "hash": "a158474d9c4f0509f5461a6d0f6c309b67cc98bb3f05de8399b842ae54319c46"
+      "hash": "cd9c4530b5a5575e6d61807e9a7eb6131361d0b35691160e97cdf6291aa636ca"
     },
     {
       "id": "link/EV-13/EV-3/verifies",
@@ -91,7 +91,7 @@
         "to": "EV-3",
         "type": "verifies"
       },
-      "hash": "328aff8a006c3fb350c77662f96332492b600fa5da4404262a626ffba0d02b8c"
+      "hash": "f12e27937938794d1b8a83a5ba4df0b5ffdc440af8d43fdd93e2fe2323813d2d"
     },
     {
       "id": "requirement/EV-1",
@@ -102,7 +102,7 @@
         "authorId": "dev1",
         "readable": true
       },
-      "hash": "cdb3e18a98d9e7a02a4a74adcfc0fbaff444db796cdcd49fb44d959416216a17"
+      "hash": "5b0fbe118a187bb554b41285e04501a9232966d379270cebca11d35aab034f0c"
     },
     {
       "id": "requirement/EV-2",
@@ -113,7 +113,7 @@
         "authorId": "dev1",
         "readable": true
       },
-      "hash": "844c1636f73586dc62ee5e585e80943d1e3f08d43887e330e27cffbb77344ebb"
+      "hash": "ceb540417de37e87d2efe1008ad8865227a532d9274ac554beaf79f1cb0b76e1"
     },
     {
       "id": "requirement/EV-3",
@@ -124,7 +124,7 @@
         "authorId": "dev2",
         "readable": true
       },
-      "hash": "1974f7fa6a1d74b8e503c01472ab94d17cc7d7bb806671f53826634c428d9494"
+      "hash": "f1fb85d3dfa6353f9787b1a3de9639cf5b642b3ceb6a6fb57c2d1796d7f910f8"
     },
     {
       "id": "test/EV-11",
@@ -139,7 +139,7 @@
           }
         ]
       },
-      "hash": "34585783ce039ce1f6bccfeeb7ee253a1d7a517ac81444ce8a2bb6bac75bc475"
+      "hash": "dbd053e5cb2ce77e1b7aeb6c6a76ca3f0d5fdc6167f6fd68087d011226cc15ca"
     },
     {
       "id": "test/EV-12",
@@ -154,7 +154,7 @@
           }
         ]
       },
-      "hash": "a0b7ea30c82699a7f87bc3afe8a0e39a563524a781d712476cc8c83626a690a4"
+      "hash": "282b702986718657e25823e265a9f714cecbc2059f7de994d487feb47019d9f7"
     },
     {
       "id": "test/EV-13",
@@ -169,7 +169,7 @@
           }
         ]
       },
-      "hash": "4c0951276e76e4006e7a4bab5eb571a92c0d06864e4cb6a86a87df94999a4789"
+      "hash": "e3f031b2e115903fe5d49bbe1714d3bb1ec336e8a9a101a31878e9bcf90b3e0d"
     },
     {
       "id": "people",
@@ -204,7 +204,7 @@
           ]
         }
       ],
-      "hash": "1288c478b0fd2272cad5942fa8c232843b1c2709201d10cd658bbe7e9de7e9c2"
+      "hash": "537ba885aebae30615f0e01520ff8558a468381d01b9bc4761f951ece4ae117f"
     },
     {
       "id": "result",
@@ -219,8 +219,8 @@
         },
         "findings": []
       },
-      "hash": "0eec87c9f99739b1152f0a444b132e08e2a0ad10479cef7485fb89581828d6a2"
+      "hash": "d7b049017f18294828b40bb71243356e7ffe84c5032d96f26167108012b33a6c"
     }
   ],
-  "signature": "Rq1b449mXqlkr2imD4QuESdEmnmM5mFzKkzhmTshbv4DH598eJo4HHRd8oTjXF7rfd1wJF/7Pvtpa4f5BofaBQ=="
+  "signature": "ZEvaZ2bueQbaQobd8E+JT5SmHG2gHmIG21cezyZ7xcyQo9P8HsUHDHX+aA0hyavnvGLerfgcvhliNEd7WQqlAw=="
 }

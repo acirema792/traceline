@@ -74,8 +74,14 @@ On a freshly created sample, the issue keys are the ones below.
    compare again: the record lists what changed since you signed, entry by entry, and the verdict
    then and now. Ask the Rovo agent step 7's question again: it adds a line on the signed record.
    **Show record 1** prints the JSON to check offline (next section).
+10. **Report a result the way CI does.** Open test **GLU-13** and add a comment:
+    `Traceline result: FAIL on 2.4.0 (build 1)`. Re-check the release: GLU-1 loses its pass and
+    the release gains a gap (12 to 13 on a fresh sample), and GLU-13's panel shows the run as "CI build 1, by" you
+    (you are a named tester because you created the sample). The same comment from someone who
+    isn't a named tester records nothing. A pipeline posts these comments from its JUnit report with
+    `scripts/junit-to-jira.ts` (README, "Test results from CI").
 
-Steps 3–6 change the sample; to start over, click **Create the sample project again** (it makes a
+Steps 3–6, 9 and 10 change the sample; to start over, click **Create the sample project again** (it makes a
 new project, GLU2 and so on).
 
 ## No Jira at hand: tamper with it offline (two minutes)
@@ -102,7 +108,7 @@ npx tsx eval/verify-record.ts record.json --key <id from the Signed record tab>
 
 Copy `eval/records/sample-record.json`, change a value in the evidence (a run's date or version, an
 approver), and run
-`npx tsx eval/verify-record.ts <your copy> --key 290898af44c84244fe3f0ad4429ebee0d8acf239683a51cdf4cdd030013f24cc`:
+`npx tsx eval/verify-record.ts <your copy> --key c2c7d9a0d081ff7272bf6209bdb41c698354431a72056430203cc7008accbff9`:
 it says NOT VALID and names the entry. Change the signer or the date instead and the signature check
 fails. Without `--key` it never says VALID. A forger with their own key can make a record that is consistent with itself, which is
 why the check takes the key id the app shows.
