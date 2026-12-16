@@ -317,6 +317,27 @@
    "action": "71 protections, tripwire, README section",
    "outcome": "success",
    "note": "attempt 3 approved (cap)"
+  },
+  {
+   "round": 4,
+   "finding": "F38",
+   "action": "speed test: wall-clock check replaced by read-wave count",
+   "outcome": "failure",
+   "error": "verifier: a read cap lowered to 10-31 still passed"
+  },
+  {
+   "round": 4,
+   "finding": "F38",
+   "action": "speed test also requires exactly 32 reads at once",
+   "outcome": "success",
+   "note": "attempt 2 approved"
+  },
+  {
+   "round": 4,
+   "finding": "F39",
+   "action": "R01/R02 mutants and tests for the src/index.ts refusals; coverage check over both files",
+   "outcome": "success",
+   "note": "both survived before their tests; 73/73"
   }
  ]
 }

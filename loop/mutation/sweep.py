@@ -4,7 +4,7 @@
 import json, os, shutil, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from mutants import M
-NOT_A_KILL = ["the README's mutation numbers match loop/mutation.json", 'speed (audit F5)']
+NOT_A_KILL = ["the README's mutation numbers match loop/mutation.json"]
 REPO = sys.argv[1]; WORK = sys.argv[2]
 def fresh():
     if os.path.exists(WORK): shutil.rmtree(WORK)
@@ -15,8 +15,8 @@ def run():
     subprocess.run(['npx', 'vitest', 'run', '--reporter=json', f'--outputFile={out}'], cwd=WORK, capture_output=True, timeout=300)
     r = json.load(open(out))
     failed = [f"{os.path.basename(f['name'])} > {t['fullName']}" for f in r['testResults'] for t in f['assertionResults'] if t['status'] == 'failed']
-    # A kill must come from a test of behaviour: the README and coverage checks read the source text, and the
-    # storage timing test measures wall time, so their failures never count (they can only lower the count).
+    # A kill must come from a test of behaviour: the README and coverage checks read the source text, so their
+    # failures never count (they can only lower the count). The storage speed test counts read waves, not time.
     failed = [f for f in failed if not any(x in f for x in NOT_A_KILL)]
     suite_errors = [os.path.basename(f['name']) for f in r['testResults'] if f['status'] == 'failed' and not any(t['status']=='failed' for t in f['assertionResults'])]
     return r['numTotalTests'], failed, suite_errors

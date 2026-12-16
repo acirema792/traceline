@@ -45,16 +45,16 @@ as the author approving their own class A requirement, still comes out READY.
 
 ### Break a protection: what catches it
 
-Each of 71 protections (every rule in the engine, every refusal in the server's rules module
-`src/service.ts`, and the guards on hidden issues and edits) is removed alone in a scratch copy, and the whole suite runs
+Each of 73 protections (every rule in the engine, every refusal in the server code
+`src/service.ts` and `src/index.ts`, and the guards on hidden issues and edits) is removed alone in a scratch copy, and the whole suite runs
 ([loop/mutation/sweep.py](loop/mutation/sweep.py), list in [loop/protections.json](loop/protections.json)).
 The first run, on the round-3 code, covered 54 of them and caught **46 of 54**; one of those only
 through a timing test, so 45 by a test of the guard itself. The independent verifier then found
-two refusals the list had left out; a search of `src/service.ts` found 15 more, and all 17 were added. The 19 protections that no test exercised,
+two refusals the list had left out; a search of `src/service.ts` found 15 more, and all 17 were added, then the 2 in the Forge resolvers. The 21 protections that no test exercised,
 such as "approving reads the issue as the user" and "the workflow validator also blocks
-INCONCLUSIVE", now each have a test that fails without the guard: **71 of 71**
-([loop/mutation.json](loop/mutation.json)). A test fails if a refusal in `src/service.ts` has no
-entry in the list. Two refusals in the Forge resolvers (`src/index.ts`) are not in it yet.
+INCONCLUSIVE", now each have a test that fails without the guard: **73 of 73**
+([loop/mutation.json](loop/mutation.json)). A test fails if a refusal in either file has no
+entry in the list.
 
 ## What isn't finished
 

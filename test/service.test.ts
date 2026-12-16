@@ -136,18 +136,19 @@ describe('the agent report treats Jira text as data (audit F8)', () => {
 
 describe('speed (audit F5)', () => {
   it('reads storage in a few parallel rounds, not one key at a time (20 ms a read)', async () => {
-    let inFlight = 0; let most = 0;
+    let inFlight = 0; let most = 0; let waves = 0;
     const slow = {
-      get: async (k: string) => { inFlight++; most = Math.max(most, inFlight); await new Promise((r) => setTimeout(r, 20)); inFlight--; return store.get(k); },
+      get: async (k: string) => { if (inFlight === 0) waves++; inFlight++; most = Math.max(most, inFlight); await new Promise((r) => setTimeout(r, 20)); inFlight--; return store.get(k); },
       set: (k: string, v: unknown) => store.set(k, v), delete: (k: string) => store.delete(k),
     } as any;
-    const t0 = Date.now();
     const { result } = await checkRelease({ ...deps(), store: slow }, 'GLU', '2.4.0');
     expect(gapsToClose(result)).toBe(12);
-    expect(most).toBeGreaterThanOrEqual(10);
-    expect(most).toBeLessThanOrEqual(32); // capped, so a large release doesn't flood storage
-    // About 125 reads: one at a time is over 600 ms; in parallel rounds, well under 300.
-    expect(Date.now() - t0).toBeLessThan(300);
+    // Exactly the cap: lower would make large releases slow, higher would flood storage (F38: this, not a
+    // timer, catches a lowered cap).
+    expect(most).toBe(32);
+    // About 180 reads. One at a time would be about 180 waves; in parallel rounds it is 5 (audit F38:
+    // counted, not timed, so a busy machine cannot fail it).
+    expect(waves).toBeLessThanOrEqual(8);
   });
 });
 

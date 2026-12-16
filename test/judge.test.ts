@@ -68,14 +68,16 @@ describe("the README's mutation numbers match loop/mutation.json", () => {
     expect(last.survived).toEqual([]);
   });
 
-  it('every refusal in src/service.ts has a mutant in loop/protections.json', () => {
-    const lines = readFileSync(join(root, 'src/service.ts'), 'utf8').split('\n');
-    const finds = protections.filter((p: any) => p.file === 'src/service.ts')
-      .flatMap((p: any) => p.find.split('\n').map((l: string) => l.trim()).filter((l: string) => l.length >= 15));
-    const uncovered = lines.flatMap((line, n) => {
-      if (!/throw new Refused|return \{ result: false/.test(line)) return [];
-      const near = [line.trim(), (lines[n - 1] ?? '').trim()].filter((l) => l.length >= 15);
-      return finds.some((f: string) => near.some((l) => l.includes(f) || f.includes(l))) ? [] : [`service.ts:${n + 1}`];
+  it('every refusal in src/service.ts and src/index.ts has a mutant in loop/protections.json', () => {
+    const uncovered = ['src/service.ts', 'src/index.ts'].flatMap((file) => {
+      const lines = readFileSync(join(root, file), 'utf8').split('\n');
+      const finds = protections.filter((p: any) => p.file === file)
+        .flatMap((p: any) => p.find.split('\n').map((l: string) => l.trim()).filter((l: string) => l.length >= 15));
+      return lines.flatMap((line, n) => {
+        if (!/throw new Refused|return \{ result: false/.test(line)) return [];
+        const near = [line.trim(), (lines[n - 1] ?? '').trim()].filter((l) => l.length >= 15);
+        return finds.some((f: string) => near.some((l) => l.includes(f) || f.includes(l))) ? [] : [`${file}:${n + 1}`];
+      });
     });
     expect(uncovered).toEqual([]);
   });

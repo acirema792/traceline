@@ -839,13 +839,44 @@
    ]
   },
   {
-   "run": "final",
-   "commit": "f732950 + round-4 working tree (committed as round 4)",
+   "run": "resolvers-before",
    "date": "2026-12-16",
-   "baselineTests": 149,
-   "killRule": "failures of the README/coverage checks and the storage timing test do not count as kills",
-   "total": 71,
-   "killed": 71,
+   "note": "F39: the two refusals in src/index.ts, run with ONLY= before their tests were written.",
+   "total": 2,
+   "killed": 0,
+   "survived": [
+    "R01",
+    "R02"
+   ],
+   "mutants": [
+    {
+     "id": "R01",
+     "file": "src/index.ts",
+     "guard": "A project whose versions cannot be read is refused by name",
+     "status": "SURVIVED",
+     "failingTests": 0,
+     "suiteErrors": [],
+     "caughtBy": []
+    },
+    {
+     "id": "R02",
+     "file": "src/index.ts",
+     "guard": "One admin cannot drive another admin's sample creation while it runs",
+     "status": "SURVIVED",
+     "failingTests": 0,
+     "suiteErrors": [],
+     "caughtBy": []
+    }
+   ]
+  },
+  {
+   "run": "final",
+   "commit": "efe2deb + F38/F39 working tree (committed with them)",
+   "date": "2026-12-16",
+   "baselineTests": 151,
+   "killRule": "failures of the README/coverage checks do not count as kills (the speed test now counts read waves, not time)",
+   "total": 73,
+   "killed": 73,
    "survived": [],
    "mutants": [
     {
@@ -903,7 +934,7 @@
      "file": "src/engine/evaluate.ts",
      "guard": "Pass must postdate the last edit (STALE_VERIFICATION)",
      "status": "KILLED",
-     "failingTests": 14,
+     "failingTests": 15,
      "suiteErrors": [],
      "caughtBy": [
       "engine.test.ts > each rule fires on its own planted gap STALE_VERIFICATION when the requirement changed after the pass",
@@ -929,7 +960,7 @@
      "file": "src/engine/evaluate.ts",
      "guard": "No verifying test is a gap (NO_TEST)",
      "status": "KILLED",
-     "failingTests": 16,
+     "failingTests": 17,
      "suiteErrors": [],
      "caughtBy": [
       "engine.test.ts > each rule fires on its own planted gap NO_TEST, and a \"relates\" link does not count",
@@ -942,7 +973,7 @@
      "file": "src/engine/evaluate.ts",
      "guard": "Only \"verifies\" links count",
      "status": "KILLED",
-     "failingTests": 16,
+     "failingTests": 17,
      "suiteErrors": [],
      "caughtBy": [
       "engine.test.ts > each rule fires on its own planted gap NO_TEST, and a \"relates\" link does not count",
@@ -991,7 +1022,7 @@
      "file": "src/engine/evaluate.ts",
      "guard": "Approver must hold the approver role",
      "status": "KILLED",
-     "failingTests": 16,
+     "failingTests": 17,
      "suiteErrors": [],
      "caughtBy": [
       "engine.test.ts > each rule fires on its own planted gap APPROVER_NOT_AUTHORIZED",
@@ -1004,7 +1035,7 @@
      "file": "src/engine/evaluate.ts",
      "guard": "Author cannot approve own class B/C requirement",
      "status": "KILLED",
-     "failingTests": 20,
+     "failingTests": 21,
      "suiteErrors": [],
      "caughtBy": [
       "engine.test.ts > each rule fires on its own planted gap SELF_APPROVAL for class B too: independent approval is not only for class C (mutation E14)",
@@ -1030,7 +1061,7 @@
      "file": "src/engine/evaluate.ts",
      "guard": "Approval must postdate the last edit (APPROVAL_STALE)",
      "status": "KILLED",
-     "failingTests": 14,
+     "failingTests": 15,
      "suiteErrors": [],
      "caughtBy": [
       "engine.test.ts > each rule fires on its own planted gap APPROVAL_STALE",
@@ -1056,7 +1087,7 @@
      "file": "src/engine/evaluate.ts",
      "guard": "Open Major/Critical defect needs a rationale",
      "status": "KILLED",
-     "failingTests": 18,
+     "failingTests": 19,
      "suiteErrors": [],
      "caughtBy": [
       "engine.test.ts > each rule fires on its own planted gap OPEN_ANOMALY_NO_RATIONALE for an open Major defect",
@@ -1092,7 +1123,7 @@
      "file": "src/engine/evaluate.ts",
      "guard": "Hazard with no control is a gap",
      "status": "KILLED",
-     "failingTests": 20,
+     "failingTests": 21,
      "suiteErrors": [],
      "caughtBy": [
       "engine.test.ts > each rule fires on its own planted gap NO_RISK_CONTROL_LINK for a hazard with no control",
@@ -1116,7 +1147,7 @@
      "file": "src/engine/evaluate.ts",
      "guard": "Hazard control must itself be traced",
      "status": "KILLED",
-     "failingTests": 18,
+     "failingTests": 19,
      "suiteErrors": [],
      "caughtBy": [
       "engine.test.ts > each rule fires on its own planted gap APPROVER_NOT_AUTHORIZED",
@@ -1129,7 +1160,7 @@
      "file": "src/engine/evaluate.ts",
      "guard": "\"mitigates\" links count as controls",
      "status": "KILLED",
-     "failingTests": 22,
+     "failingTests": 23,
      "suiteErrors": [],
      "caughtBy": [
       "handlers.test.ts > Rovo actions, trigger and validator entry points checkReleaseAction takes the project from the Rovo context, upper-cased, and reports the engine count",
@@ -1179,7 +1210,7 @@
      "file": "src/engine/evaluate.ts",
      "guard": "A gap outranks inconclusive in a requirement",
      "status": "KILLED",
-     "failingTests": 30,
+     "failingTests": 31,
      "suiteErrors": [],
      "caughtBy": [
       "engine.test.ts > each rule fires on its own planted gap a test that never ran is a gap that blocks the release, not just a note (mutation E03)",
@@ -1684,6 +1715,28 @@
      "caughtBy": [
       "service.test.ts > rules enforced on the server malformed project keys and empty release names are refused before any call (mutations S34, S35, S36)"
      ]
+    },
+    {
+     "id": "R01",
+     "file": "src/index.ts",
+     "guard": "A project whose versions cannot be read is refused by name",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "handlers.test.ts > resolver refusals (audit F39) a project whose versions cannot be read is refused by name, not crashed on (mutation R01)"
+     ]
+    },
+    {
+     "id": "R02",
+     "file": "src/index.ts",
+     "guard": "One admin cannot drive another admin's sample creation while it runs",
+     "status": "KILLED",
+     "failingTests": 1,
+     "suiteErrors": [],
+     "caughtBy": [
+      "handlers.test.ts > resolver refusals (audit F39) one admin cannot drive another admin's sample creation while it runs (mutation R02)"
+     ]
     }
    ]
   }
@@ -1707,6 +1760,8 @@
   "S33",
   "S34",
   "S35",
-  "S36"
+  "S36",
+  "R01",
+  "R02"
  ]
 }

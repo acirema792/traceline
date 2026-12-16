@@ -87,3 +87,26 @@ describe('Rovo actions, trigger and validator entry points', () => {
     expect((await validateRelease({})).result).toBe(false);
   });
 });
+
+// Audit F39: the two refusals in the Forge resolvers themselves (src/index.ts).
+describe('resolver refusals (audit F39)', () => {
+  it('a project whose versions cannot be read is refused by name, not crashed on (mutation R01)', async () => {
+    const r = await call('versions', { projectKey: 'NOPE' });
+    expect(r.ok).toBe(false);
+    expect(r.refused).toBe(true);
+    expect(r.error).toMatch(/Cannot read versions of NOPE \(404\)/);
+  });
+
+  it('one admin cannot drive another admin\'s sample creation while it runs (mutation R02)', async () => {
+    h.jira.jiraAdmin = true;
+    expect((await call('seedStart', {}, 'me')).data.state).toBe('running');
+    const r = await call('seedStep', {}, 'other-admin');
+    expect(r.ok).toBe(false);
+    expect(r.refused).toBe(true);
+    expect(r.error).toMatch(/Someone else is creating the sample project/);
+    const status = await h.store.get('seed-status');
+    expect(status.state).toBe('running');
+    expect(status.seed.step).toBe(0);
+    expect(status.seed.accountId).toBe('me');
+  });
+});

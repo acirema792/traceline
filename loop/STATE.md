@@ -1,14 +1,15 @@
 # Loop state
 
 Round: 4 (field panel, mutation sweep, judge ergonomics; verified; waiting on the person for the video and Devpost submit)
+After round 4 (person approved "fix both"): F38 closed (the speed test counts read waves, 5 against a limit of 8, and requires exactly 32 reads at once, instead of timing; a sequential phase gives 38 waves, a cap of 1, 10, 31, 33 or 64 fails; verifier attempt 1 rejected the version without the exact cap). F39 closed (R01, R02 with tests; both survived before them).
 Updated: 2026-12-16 UTC
 
 ## Baseline (tripwires)
 - `npx tsc --noEmit`: OK
-- `npx vitest run`: all pass (149 after round 4)
+- `npx vitest run`: all pass (151 after the F38/F39 fixes)
 - `npm run eval`: 36 cases, 36/36 verdicts, 35/36 exact, 0 false READY; gaps blocked 19/19 (status-only 0/19, link-only 2/19); clean cleared 11/11; unknown never READY 6/6
 - `npx tsx eval/judge.ts`: control READY 1/1; tampered releases kept from READY 10/10
-- Mutation sweep (`loop/mutation/sweep.py`): 71/71 protections caught (first run on f732950: 46/54, 45 by a test of the guard; 17 server refusals added after verifier 4). A surviving mutant is an S2 finding; a refusal in service.ts without a mutant fails a test. Kills from the README/coverage checks and the timing test don't count.
+- Mutation sweep (`loop/mutation/sweep.py`): 73/73 protections caught (first run on f732950: 46/54, 45 by a test of the guard; 17 server refusals added after verifier 4, 2 resolver refusals added for F39). A surviving mutant is an S2 finding; a refusal in src/service.ts or src/index.ts without a mutant fails a test. Kills from the README/coverage checks don't count.
 - Live: production 2.3.0 (b5fab1b), GLU5 2.4.0 BLOCKED with 12 gaps (FACTS.md "Verified live"). Round 4 changed no app code, so no redeploy.
 
 ## Scores
@@ -27,8 +28,6 @@ Updated: 2026-12-16 UTC
 - F24 S2 partial: defect field edits change the verdict untracked; documented, code part deferred (product decision).
 - F26 partial: an approval carries no stated meaning.
 - F15, F17 open by decision, documented.
-- F39 S2 (verifier 4): two refusals in src/index.ts (the Forge resolvers) have no mutant and no test: line 29 "Cannot read versions" and line 75 the sample-creation lock (one admin cannot drive another admin's sample creation). Mutating either leaves all tests green. Stated in the README. Next round: add both to protections.json with tests, extend the coverage test to index.ts.
-- F38 S1 (test reliability): the storage timing test (speed, audit F5) asserts wall time < 300 ms and fails on a busy machine (one false kill in the first sweep, one aborted sweep baseline). Proposed: drop the wall-clock line and keep its concurrency assertions (most >= 10, <= 32), which already prove parallel reads. Changing an existing assertion needs the person.
 - F37 S1 (panel, product scope): test results are typed in the panel; no Xray or CI import (named by 3/5 judges). Needs a decision: a CI webtrigger is a new authenticated surface.
 
 ## Waiting on the person
@@ -37,7 +36,6 @@ Updated: 2026-12-16 UTC
 - MCP tools called from an external MCP client: needs the person's OAuth.
 - A practitioner interview, if one can be had (never invented).
 - F37: build a CI/Xray import or leave it stated as not finished.
-- F38: approve replacing the timing test's wall-clock assertion.
 - F1 residual policy; F10 keep the manage scopes (recommendation: keep).
 
 ## Watch list

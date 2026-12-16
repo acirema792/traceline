@@ -497,6 +497,20 @@
    "guard": "A release name is required and at most 255 characters",
    "find": "if (!version || version.length > 255) throw",
    "replace": "if (false) throw"
+  },
+  {
+   "id": "R01",
+   "file": "src/index.ts",
+   "guard": "A project whose versions cannot be read is refused by name",
+   "find": "  if (!res.ok) throw new Refused(`Cannot read versions of",
+   "replace": "  if (false) throw new Refused(`Cannot read versions of"
+  },
+  {
+   "id": "R02",
+   "file": "src/index.ts",
+   "guard": "One admin cannot drive another admin's sample creation while it runs",
+   "find": "  if (st.accountId !== context.accountId) throw new Refused('Someone else",
+   "replace": "  if (false) throw new Refused('Someone else"
   }
  ]
 }
