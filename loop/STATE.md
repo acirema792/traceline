@@ -3,7 +3,7 @@
 Round: 4 (field panel, mutation sweep, judge ergonomics; verified; waiting on the person for the video and Devpost submit)
 After round 4 (person approved "fix both"): F38 closed (the speed test counts read waves, 5 against a limit of 8, and requires exactly 32 reads at once, instead of timing; a sequential phase gives 38 waves, a cap of 1, 10, 31, 33 or 64 fails; verifier attempt 1 rejected the version without the exact cap). F39 closed (R01, R02 with tests; both survived before them).
 After round 4 (person: "go beyond what's expected"): F40, the signed release record, approved by verifier 4 at attempt 3 (two rejections, both fixed). Deployed to production 2.4.0 on 2026-12-16 (person: "YES, DEPLOY"); verified live on GLU4 (practice): sign, compare after a summary edit (GLU4-1 named), and the Rovo agent's signed-record line. GLU5 untouched.
-Round 5 (skeptical-judge review 6.0, person: "go beyond"): F43-F45 committed 7e4b26f and deployed 2.5.0; F46 SCOPE_REMOVED (person: "YES, BUILD IT") approved by the verifier at attempt 3 (two rejections, all findings fixed or documented). Engine 0.3.0; FACTS 14 rules; sample record re-sealed (key 7416a038…). Deployed as 2.6.0 and checked live on GLU4 (12 -> 12 -> 11 -> 12, restored).
+Round 5 (skeptical-judge review 6.0, person: "go beyond"): F43-F45 committed 7e4b26f and deployed 2.5.0; F46 SCOPE_REMOVED (person: "YES, BUILD IT") approved by the verifier at attempt 3 (two rejections, all findings fixed or documented). Engine 0.3.0; FACTS 14 rules; sample record re-sealed (key 7416a038…). Deployed as 2.6.0 and checked live on GLU4 (12 -> 12 -> 11 -> 12, restored); text-input fix deployed as 2.7.0 and checked live (fast-typed reason kept whole).
 Updated: 2026-12-16T22:50Z
 
 ## Baseline (tripwires)
@@ -34,7 +34,6 @@ Updated: 2026-12-16T22:50Z
 - F46 residual S3 (documented in README Limits): stored authors are the last-seen reporter/creator (D1); a project-key rename starts the scope afresh (C2; robust fix: key by project id and version id); the scope record nears the storage value limit at 500 requirements with long summaries (D4, fails closed); sample-only author churn between viewers (D3); same-instant writes can lose one change (A11).
 
 ## Waiting on the person
-- Deploy the text-input fix (2.6.0 drops characters typed quickly into the removal reason; same pattern in the Approvers role and defect rationale fields; fixed in code by making them uncontrolled): needs the person's OK. After it: type a reason normally on GLU4 and read the field back.
 - After that deploy: Devpost story and SUBMISSION.md mention the rule (not before it is live).
 - FACTS.md (protected): add the signed record's numbers (8/8 forgeries) and its live check. Needs the person's OK.
 - F41 S3 (engine): ties between same-timestamp runs or approvals, and duplicate links, are broken by input order. Fix touches the engine and the eval: needs the person's OK.
