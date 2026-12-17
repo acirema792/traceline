@@ -4,15 +4,15 @@ Round: 4 (field panel, mutation sweep, judge ergonomics; verified; waiting on th
 After round 4 (person approved "fix both"): F38 closed (the speed test counts read waves, 5 against a limit of 8, and requires exactly 32 reads at once, instead of timing; a sequential phase gives 38 waves, a cap of 1, 10, 31, 33 or 64 fails; verifier attempt 1 rejected the version without the exact cap). F39 closed (R01, R02 with tests; both survived before them).
 After round 4 (person: "go beyond what's expected"): F40, the signed release record, approved by verifier 4 at attempt 3 (two rejections, both fixed). Deployed to production 2.4.0 on 2026-12-16 (person: "YES, DEPLOY"); verified live on GLU4 (practice): sign, compare after a summary edit (GLU4-1 named), and the Rovo agent's signed-record line. GLU5 untouched.
 Round 5 (skeptical-judge review 6.0, person: "go beyond"): F43-F45 committed 7e4b26f and deployed 2.5.0; F46 SCOPE_REMOVED (person: "YES, BUILD IT") approved by the verifier at attempt 3 (two rejections, all findings fixed or documented). Engine 0.3.0; FACTS 14 rules; sample record re-sealed (key 7416a038…). Deployed as 2.6.0 and checked live on GLU4 (12 -> 12 -> 11 -> 12, restored); text-input fix deployed as 2.7.0 and checked live (fast-typed reason kept whole).
-F47 judge access (person: "access needs to be very easy for judges and in general"): a Jira Apps page (jira:globalPage, no new scopes) that offers the sample on a site with no project; a no-install browser playground (docs/index.html) running the app's own engine and verifier, held equal to the command line by test/playground.test.ts; README/JUDGES "three ways in". Verifier attempt 1 REJECT (S2 stale VALID on a record that throws), attempt 2 sent. Not committed, deployed or published: deploy 2.8.0 and GitHub Pages wait for the person.
-Updated: 2026-12-17T17:30Z
+F47 judge access (person: "access needs to be very easy for judges and in general"): Apps page (jira:globalPage, no new scopes) and a no-install browser playground. Verifier: attempt 1 REJECT, attempt 2 APPROVE. Committed a37ca97; GitHub Pages on (main /docs, https://acirema792.github.io/traceline/) and deployed 2.8.0 (person: "Yes, do both"); duplicate title fix deployed as 2.9.0 (person: "Yes, deploy 2.8.1"). Checked live in Chrome. Devpost testing instructions saved and read back. Sweep 159/159.
+Updated: 2026-12-17T18:20Z
 
 ## Baseline (tripwires)
 - `npx tsc --noEmit`: OK
-- `npx vitest run`: all pass (247 after F46)
+- `npx vitest run`: all pass (261 after F47)
 - `npm run eval`: 36 cases, 36/36 verdicts, 35/36 exact, 0 false READY; gaps blocked 19/19 (status-only 0/19, link-only 2/19); clean cleared 11/11; unknown never READY 6/6
 - `npx tsx eval/judge.ts`: control READY 1/1; tampered releases kept from READY 10/10
-- Mutation sweep (`loop/mutation/sweep.py`): 73/73 protections caught (first run on f732950: 46/54, 45 by a test of the guard; 17 server refusals added after verifier 4, 2 resolver refusals added for F39). A surviving mutant is an S2 finding; a refusal in src/service.ts or src/index.ts without a mutant fails a test. Kills from the README/coverage checks don't count.
+- Mutation sweep (`loop/mutation/sweep.py`): 159/159 (F47, 2026-12-17); earlier 73/73 protections caught (first run on f732950: 46/54, 45 by a test of the guard; 17 server refusals added after verifier 4, 2 resolver refusals added for F39). A surviving mutant is an S2 finding; a refusal in src/service.ts or src/index.ts without a mutant fails a test. Kills from the README/coverage checks don't count.
 - Live: production 2.4.0 (c447e94, signed record), GLU5 2.4.0 BLOCKED with 12 gaps (FACTS.md "Verified live").
 
 ## Scores

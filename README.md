@@ -110,9 +110,9 @@ release gains a gap, 12 to 13 on a fresh sample (as the named tester the sample 
 
 ### Break a protection: what catches it
 
-Each of 153 protections (every rule in the engine, every refusal in the server code
+Each of 159 protections (every rule in the engine, every refusal in the server code
 `src/service.ts`, `src/index.ts` and `src/record/sign.ts`, the guards on hidden issues and edits,
-every check in the signed record and its verifier, every check on CI result comments, and every guard on taking a requirement out of a release) is removed alone in a scratch copy, and the whole suite runs
+every check in the signed record and its verifier, every check on CI result comments, every guard on taking a requirement out of a release, the Apps page's sample checks, and the browser playground's crypto stand-ins) is removed alone in a scratch copy, and the whole suite runs
 ([loop/mutation/sweep.py](loop/mutation/sweep.py), list in [loop/protections.json](loop/protections.json)).
 The first run, on the round-3 code, covered 54 of them and caught **46 of 54**; one of those only
 through a timing test, so 45 by a test of the guard itself. The independent verifier then found
@@ -122,9 +122,9 @@ result comments and the approval-before-verification rule caught 8 of 11 on thei
 rule had no engine test yet, and a quoted result line inside a sentence wasn't tested. In the scope-removal rule's review, 6 of its
 new guards had no test that caught them (among them "a check writes onto a fresh read, so a concurrent
 acceptance survives"), and two mutations were broken (one could never be caught, one changed nothing);
-all were fixed before the final sweep. The 31 protections that no test exercised,
+all were fixed before the final sweep. On the Apps page, the check that seeding has finished before the sample is offered had no test until the independent verifier found it. The 32 protections that no test exercised,
 such as "approving reads the issue as the user" and "the workflow validator also blocks
-INCONCLUSIVE", now each have a test that fails without the guard: **153 of 153**
+INCONCLUSIVE", now each have a test that fails without the guard: **159 of 159**
 ([loop/mutation.json](loop/mutation.json)). A test fails if a refusal in any of those files has no
 entry in the list.
 

@@ -18,7 +18,6 @@ function Home() {
   return (
     <Stack space="space.300">
       <Stack space="space.100">
-        <Heading size="large">Traceline</Heading>
         <Text>
           A release gate for regulated software. Before a release ships, every requirement in it must be traced to a
           passing test on that release, to the hazards it controls, and to an approval from someone who didn't write it.

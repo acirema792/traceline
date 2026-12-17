@@ -1071,6 +1071,48 @@
    "guard": "A deleted class B/C requirement's recorded authors cannot accept its removal",
    "find": "    const authors = [...(entry.authors ?? [])];",
    "replace": "    const authors: string[] = [];"
+  },
+  {
+   "id": "P29",
+   "file": "src/service.ts",
+   "guard": "The Apps page offers a sample project only after seeding finished",
+   "find": "const key = st?.state === 'done' && typeof st.projectKey === 'string'",
+   "replace": "const key = typeof st?.projectKey === 'string'"
+  },
+  {
+   "id": "P30",
+   "file": "src/service.ts",
+   "guard": "The Apps page offers the sample project only if it still exists and the person can see it",
+   "find": "  return (await deps.jira(`/rest/api/3/project/${encodeURIComponent(key)}`)).ok ? key : null;",
+   "replace": "  return key;"
+  },
+  {
+   "id": "PG1",
+   "file": "playground/shims/node-crypto.ts",
+   "guard": "The browser verifier accepts only signatures Web Crypto checked",
+   "find": "  return checked.get(keyOf(data, key.der, signature)) ?? false;",
+   "replace": "  return true;"
+  },
+  {
+   "id": "PG2",
+   "file": "playground/shims/buffer.ts",
+   "guard": "Browser base64 decoding stops at padding, as Node does",
+   "find": "    if (c === '=') break;",
+   "replace": "    if (c === '=') continue;"
+  },
+  {
+   "id": "PG3",
+   "file": "playground/shims/sha256.ts",
+   "guard": "Browser SHA-256 uses the full message schedule",
+   "find": "      W[t] = (W[t - 16] + s0 + W[t - 7] + s1) >>> 0;",
+   "replace": "      W[t] = (W[t - 16] + s0 + W[t - 7]) >>> 0;"
+  },
+  {
+   "id": "PG4",
+   "file": "playground/core.ts",
+   "guard": "The page reports a record the verifier can't walk as NOT VALID, never as VALID",
+   "find": "    return bad(`NOT VALID: the record could not be checked (${e?.message ?? e}).`);",
+   "replace": "    return { tone: 'good', label: 'VALID', problems: [] };"
   }
  ]
 }
