@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Traceline · Try to ship a release that isn't ready</title>
 <meta name="description" content="Traceline is a release gate for regulated software in Jira. Break a release or forge a signed record and watch what catches it. Same engine as the Jira app, running in your browser: nothing to install, nothing sent.">
-<meta name="theme-color" content="#3451d1">
+<meta name="theme-color" content="#050b18">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Traceline · Try to ship a release that isn't ready">
 <meta property="og:description" content="A release gate for regulated software in Jira. Break a release or forge a signed record in your browser and see what catches it.">
@@ -92,15 +92,8 @@ svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none;
   radial-gradient(700px 380px at 0% 0%, color-mix(in srgb, var(--brand) 14%, transparent), transparent 70%), var(--bg); }
 .hero .wrap { display: grid; grid-template-columns: 1.05fr .95fr; gap: 56px; align-items: center; padding-top: 64px; padding-bottom: 64px; }
 @media (max-width: 980px) { .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-top: 40px; padding-bottom: 44px; } }
-.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); background: var(--surface); border: 1px solid var(--border); padding: 5px 12px 5px 6px; border-radius: 999px; box-shadow: var(--shadow-sm); }
-.eyebrow b { background: var(--green-bg); color: var(--green); font-size: 11.5px; padding: 2px 8px; border-radius: 999px; }
-.hero h1 { font-size: clamp(34px, 5vw, 56px); font-weight: 800; margin: 18px 0 16px; letter-spacing: -.035em; }
-.hero h1 span { background: linear-gradient(120deg, var(--brand), var(--brand-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .lead { font-size: 18px; color: var(--ink-2); max-width: 600px; }
 .cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 26px; }
-.assurances { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 24px; color: var(--muted); font-size: 13.5px; }
-.assurances span { display: inline-flex; align-items: center; gap: 6px; }
-.assurances svg { color: var(--green); width: 16px; height: 16px; }
 
 .compare { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow-lg); overflow: hidden; }
 .compare-head { display: flex; align-items: center; gap: 8px; padding: 11px 16px; border-bottom: 1px solid var(--border); background: var(--surface-2); font-size: 12.5px; color: var(--muted); }
@@ -122,22 +115,10 @@ svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none;
 .compare-foot { padding: 10px 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--faint); background: var(--surface-2); }
 @media (max-width: 520px) { .compare-body { grid-template-columns: 1fr; } .compare-col + .compare-col { border-left: 0; border-top: 1px solid var(--border); } }
 
-/* ---------- Proof ---------- */
-.proof { padding: 28px 0; border-bottom: 1px solid var(--border); background: var(--surface); }
-.proof .wrap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-@media (max-width: 900px) { .proof .wrap { grid-template-columns: repeat(2, 1fr); } }
-.stat { padding: 6px 4px; }
-.stat .n { font-size: 30px; font-weight: 800; letter-spacing: -.03em; }
-.stat .n small { font-size: 16px; color: var(--muted); font-weight: 650; }
-.stat .l { font-size: 13.5px; color: var(--ink-2); font-weight: 550; }
-.stat .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
-
 /* ---------- Sections ---------- */
 section.block { padding: 72px 0 24px; }
 .sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-bottom: 26px; }
-.kicker { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: var(--brand); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 10px; }
-.kicker i { font-style: normal; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; background: var(--brand-soft); }
-.sec-head h2 { font-size: clamp(26px, 3.2vw, 36px); font-weight: 780; }
+.sec-head h2 { font-size: clamp(28px, 3.4vw, 40px); font-weight: 650; letter-spacing: -.035em; }
 .sec-head p { color: var(--muted); max-width: 680px; margin-top: 10px; font-size: 16px; }
 
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
@@ -354,17 +335,16 @@ details.edit summary::-webkit-details-marker { display: none; }
 .split p { font-size: 14px; color: var(--ink-2); }
 
 /* Get it */
-.getit { margin: 64px 0 0; border-radius: 22px; padding: 38px; color: #fff; background: linear-gradient(130deg, #2a40b8, #5b3fd0 60%, #7a4fe0); box-shadow: var(--shadow-lg); display: grid; grid-template-columns: 1.1fr .9fr; gap: 30px; align-items: center; }
-@media (max-width: 900px) { .getit { grid-template-columns: 1fr; padding: 26px; } }
-.getit h2 { font-size: clamp(24px, 3vw, 32px); font-weight: 800; }
-.getit p { color: rgba(255,255,255,.85); margin-top: 10px; font-size: 15.5px; }
+.getit { margin: 72px 0 0; border-radius: 24px; padding: 44px; color: var(--ink); border: 1px solid rgba(125, 149, 255, .24); background: radial-gradient(620px 320px at 88% 0%, rgba(125, 149, 255, .26), transparent 70%), radial-gradient(520px 300px at 0% 100%, rgba(140, 100, 255, .2), transparent 70%), #07102a; box-shadow: var(--shadow-lg); display: grid; grid-template-columns: 1.1fr .9fr; gap: 36px; align-items: center; }
+@media (max-width: 900px) { .getit { grid-template-columns: 1fr; padding: 28px; } }
+.getit h2 { font-size: clamp(30px, 3.8vw, 46px); font-weight: 600; letter-spacing: -.04em; line-height: 1.05; color: #eef2fb; }
+.getit p { color: #b3bed6; margin-top: 14px; font-size: 15.5px; }
 .getit ol { margin: 0; padding: 0; list-style: none; counter-reset: s; }
-.getit li { counter-increment: s; display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.18); font-size: 14.5px; }
+.getit li { counter-increment: s; display: flex; gap: 14px; padding: 12px 0; border-bottom: 1px solid rgba(125, 149, 255, .16); font-size: 14.5px; color: #c9d2e8; }
 .getit li:last-child { border-bottom: 0; }
-.getit li::before { content: counter(s); flex: none; width: 26px; height: 26px; border-radius: 8px; background: rgba(255,255,255,.18); display: grid; place-items: center; font-weight: 800; font-size: 13px; }
-.getit .btn { background: #fff; color: #2a2f8f; border-color: #fff; }
-.getit .btn.ghost { background: transparent; color: #fff; border-color: rgba(255,255,255,.45); }
-.getit .cta { margin-top: 20px; }
+.getit li::before { content: counter(s, decimal-leading-zero); flex: none; font-family: var(--mono); font-size: 12px; color: #9db4ff; padding-top: 2px; letter-spacing: .08em; }
+.getit li a { color: #c6d2f0; text-decoration: underline; text-underline-offset: 3px; }
+.getit .cta { margin-top: 24px; }
 
 footer { margin-top: 64px; border-top: 1px solid var(--border); background: var(--surface); padding: 34px 0 44px; font-size: 13.5px; color: var(--muted); }
 footer .wrap { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 28px; }
@@ -397,12 +377,135 @@ footer li { padding: 3px 0; }
 .toast b { display: block; }
 .toast span { color: var(--muted); }
 @media (max-width: 640px) { .toast { left: 12px; right: 12px; top: auto; bottom: 16px; max-width: none; } }
+
+/* ---------- Stage: always dark (hero, the story, the numbers) ---------- */
+.stage { position: relative; background: #050b18; overflow: hidden; isolation: isolate; color: var(--ink); }
+.stage::before, .stage::after { content: ""; position: absolute; z-index: -2; left: -25%; right: -25%; height: 460px; border-radius: 50%; pointer-events: none; filter: blur(50px); }
+.stage::before { top: 700px; background: radial-gradient(closest-side, rgba(84, 120, 255, .30), transparent); transform: rotate(-8deg); animation: drift 26s ease-in-out infinite alternate; }
+.stage::after { top: 1900px; background: radial-gradient(closest-side, rgba(140, 100, 255, .24), transparent); transform: rotate(7deg); animation: drift 32s ease-in-out infinite alternate-reverse; }
+@keyframes drift { from { translate: -5% 0; } to { translate: 5% 0; } }
+.stage .hero { background: radial-gradient(1000px 540px at 80% 8%, rgba(84, 120, 255, .20), transparent 70%), radial-gradient(760px 420px at 0% 0%, rgba(140, 100, 255, .12), transparent 70%); border-bottom: 0; }
+#field { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,.18) 0%, rgba(0,0,0,.45) 38%, #000 62%); mask-image: linear-gradient(90deg, rgba(0,0,0,.18) 0%, rgba(0,0,0,.45) 38%, #000 62%); }
+.stage .hero .wrap { position: relative; z-index: 1; padding-top: 92px; padding-bottom: 100px; }
+@media (max-width: 980px) { .stage .hero .wrap { padding-top: 48px; padding-bottom: 60px; } }
+.over { display: flex; align-items: center; gap: 12px; font-size: 13.5px; color: var(--muted); }
+.over i { width: 28px; height: 1px; background: currentColor; }
+.stage h1 { font-size: clamp(36px, 4vw, 58px); font-weight: 620; letter-spacing: -.045em; line-height: 1.02; margin: 20px 0 22px; color: #eef2fb; }
+.stage h1 em, .stage h2 em, .getit h2 em { font-style: italic; font-weight: 480; color: #9db4ff; letter-spacing: -.035em; }
+.stage h2 em, .getit h2 em { white-space: nowrap; }
+.stage .lead { color: #b3bed6; font-size: 17.5px; max-width: 560px; }
+.hstats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 30px; max-width: 620px; }
+.hstats > div { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; }
+.hstats svg { width: 17px; height: 17px; color: #9db4ff; }
+.hstats b { font-size: 24px; font-weight: 560; letter-spacing: -.02em; color: #eef2fb; }
+.hstats b small { font-size: 15px; color: var(--muted); font-weight: 450; }
+.hstats span { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); line-height: 1.4; margin-top: 3px; }
+@media (max-width: 560px) { .hstats { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
+.stage .btn, .getit .btn { border-radius: 999px; background: rgba(255, 255, 255, .03); border-color: rgba(157, 180, 255, .28); color: #e6ebf7; box-shadow: none; }
+.stage .btn:hover, .getit .btn:hover { background: rgba(157, 180, 255, .1); border-color: rgba(157, 180, 255, .5); }
+.stage .btn.primary, .getit .btn.primary { background: linear-gradient(180deg, #c3d3ff, #7d95ff); color: #06102a; border-color: transparent; box-shadow: 0 10px 34px -10px rgba(125, 149, 255, .85); }
+.stage .btn.primary:hover, .getit .btn.primary:hover { background: linear-gradient(180deg, #d4e0ff, #90a6ff); }
+.stage .btn.ghost, .getit .btn.ghost { border-color: transparent; background: none; }
+.honest { margin-top: 28px; font-size: 13.5px; color: var(--muted); line-height: 1.9; }
+.honest a { color: #c6d2f0; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(198, 210, 240, .35); }
+.honest a:hover { text-decoration-color: currentColor; }
+.runs { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.runs svg { width: 16px; height: 16px; color: #9db4ff; margin-top: 2px; }
+.stage .compare { background: rgba(13, 22, 42, .78); border-color: rgba(125, 149, 255, .22); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 40px 90px -40px rgba(0, 0, 0, .95), 0 0 70px -30px rgba(125, 149, 255, .4); }
+.stage .compare-head, .stage .compare-foot { background: rgba(255, 255, 255, .02); border-color: rgba(125, 149, 255, .14); }
+.stage .compare-col + .compare-col { border-color: rgba(125, 149, 255, .14); }
+.stage .status-row { background: rgba(255, 255, 255, .035); }
+
+/* The story chapters */
+.chapter { position: relative; padding: 112px 0; }
+.chapter::before { content: ""; position: absolute; z-index: -1; left: -30%; width: 160%; height: 640px; top: 34%; border-radius: 50%; border-top: 1px solid rgba(125, 149, 255, .22); box-shadow: 0 -2px 26px -6px rgba(125, 149, 255, .35); transform: rotate(-5deg); pointer-events: none; }
+.chapter.alt::before { transform: rotate(4deg); top: 18%; }
+.chapter > .wrap { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 76px; align-items: center; }
+@media (max-width: 980px) { .chapter { padding: 72px 0; } .chapter > .wrap { grid-template-columns: minmax(0, 1fr); gap: 32px; } }
+.chap { display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); margin-bottom: 18px; }
+.chap span { color: var(--brand); }
+.chap i { width: 36px; height: 1px; background: currentColor; opacity: .6; }
+.ch-copy h2, .nums h2 { font-size: clamp(34px, 4.6vw, 56px); font-weight: 600; letter-spacing: -.04em; line-height: 1.05; color: #eef2fb; }
+.ch-copy p { margin-top: 20px; font-size: 16.5px; color: #aeb9d3; max-width: 470px; }
+.go { margin-top: 26px; display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; color: #9db4ff; font-weight: 600; font-size: 15px; cursor: pointer; }
+.go:hover { text-decoration: underline; text-underline-offset: 4px; }
+.go svg { width: 16px; height: 16px; transition: transform .15s; }
+.go:hover svg { transform: translateX(3px); }
+
+.scard { border-radius: 18px; background: linear-gradient(180deg, rgba(20, 31, 58, .84), rgba(10, 17, 34, .88)); border: 1px solid rgba(125, 149, 255, .2); box-shadow: 0 40px 90px -40px rgba(0, 0, 0, .95), 0 0 70px -34px rgba(125, 149, 255, .45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); padding: 20px 22px 18px; min-width: 0; }
+.sc-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+.sc-t { display: inline-flex; gap: 8px; align-items: center; font-family: var(--mono); font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: #9db4ff; }
+.sc-t svg { width: 15px; height: 15px; }
+.sc-b { font-size: 11.5px; color: #f3cf7a; border: 1px solid rgba(243, 207, 122, .45); background: rgba(243, 207, 122, .08); padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+.srow { padding: 12px 0; border-bottom: 1px solid rgba(125, 149, 255, .1); }
+.srow-h { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.sname { display: inline-flex; align-items: center; gap: 8px; font-weight: 620; font-size: 14px; color: #e6ebf7; min-width: 0; }
+.sname svg { width: 15px; height: 15px; color: #9db4ff; }
+.sval { font-family: var(--mono); font-size: 12px; color: #9db4ff; white-space: nowrap; }
+.sdet { font-size: 12.5px; color: #8f9bb8; margin-top: 4px; overflow-wrap: anywhere; }
+.bar { height: 3px; border-radius: 3px; background: rgba(125, 149, 255, .14); margin-top: 9px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, #5a7bff, #b9ccff); transition: width .9s cubic-bezier(.2, .7, .2, 1); }
+.scard.in .bar i { width: 100%; }
+.srow.bad .bar i { background: linear-gradient(90deg, #ff6b6b, #ffb0a8); }
+.srow.bad .sval, .srow.bad .sname svg { color: #ff9a92; }
+.sres { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid; font-size: 13px; }
+.sres.good { border-color: rgba(94, 224, 154, .35); background: rgba(94, 224, 154, .07); color: #8ff0bb; }
+.sres.bad { border-color: rgba(255, 138, 130, .35); background: rgba(255, 138, 130, .07); color: #ffaaa3; }
+.sres.warn { border-color: rgba(248, 201, 90, .35); background: rgba(248, 201, 90, .07); color: #f8c95a; }
+.sres b { display: block; font-size: 15px; letter-spacing: .01em; }
+.sres span { color: #a7b2cc; }
+.sres svg { width: 20px; height: 20px; flex: none; }
+.flip { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: center; margin-top: 14px; }
+.flip > svg { width: 18px; height: 18px; color: #6f7fa6; }
+.fv { border-radius: 12px; padding: 11px 14px; border: 1px solid; }
+.fv small { display: block; font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: #8592ae; }
+.fv b { font-size: 19px; letter-spacing: .02em; }
+.fv.good { border-color: rgba(94, 224, 154, .35); background: rgba(94, 224, 154, .07); color: #8ff0bb; }
+.fv.bad { border-color: rgba(255, 138, 130, .4); background: rgba(255, 138, 130, .08); color: #ffaaa3; }
+.schips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.schips span { font-size: 11.5px; font-weight: 650; padding: 3px 9px; border-radius: 999px; color: #ffaaa3; background: rgba(255, 138, 130, .08); border: 1px solid rgba(255, 138, 130, .3); }
+.hrow { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 4px 12px; align-items: baseline; padding: 13px 0; border-bottom: 1px solid rgba(125, 149, 255, .1); }
+.hrow > small { font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: #8592ae; }
+.hrow b { font-size: 16px; font-weight: 620; color: #e6ebf7; }
+.hrow code { grid-column: 2; font-size: 11.5px; color: #8f9bb8; overflow-wrap: anywhere; }
+.hrow.now b { color: #ffaaa3; }
+.hrow.now code { color: #ff9a92; }
+.sc-f { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 12px; color: #8592ae; flex-wrap: wrap; }
+.sc-f i { width: 6px; height: 6px; border-radius: 50%; background: #7d95ff; flex: none; }
+.sc-f a { color: #9db4ff; }
+
+/* The numbers */
+.nums { position: relative; padding: 104px 0 124px; }
+.nums h2 { margin-bottom: 44px; }
+.bignums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid rgba(125, 149, 255, .28); }
+.bn { display: block; padding: 28px 22px 24px; border-right: 1px solid rgba(125, 149, 255, .12); color: inherit; transition: background .2s; }
+.bn:first-child { padding-left: 0; }
+.bn:last-child { border-right: 0; }
+.bn:hover { text-decoration: none; background: linear-gradient(180deg, rgba(125, 149, 255, .07), transparent); }
+.bn .n { font-size: clamp(52px, 7vw, 96px); font-weight: 200; letter-spacing: -.05em; line-height: 1; color: #b9ccff; white-space: nowrap; }
+.bn .n small { font-size: .4em; color: #6f7fa6; font-weight: 300; letter-spacing: -.02em; }
+.bn .l { margin-top: 14px; font-size: 13.5px; color: #aeb9d3; max-width: 250px; }
+.bn .rec { display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; font-size: 12.5px; color: #9db4ff; }
+.bn .rec svg { width: 13px; height: 13px; }
+@media (max-width: 900px) { .bignums { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bn { border-bottom: 1px solid rgba(125, 149, 255, .12); } .bn:nth-child(2) { border-right: 0; } .bn:nth-child(odd) { padding-left: 0; } }
+@media (max-width: 480px) { .bn { padding-right: 8px; } .bn:nth-child(even) { padding-left: 14px; } .bn .l { font-size: 12.5px; } }
+.nums .go { margin-top: 30px; }
+
+.nav[data-theme="dark"] { background: rgba(5, 11, 24, .96); border-bottom-color: rgba(125, 149, 255, .14); }
+.nav .btn { border-radius: 999px; }
+.nav .btn.primary { background: linear-gradient(180deg, #c3d3ff, #7d95ff); color: #06102a; border-color: transparent; }
+.nav .btn:not(.primary):not(.ghost) { background: rgba(255, 255, 255, .03); border-color: rgba(157, 180, 255, .28); }
+
+.stage :focus-visible, .getit :focus-visible, .nav :focus-visible { outline-color: #9db4ff; }
+
+/* Workbench chapter labels (in the page's own theme) */
+.sec-head .chap { margin-bottom: 12px; }
 </style>
 </head>
 <body>
 <a class="sr" href="#gate">Skip to the release gate</a>
 
-<header class="nav">
+<header class="nav" data-theme="dark">
   <div class="wrap">
     <a class="brand" href="#top" aria-label="Traceline, top of page">
       <span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17l5-6 4 3 5-8"/><circle cx="5" cy="17" r="1.6" fill="#fff"/><circle cx="19" cy="6" r="1.6" fill="#fff"/></svg></span>
@@ -423,21 +526,26 @@ footer li { padding: 3px 0; }
 </header>
 
 <main id="top">
+<div class="stage" data-theme="dark">
   <section class="hero">
+    <canvas id="field" aria-hidden="true"></canvas>
     <div class="wrap">
       <div>
-        <span class="eyebrow"><b>Live</b> Same engine as the Jira app · engine <span id="engine-version"></span></span>
-        <h1>Try to ship a release <span>that isn't ready.</span></h1>
-        <p class="lead">Traceline is a release gate for regulated software in Jira. Every requirement must be traced to a test that passed on <em>this</em> version, to the hazards it controls, and to an approval (for class B and C, from someone who didn't write it). Change anything a person could change, and see what catches it.</p>
+        <div class="over"><i></i>A release gate for regulated software in Jira</div>
+        <h1>Every requirement Done.<br>Still not <em>ready.</em></h1>
+        <p class="lead">Before a medical-device release ships, Traceline checks the trace behind every requirement: a test that passed on this version, its hazards controlled, and an approval given after the pass (for class B and C, not by its author). Try to ship one that isn't ready.</p>
+        <div class="hstats">
+          <div><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><b>{{CORRECT}}<small>/{{CASES}}</small></b><span>verdicts right on pre-registered cases, {{FALSE_READY}} false READY</span></div>
+          <div><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><b>{{GAPS_T}}<small>/{{GAPS_OF}}</small></b><span>planted gaps blocked; a "Done" gate blocks {{GAPS_STATUS}}</span></div>
+          <div><svg class="i" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg><b>{{KILLED}}<small>/{{TOTAL}}</small></b><span>safeguards: delete any one and a test fails</span></div>
+        </div>
         <div class="cta">
           <button class="btn primary lg" type="button" id="tour-start"><svg class="i" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8Z"/></svg>Take the 1-minute tour</button>
-          <a class="btn lg" href="#gate">Try to break it yourself</a>
+          <a class="btn lg" href="#gate">Break it yourself</a>
+          <a class="btn ghost lg" href="#jira">Install in Jira <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></a>
         </div>
-        <div class="assurances">
-          <span><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>No account, no install</span>
-          <span><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Runs in your browser: nothing you type is sent</span>
-          <span><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Code decides; Rovo explains</span>
-        </div>
+        <p class="honest"><a href="https://github.com/acirema792/traceline#whats-real-and-whats-sample">What's real and what's sample</a> · <a href="https://github.com/acirema792/traceline#what-isnt-finished">What isn't finished</a> · <a href="https://github.com/acirema792/traceline/blob/main/FACTS.md">Every number and its source</a></p>
+        <p class="runs"><svg class="i" viewBox="0 0 24 24"><path d="M7 11V7a5 5 0 0 1 10 0v4"/><path d="M5 11h14v10H5Z"/></svg><span>The Jira app's own engine, version <span id="engine-version"></span>, running in your browser. No account, nothing to install, nothing you type is sent.</span></p>
       </div>
       <div class="compare" aria-label="A status board compared with Traceline on the GlucoDose sample">
         <div class="compare-head"><span class="dots"><i></i><i></i><i></i></span>GlucoDose sample in Jira · release 2.4.0</div>
@@ -462,21 +570,63 @@ footer li { padding: 3px 0; }
     </div>
   </section>
 
-  <div class="proof">
+  <section class="chapter" aria-labelledby="ch1">
     <div class="wrap">
-      <div class="stat"><div class="n">{{CORRECT}}<small>/{{CASES}}</small></div><div class="l">correct verdicts, pre-registered cases</div><div class="s">{{FALSE_READY}} false READY · <a href="https://github.com/acirema792/traceline/blob/main/eval/results/latest.md">results</a></div></div>
-      <div class="stat"><div class="n">{{GAPS_T}}<small>/{{GAPS_OF}}</small></div><div class="l">planted gaps blocked</div><div class="s">A "requirements and tests Done" gate: {{GAPS_STATUS}}/{{GAPS_OF}}</div></div>
-      <div class="stat"><div class="n">{{KILLED}}<small>/{{TOTAL}}</small></div><div class="l">safeguards caught when removed</div><div class="s">Each guard deleted in turn · <a href="https://github.com/acirema792/traceline/blob/main/loop/mutation.json">run</a></div></div>
-      <div class="stat"><div class="n" id="rule-count"></div><div class="l">rules, all deterministic</div><div class="s">The model explains; it never decides</div></div>
+      <div class="ch-copy">
+        <div class="chap"><span>01</span><i></i>The chain</div>
+        <h2 id="ch1">Requirement. Control. Test. <em>Approval.</em></h2>
+        <p>Four links per requirement, checked on every release. A status says a ticket is Done; the chain says whether the release can ship.</p>
+        <button class="go" type="button" data-go="gate">Try it yourself <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></button>
+      </div>
+      <div class="scard" id="story-chain"></div>
     </div>
-  </div>
+  </section>
+
+  <section class="chapter alt" aria-labelledby="ch2">
+    <div class="wrap">
+      <div class="ch-copy">
+        <div class="chap"><span>02</span><i></i>One minute</div>
+        <h2 id="ch2">Edited one minute later. <em>Stale.</em></h2>
+        <p>A pass and an approval cover the requirement as it was. Change it afterwards and neither counts any more, while every status stays Done.</p>
+        <button class="go" type="button" data-go="stale">Try it yourself <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></button>
+      </div>
+      <div class="scard" id="story-stale"></div>
+    </div>
+  </section>
+
+  <section class="chapter" aria-labelledby="ch3">
+    <div class="wrap">
+      <div class="ch-copy">
+        <div class="chap"><span>03</span><i></i>One entry</div>
+        <h2 id="ch3">One run moved. <em>Not valid.</em></h2>
+        <p>Sign-off seals the evidence in a hash chain signed with Ed25519. Change one field afterwards and the record fails, checked here in your browser.</p>
+        <button class="go" type="button" data-go="forge">Try it yourself <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></button>
+      </div>
+      <div class="scard" id="story-forge"></div>
+    </div>
+  </section>
+
+  <section class="nums" aria-labelledby="ch4">
+    <div class="wrap">
+      <div class="chap"><span>04</span><i></i>The numbers</div>
+      <h2 id="ch4">Every figure, from its <em>record.</em></h2>
+      <div class="bignums">
+        <a class="bn" href="https://github.com/acirema792/traceline/blob/main/eval/results/latest.json"><div class="n">{{CORRECT}}<small>/{{CASES}}</small></div><div class="l">verdicts right on cases written before the results, {{FALSE_READY}} false READY</div><span class="rec">record <svg class="i" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></span></a>
+        <a class="bn" href="https://github.com/acirema792/traceline/blob/main/eval/results/latest.md"><div class="n">{{GAPS_T}}<small>/{{GAPS_OF}}</small></div><div class="l">planted gaps blocked; a gate that checks "requirements and tests Done" blocks {{GAPS_STATUS}}</div><span class="rec">record <svg class="i" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></span></a>
+        <a class="bn" href="https://github.com/acirema792/traceline/blob/main/loop/mutation.json"><div class="n">{{KILLED}}<small>/{{TOTAL}}</small></div><div class="l">safeguards caught: each one deleted in turn, and a test failed every time</div><span class="rec">record <svg class="i" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></span></a>
+        <a class="bn" href="https://github.com/acirema792/traceline/blob/main/src/engine/evaluate.ts"><div class="n" id="rule-count"></div><div class="l">rules, all deterministic code. The model explains; it never decides</div><span class="rec">source <svg class="i" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></span></a>
+      </div>
+      <a class="go" href="https://github.com/acirema792/traceline/blob/main/FACTS.md">See every number and its source <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></a>
+    </div>
+  </section>
+</div>
 
   <!-- ===================== GATE ===================== -->
   <section class="block" id="gate">
     <div class="wrap">
       <div class="sec-head">
         <div>
-          <div class="kicker"><i>1</i>The release gate</div>
+          <div class="chap"><span>05</span><i></i>Break it</div>
           <h2>Break release <span id="base-name"></span>. Watch the chain.</h2>
           <p>An infusion pump release with three requirements (safety classes C, B and A), their tests, one hazard and its risk control. It starts clean. Each switch on the left changes the release data the way a person or a mistake could; turn on any combination.</p>
         </div>
@@ -549,7 +699,7 @@ footer li { padding: 3px 0; }
     <div class="wrap">
       <div class="sec-head">
         <div>
-          <div class="kicker"><i>2</i>The signed record</div>
+          <div class="chap"><span>06</span><i></i>Forge it</div>
           <h2>Then try to forge the evidence.</h2>
           <p>When someone signs off a release, Traceline seals every requirement, test run, link, approval and the verdict into a hash chain signed with the site's Ed25519 key. This is the clean release above, sealed with a key whose private half was thrown away. Change anything.</p>
         </div>
@@ -592,7 +742,7 @@ footer li { padding: 3px 0; }
     <div class="wrap">
       <div class="sec-head">
         <div>
-          <div class="kicker"><i>3</i>How it decides</div>
+          <div class="chap"><span>07</span><i></i>How it decides</div>
           <h2>Four links per requirement. Every one checked, every time.</h2>
           <p>IEC 62304 asks for traceability from requirement to risk control to verification, and for release only when it holds. Traceline checks the whole chain on every release, with rules written as code.</p>
         </div>
@@ -610,17 +760,17 @@ footer li { padding: 3px 0; }
       </div>
 
       <!-- ===================== GET IT ===================== -->
-      <div class="getit" id="jira">
+      <div class="getit" id="jira" data-theme="dark">
         <div>
-          <h2>Run it on your own Jira.</h2>
-          <p>Traceline is a Forge app that runs on Atlassian's own infrastructure, eligible for Runs on Atlassian: no servers of ours and no outside network calls. The sample project is one click away, even on an empty site.</p>
+          <h2>Run this on your own <em>releases.</em></h2>
+          <p>Traceline is a Forge app on Atlassian's own infrastructure, eligible for Runs on Atlassian: no servers of ours and no outside network calls. The sample project is one click away, even on an empty site.</p>
           <div class="cta">
-            <a class="btn lg" href="https://github.com/acirema792/traceline/blob/main/JUDGES.md">Setup and review guide</a>
-            <a class="btn ghost lg" href="https://github.com/acirema792/traceline">Source code</a>
+            <a class="btn primary lg" href="https://github.com/acirema792/traceline/blob/main/JUDGES.md">Setup and review guide <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></a>
+            <a class="btn lg" href="https://github.com/acirema792/traceline">Source code</a>
           </div>
         </div>
         <ol>
-          <li><span>Install from the link on the Devpost page onto a Jira Cloud site where you are an admin (a <a style="color:#fff;text-decoration:underline" href="https://www.atlassian.com/ondemand/signup/form?developer=true">free developer site</a> works).</span></li>
+          <li><span>Install from the link on the Devpost page onto a Jira Cloud site where you are an admin (a <a href="https://www.atlassian.com/ondemand/signup/form?developer=true">free developer site</a> works).</span></li>
           <li><span>In Jira's sidebar open <b>Apps → Traceline</b> and click <b>Create the GlucoDose sample project</b>.</span></li>
           <li><span>Open Traceline in the sample: release 2.4.0 is blocked with 12 gaps, although every requirement and test is Done.</span></li>
         </ol>

@@ -229,6 +229,55 @@ describe('the trace picture (tracePicture) and the page text around it', () => {
     expect(html).toContain(`${ev.gapsBlocked.traceline}<small>/${ev.gapsBlocked.of}</small>`);
     expect(html).toContain(`${last.killed}<small>/${last.total}</small>`);
   });
+
+  it('computes the "one minute" story card from the engine: READY before, BLOCKED after, by the staleness rules', () => {
+    const s = web.storyStale();
+    expect(s.before).toBe('READY');
+    expect(s.after).toBe('BLOCKED');
+    const after0 = evaluateRelease(web.withTampers([0]), undefined, web.NOW);
+    const engineRules = [...new Set([...after0.releaseFindings, ...after0.requirements.flatMap((q) => q.findings)].map((f) => f.rule))];
+    expect([...s.rules].sort()).toEqual(engineRules.sort());
+    expect(s.rules).toEqual(expect.arrayContaining(['APPROVAL_STALE', 'STALE_VERIFICATION']));
+    const B: any = web.BASE;
+    const link = B.links.find((l: any) => l.to === s.key && l.type === 'verifies');
+    const test = B.tests.find((t: any) => t.key === link.from);
+    const ap = B.approvals.find((a: any) => a.requirementKey === s.key);
+    expect(s.test).toBe(test.key);
+    expect(s.passedOn).toBe(test.runs[0].version);
+    expect(s.passedOn).toBe(B.version);
+    expect(s.approver).toBe(B.people.find((p: any) => p.accountId === ap.approverId).displayName);
+    expect(s.approver).not.toBe(B.people.find((p: any) => p.accountId === B.requirements[0].authorId).displayName);
+    expect(Date.parse(s.editedAt) - Date.parse(s.approvedAt)).toBe(60_000);
+    expect(Date.parse(s.passedAt)).toBeLessThan(Date.parse(s.approvedAt));
+    const after = evaluateRelease(web.withTampers([0]), undefined, web.NOW);
+    expect(s.gaps).toBe(web.gapsToClose(after));
+  });
+
+  it('computes the "one entry" story card from the record: stored hash differs from the data now, and the verifier names that entry', () => {
+    const s = web.storyForgery();
+    expect(s.total).toBe(SAMPLE.entries.length);
+    expect(SAMPLE.entries[s.index].id).toBe(s.id);
+    expect(s.stored).toBe(SAMPLE.entries[s.index].hash);
+    expect(s.recomputed).not.toBe(s.stored);
+    expect([s.signedVersion, s.nowVersion]).toEqual(['3.1.0', '3.0.2']);
+    expect(verifyRecord(copy(s.record), CLI_KEY).brokenAt).toBe(s.id);
+  });
+
+  it('links only to files and README sections that exist', () => {
+    const html = readFileSync(join(root, 'docs/index.html'), 'utf8');
+    const files = [...html.matchAll(/github\.com\/acirema792\/traceline\/blob\/main\/([^"#?]+)/g)].map((m) => m[1]);
+    expect(files.length).toBeGreaterThan(4);
+    // Links the page script builds (the story cards) as well as the ones in the template.
+    const main = readFileSync(join(root, 'playground/main.ts'), 'utf8');
+    const built = [...main.matchAll(/\$\{GH\}([^`'"]+)/g)].map((m) => m[1]);
+    expect(built.length).toBeGreaterThanOrEqual(3);
+    for (const f of new Set([...files, ...built])) expect(() => readFileSync(join(root, f)), f).not.toThrow();
+    const slug = (h: string) => h.toLowerCase().replace(/[^a-z0-9 -]/g, '').trim().replace(/ /g, '-');
+    const anchors = new Set(readFileSync(join(root, 'README.md'), 'utf8').split('\n').filter((l) => /^#{1,4} /.test(l)).map((l) => slug(l.replace(/^#+ /, ''))));
+    const used = [...html.matchAll(/github\.com\/acirema792\/traceline#([a-z0-9-]+)/g)].map((m) => m[1]);
+    expect(used.length).toBe(2);
+    for (const a of used) expect(anchors.has(a), a).toBe(true);
+  });
 });
 
 describe('the trace picture on data shaped like a real Jira site (review findings)', () => {

@@ -4,7 +4,7 @@
 
 import {
   BASE, cheated, ENGINE_VERSION, evaluate, gapsToClose, RECORD_CHEATS, RULE_FIX, RULE_LABEL, SAMPLE_KEY_ID, SAMPLE_RECORD,
-  TAMPERS, checkRecordText, tracePicture, withTampers, ATTACK_NOTES, CHEAT_NOTES,
+  TAMPERS, checkRecordText, tracePicture, withTampers, ATTACK_NOTES, CHEAT_NOTES, storyStale, storyForgery,
   type Finding, type LinkName, type RecordView, type ReleaseRecord, type ReleaseResult, type ReleaseSnapshot, type RuleId,
 } from './core';
 
@@ -41,6 +41,9 @@ const ICONS: Record<string, string[]> = {
   arrow: ['M5 12h14', 'M13 6l6 6-6 6'],
   sun: ['M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z', 'M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'],
   moon: ['M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z'],
+  out: ['M7 17 17 7', 'M8 7h9v9'],
+  chain: ['M9 17H7A5 5 0 0 1 7 7h2', 'M15 7h2a5 5 0 0 1 0 10h-2', 'M8 12h8'],
+  clock: ['M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', 'M12 7v5l3 2'],
 };
 function icon(name: string): SVGSVGElement {
   const NS = 'http://www.w3.org/2000/svg';
@@ -492,6 +495,211 @@ function showStep(n: number) {
 let tourReturn: HTMLElement | null = null;
 function endTour() { $('tour').hidden = true; step = -1; tourReturn?.focus({ preventScroll: true }); tourReturn = null; }
 
+
+// ---------- The story cards (chapters 01–03): each one computed by the engine or verifier on load ----------
+
+const GH = 'https://github.com/acirema792/traceline/blob/main/';
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const when = (iso: string) => {
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} · ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+};
+
+function cardHead(ic: string, title: string, badge: string) {
+  const h = el('div', 'sc-h');
+  const t = el('span', 'sc-t'); t.append(icon(ic), el('span', '', title));
+  h.append(t, el('span', 'sc-b', badge));
+  return h;
+}
+function cardFoot(text: string, href: string, label: string) {
+  const f = el('div', 'sc-f');
+  const a = el('a', '', label); a.href = href; a.append(icon('out'));
+  a.querySelector('svg')!.setAttribute('style', 'width:12px;height:12px;vertical-align:-1px;margin-left:3px');
+  f.append(el('i'), el('span', '', text), a);
+  return f;
+}
+function srow(ic: string, name: string, val: string, det: string, bad = false, delay = 0) {
+  const r = el('div', `srow${bad ? ' bad' : ''}`);
+  const h = el('div', 'srow-h');
+  const n = el('span', 'sname'); n.append(icon(ic), el('span', '', name));
+  h.append(n, el('span', 'sval', val));
+  const bar = el('div', 'bar'); const fill = el('i'); fill.style.transitionDelay = `${delay}ms`; bar.append(fill);
+  r.append(h, bar);
+  if (det) r.append(el('div', 'sdet', det));
+  return r;
+}
+function sres(tone: 'good' | 'bad' | 'warn', word: string, detail: string) {
+  const b = el('div', `sres ${tone}`);
+  const t = el('div'); t.append(el('b', '', word), el('span', '', detail));
+  b.append(icon(tone === 'good' ? 'check' : tone === 'bad' ? 'ban' : 'help'), t);
+  return b;
+}
+
+function storyChain() {
+  const r = evaluate(BASE);
+  const row = tracePicture(BASE, r).rows[0];
+  const box = $('story-chain');
+  box.append(cardHead('chain', `Trace chain · ${row.key}`, 'Sample · checked live'));
+  (['requirement', 'control', 'test', 'approval'] as LinkName[]).forEach((name, i) => {
+    const l = row.links[name];
+    box.append(srow(LINK_LABEL[name][1], LINK_LABEL[name][0], l.state === 'ok' ? 'traced' : l.state === 'none' ? 'not needed' : 'gap',
+      `${l.title} · ${l.lines.join(' · ')}`, l.state === 'gap', i * 220));
+  });
+  box.append(sres(r.verdict === 'READY' ? 'good' : 'bad', r.verdict,
+    `${r.projectKey} ${r.version}: ${r.counts.traced} of ${r.counts.total} requirements traced`));
+  box.append(cardFoot(`The clean release below · engine ${ENGINE_VERSION}`, `${GH}eval/cases.json`, 'data'));
+}
+
+function storyStaleCard() {
+  const s = storyStale();
+  const box = $('story-stale');
+  box.append(cardHead('clock', `Sign-off · ${s.key}`, 'Sample · checked live'));
+  box.append(srow('flask', `${s.test} passed on ${s.passedOn}`, when(s.passedAt), '', false, 0));
+  box.append(srow('user', `Approved by ${s.approver}`, when(s.approvedAt), '', false, 220));
+  box.append(srow('edit', `${s.key} text edited`, when(s.editedAt), 'Status still Done', true, 440));
+  const flip = el('div', 'flip');
+  const fv = (tone: string, k: string, v: string) => { const d = el('div', `fv ${tone}`); d.append(el('small', '', k), el('b', '', v)); return d; };
+  flip.append(fv(s.before === 'READY' ? 'good' : 'bad', 'Before', s.before), icon('arrow'), fv(s.after === 'READY' ? 'good' : 'bad', 'After', s.after));
+  const chips = el('div', 'schips');
+  for (const x of s.rules) chips.append(el('span', '', RULE_LABEL[x]));
+  box.append(flip, chips);
+  box.append(cardFoot(`The first switch below · ${s.gaps} gap${s.gaps === 1 ? '' : 's'} to close`, `${GH}eval/tamper.ts`, 'change'));
+}
+
+async function storyForgeCard() {
+  const s = storyForgery();
+  const box = $('story-forge');
+  box.append(cardHead('lock', 'Signed record', 'Sample · checked live'));
+  const hrow = (cls: string, k: string, v: string, h: string) => {
+    const d = el('div', `hrow${cls}`); d.append(el('small', '', k), el('b', '', v), el('code', '', h)); return d;
+  };
+  box.append(hrow('', 'Signed', `${s.id} · PASS on ${s.signedVersion}`, `sha256 ${s.stored.slice(0, 24)}…`));
+  box.append(hrow(' now', 'Now', `${s.id} · PASS on ${s.nowVersion}`, `sha256 ${s.recomputed.slice(0, 24)}…`));
+  const slot = el('div'); slot.append(sres('warn', 'Checking…', ''));
+  box.append(slot);
+  box.append(cardFoot('Ed25519 and SHA-256, checked in your browser', `${GH}eval/records/sample-record.json`, 'record'));
+  if (!globalThis.crypto?.subtle) { slot.replaceChildren(sres('warn', 'Not checked here', 'This page needs https for Web Crypto.')); return; }
+  const v = await checkRecordText(JSON.stringify(s.record), SAMPLE_KEY_ID);
+  slot.replaceChildren(v.tone === 'bad'
+    ? sres('bad', 'Not valid', v.brokenAt === s.id ? `Entry ${s.index + 1} of ${s.total} no longer matches its hash, so nothing can be signed off on it.` : v.problems[0] ?? '')
+    : sres('warn', v.tone === 'good' ? 'Unexpectedly valid' : 'Not checked here', v.label));
+}
+
+function buildStory() {
+  for (const [f, id] of [[storyChain, 'story-chain'], [storyStaleCard, 'story-stale'], [storyForgeCard, 'story-forge']] as const) {
+    // Sync or async, a card that fails shows a note instead of staying empty.
+    Promise.resolve().then(() => (f as () => unknown)()).catch(() => $(id).replaceChildren(el('p', 'sdet', 'This card could not be computed here; the sections below still work.')));
+  }
+  const cards = document.querySelectorAll('.scard');
+  if (!('IntersectionObserver' in window)) { cards.forEach((c) => c.classList.add('in')); return; }
+  const io = new IntersectionObserver((xs) => { for (const x of xs) if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } }, { threshold: 0.35 });
+  cards.forEach((c) => io.observe(c));
+}
+
+// ---------- The hero's moving trace graph (decoration only; still when motion is reduced) ----------
+
+function startField() {
+  const cv = document.getElementById('field') as HTMLCanvasElement | null;
+  const ctx = cv?.getContext('2d');
+  if (!cv || !ctx) return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  type P = { x: number; y: number; vx: number; vy: number; r: number; hub: boolean; label?: string };
+  const LABELS = ['verifies · EV-11 → EV-1', 'PASS on 3.1.0', 'controls · EV-21', 'approved after the pass', 'sha256 chained', 'Ed25519 signed'];
+  const D = 150;
+  let pts: P[] = []; let W = 0; let H = 0;
+  let gap: { a: number; b: number; t0: number } | null = null;
+  let nextGap = 1200;
+  const size = () => {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    seed = 7;
+    const n = Math.max(28, Math.min(110, Math.round((W * H) / 12500)));
+    let li = 0;
+    pts = Array.from({ length: n }, (_, i) => {
+      const hub = i % 9 === 4;
+      const x = W * (0.35 + 0.65 * rnd());
+      return { x, y: rnd() * H, vx: (rnd() - 0.5) * 0.16, vy: (rnd() - 0.5) * 0.16, r: 1 + rnd() * 1.3, hub, label: hub && x > W * 0.55 ? LABELS[li++ % LABELS.length] : undefined };
+    });
+  };
+  const draw = (t: number) => {
+    ctx.clearRect(0, 0, W, H);
+    ctx.lineWidth = 0.7;
+    for (let i = 0; i < pts.length; i++) {
+      for (let j = i + 1; j < pts.length; j++) {
+        const dx = pts[i].x - pts[j].x; const dy = pts[i].y - pts[j].y; const d2 = dx * dx + dy * dy;
+        if (d2 > D * D) continue;
+        ctx.strokeStyle = `rgba(125,149,255,${(1 - Math.sqrt(d2) / D) * 0.32})`;
+        ctx.beginPath(); ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pts[j].x, pts[j].y); ctx.stroke();
+      }
+    }
+    if (!still && !gap && t > nextGap) {
+      const a = Math.floor(rnd() * pts.length);
+      let b = -1; let best = D * D;
+      pts.forEach((q, j) => { const d2 = (q.x - pts[a].x) ** 2 + (q.y - pts[a].y) ** 2; if (j !== a && d2 < best && d2 > 900) { best = d2; b = j; } });
+      if (b >= 0) gap = { a, b, t0: t };
+      nextGap = t + 2600;
+    }
+    if (gap) {
+      const age = (t - gap.t0) / 1800;
+      if (age > 1) gap = null;
+      else {
+        const p = pts[gap.a]; const q = pts[gap.b]; const al = Math.sin(age * Math.PI);
+        ctx.strokeStyle = `rgba(255,107,107,${0.9 * al})`; ctx.lineWidth = 1.4; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); ctx.setLineDash([]);
+        const mx = (p.x + q.x) / 2; const my = (p.y + q.y) / 2;
+        ctx.beginPath(); ctx.moveTo(mx - 4, my - 4); ctx.lineTo(mx + 4, my + 4); ctx.moveTo(mx + 4, my - 4); ctx.lineTo(mx - 4, my + 4); ctx.stroke();
+        ctx.lineWidth = 0.7;
+      }
+    }
+    ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+    const placed: number[][] = [];
+    for (const p of pts) {
+      ctx.fillStyle = 'rgba(185,204,255,.85)';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      if (p.hub) {
+        ctx.strokeStyle = 'rgba(157,180,255,.45)';
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 5, 0, Math.PI * 2); ctx.stroke();
+        const lw = p.label ? ctx.measureText(p.label).width : 0;
+        const box = [p.x + 6, p.y - 10, p.x + 14 + lw, p.y + 8];
+        const clear = !placed.some((q) => box[0] < q[2] && q[0] < box[2] && box[1] < q[3] && q[1] < box[3]);
+        if (p.label && clear && box[2] < W - 8) { placed.push(box); ctx.fillStyle = 'rgba(157,180,255,.55)'; ctx.fillText(p.label, p.x + 10, p.y + 3); }
+      }
+    }
+  };
+  const move = () => {
+    for (const p of pts) {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < -20) p.x = W + 20; else if (p.x > W + 20) p.x = -20;
+      if (p.y < -20) p.y = H + 20; else if (p.y > H + 20) p.y = -20;
+    }
+  };
+  size(); draw(0);
+  let resizeT: number | undefined;
+  window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = window.setTimeout(() => { size(); draw(performance.now()); }, 150); });
+  if (still) return;
+  let raf = 0; let shown = true;
+  const loop = (t: number) => { move(); draw(t); raf = requestAnimationFrame(loop); };
+  const run = () => { cancelAnimationFrame(raf); if (shown && !document.hidden) raf = requestAnimationFrame(loop); };
+  if ('IntersectionObserver' in window) new IntersectionObserver((xs) => { shown = xs[0].isIntersecting; run(); }).observe(cv);
+  document.addEventListener('visibilitychange', run);
+  run();
+}
+
+function setupChapterLinks() {
+  const to = (id: string) => $(id).scrollIntoView({ behavior: smooth(), block: 'start' });
+  document.querySelectorAll<HTMLButtonElement>('[data-go]').forEach((b) => b.addEventListener('click', () => {
+    const g = b.dataset.go;
+    if (g === 'gate') { resetGate(); selectTab('tab-trace'); to('gate'); }
+    else if (g === 'stale') { only(0); selectTab('tab-trace'); to('gate'); }
+    else if (g === 'forge') { applyCheat(0); to('record'); }
+  }));
+}
+
 // ---------- Theme ----------
 
 function setupTheme() {
@@ -549,6 +757,9 @@ function start() {
   $('record-json').addEventListener('input', later);
   $('record-key').addEventListener('input', later);
 
+  startField();
+  buildStory();
+  setupChapterLinks();
   $('tour-start').addEventListener('click', () => showStep(0));
   $('tour-next').addEventListener('click', () => (step >= STEPS.length - 1 ? endTour() : showStep(step + 1)));
   $('tour-back').addEventListener('click', () => showStep(step - 1));

@@ -238,3 +238,40 @@ export const CHEAT_NOTES: Array<{ icon: string; how: string }> = [
   { icon: 'trash', how: 'Delete the hazard from the evidence.' },
   { icon: 'edit', how: 'Edit the stored verdict.' },
 ];
+
+// ---------- The story cards at the top of the page (computed, never typed in; a test holds them) ----------
+
+const rulesIn = (r: ReleaseResult) => [...new Set([...r.releaseFindings, ...r.requirements.flatMap((q) => q.findings)].map((f) => f.rule))] as RuleId[];
+
+/** Chapter 2: the first change (EV-1 edited one minute after its approval), before and after. */
+export function storyStale() {
+  const B: any = BASE;
+  const snap: any = withTampers([0]);
+  const before = evaluate(BASE);
+  const after = evaluate(snap);
+  const req = B.requirements[0];
+  const link = B.links.find((l: any) => l.to === req.key && l.type === 'verifies');
+  const test = B.tests.find((t: any) => t.key === link.from);
+  const approval = B.approvals.find((a: any) => a.requirementKey === req.key);
+  const approver = B.people.find((p: any) => p.accountId === approval.approverId);
+  return {
+    key: req.key, version: B.version, test: test.key, passedOn: test.runs[0].version, passedAt: test.runs[0].executedAt,
+    approver: approver?.displayName ?? approval.approverId, approvedAt: approval.approvedAt,
+    editedAt: snap.requirements[0].changedAt,
+    before: before.verdict, after: after.verdict, gaps: gapsToClose(after), rules: rulesIn(after),
+  };
+}
+
+/** Chapter 3: the first record forgery, the entry it touches, its stored hash and the hash its data has now. */
+export function storyForgery() {
+  const record = cheated(0);
+  const id = 'test/EV-11';
+  const index = record.entries.findIndex((e) => e.id === id);
+  const again = chain(record.entries.map((e) => ({ id: e.id, data: e.data })));
+  return {
+    record, id, index, total: record.entries.length,
+    signedVersion: (SAMPLE_RECORD.entries[index].data as any).runs[0].version as string,
+    nowVersion: (record.entries[index].data as any).runs[0].version as string,
+    stored: record.entries[index].hash, recomputed: again[index].hash,
+  };
+}
