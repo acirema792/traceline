@@ -38,7 +38,7 @@ Updated: 2026-12-17T18:20Z
 - After that deploy: Devpost story and SUBMISSION.md mention the rule (not before it is live).
 - FACTS.md (protected): add the signed record's numbers (8/8 forgeries) and its live check. Needs the person's OK.
 - F41 S3 (engine): ties between same-timestamp runs or approvals, and duplicate links, are broken by input order. Fix touches the engine and the eval: needs the person's OK.
-- Record the video on GLU5 (video-script.md, outside the repo; scene 6b uses GLU5-15), upload to YouTube as Public, add the URL to Devpost. Captions/transcript need the 6b line.
+- Record the video on GLU5 (video-script.md, outside the repo; scene 6b uses GLU5-15; scene 9 ends on the playground, tab 7), upload to YouTube as Public (Devpost refuses unlisted), add the URL to Devpost. Transcript, captions and chapters now include 5b, 6b and the playground (2026-12-17).
 - Devpost: country, survey questions, eligibility boxes, then Submit (the person's click), by 2026-12-21. Then `git tag submission`.
 - MCP tools called from an external MCP client: needs the person's OAuth.
 - A practitioner interview, if one can be had (never invented).
