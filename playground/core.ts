@@ -5,7 +5,7 @@
 // command-line verifier.
 
 import { evaluateRelease, gapsToClose, ENGINE_VERSION } from '../src/engine/evaluate';
-import type { ReleaseResult, ReleaseSnapshot } from '../src/engine/types';
+import type { Finding, ReleaseResult, ReleaseSnapshot, RuleId } from '../src/engine/types';
 import { canonical, chain, signedPayload, verifyRecord, type ReleaseRecord, type Verification } from '../src/record/record';
 import { RULE_FIX, RULE_LABEL } from '../src/frontend/labels';
 import { applyOps, NOW, TAMPERS, type Op } from '../eval/tamper';
@@ -14,7 +14,7 @@ import cases from '../eval/cases.json';
 import sampleRecord from '../eval/records/sample-record.json';
 
 export { ENGINE_VERSION, gapsToClose, RULE_FIX, RULE_LABEL, TAMPERS, NOW, canonical };
-export type { Op, ReleaseResult, ReleaseSnapshot, ReleaseRecord, Verification };
+export type { Finding, Op, ReleaseResult, ReleaseSnapshot, ReleaseRecord, RuleId, Verification };
 
 /** The eval's clean release: READY until something is changed. */
 export const BASE: ReleaseSnapshot = (cases as any).base;
@@ -64,7 +64,16 @@ export function cheated(i: number): ReleaseRecord {
 
 // ---------- What the page shows for a record (kept here so tests can hold it) ----------
 
-export interface RecordView { tone: 'good' | 'bad' | 'warn'; label: string; problems: string[] }
+export interface RecordView {
+  tone: 'good' | 'bad' | 'warn';
+  label: string;
+  problems: string[];
+  /** Header fields as text, for the certificate (absent when the input isn't a record object). */
+  header?: { project: string; version: string; meaning: string; verdict: string; signer: string; date: string; keyId: string; head: string; gaps: string };
+  /** The record's entries as given, and the first one the verifier found off the signed chain. */
+  entries?: Array<{ id: string; hash: string }>;
+  brokenAt?: string;
+}
 
 let ed25519: Promise<boolean> | undefined;
 /** Whether this browser's Web Crypto can check Ed25519 (asked once, with the sample's public key). */
@@ -98,7 +107,134 @@ export async function checkRecordText(text: string, keyText: string): Promise<Re
   const t = (x: unknown) => (typeof x === 'string' ? x : JSON.stringify(x) ?? String(x));
   const sig = r.signer && typeof r.signer === 'object' ? r.signer.displayName : undefined;
   const about = `${t(r.projectKey)} ${t(r.version)}, “${t(r.meaning)}”, ${t(r.verdict)}, signed by ${t(sig)} on ${t(r.createdAt).slice(0, 10)}`;
-  if (!v.valid) return bad(`NOT VALID: ${about}`, v.problems);
-  return key ? { tone: 'good', label: `VALID: ${about}`, problems: [] }
-    : { tone: 'warn', label: `NOT CHECKED: consistent, but no key id given: ${about}`, problems: [] };
+  const header = { project: t(r.projectKey), version: t(r.version), meaning: t(r.meaning), verdict: t(r.verdict), signer: t(sig),
+    date: t(r.createdAt).slice(0, 10), keyId: t(r.keyId), head: t(r.head), gaps: t(r.gaps) };
+  const entries = Array.isArray(r.entries)
+    ? r.entries.map((e: any) => ({ id: e && typeof e === 'object' ? t(e.id) : t(e), hash: e && typeof e === 'object' ? t(e.hash) : '' }))
+    : undefined;
+  const extra = { header, entries, brokenAt: v.brokenAt };
+  if (!v.valid) return { ...bad(`NOT VALID: ${about}`, v.problems), ...extra };
+  return key ? { tone: 'good', label: `VALID: ${about}`, problems: [], ...extra }
+    : { tone: 'warn', label: `NOT CHECKED: consistent, but no key id given: ${about}`, problems: [], ...extra };
 }
+
+// ---------- The trace picture (kept here so tests can hold it) ----------
+
+export type LinkName = 'requirement' | 'control' | 'test' | 'approval';
+export type LinkState = 'ok' | 'gap' | 'unknown' | 'none';
+export interface TraceLink { state: LinkState; title: string; lines: string[]; findings: Finding[] }
+export interface TraceRow { key: string; summary: string; safetyClass: string; verdict: string; links: Record<LinkName, TraceLink> }
+export interface TracePicture { rows: TraceRow[]; loose: Finding[] }
+
+const LINK_OF: Partial<Record<RuleId, LinkName>> = {
+  NO_TEST: 'test', TEST_NOT_PASSED: 'test', TEST_WRONG_VERSION: 'test', STALE_VERIFICATION: 'test',
+  NO_RISK_CONTROL_LINK: 'control', HAZARD_CONTROL_UNVERIFIED: 'control',
+  NO_APPROVAL: 'approval', SELF_APPROVAL: 'approval', APPROVER_NOT_AUTHORIZED: 'approval', APPROVAL_STALE: 'approval',
+  APPROVED_BEFORE_VERIFIED: 'approval', OPEN_ANOMALY_NO_RATIONALE: 'requirement', SCOPE_REMOVED: 'requirement',
+};
+// Non-breaking hyphens, so a date never wraps in the middle.
+const day = (iso: unknown) => (typeof iso === 'string' ? iso.slice(0, 10).replace(/-/g, '\u2011') : '');
+
+/**
+ * Lays the engine's result out as one chain per requirement: requirement → risk control → test → approval.
+ * It only places findings; it never decides. A finding it can't place goes to `loose`, so nothing is hidden.
+ */
+export function tracePicture(snap: ReleaseSnapshot, r: ReleaseResult): TracePicture {
+  const S: any = snap;
+  const arr = (x: unknown) => (Array.isArray(x) ? x : []);
+  const person = (id: string) => arr(S.people).find((p: any) => p?.accountId === id);
+  // Keys that name a test or a hazard: issues of those kinds, and anything linked as one (a linked
+  // test that can't be read is still a test link).
+  const testKeys = new Set([...arr(S.tests).map((t: any) => t?.key), ...arr(S.links).filter((l: any) => l?.type === 'verifies').map((l: any) => l.from)]);
+  const hazardKeys = new Set([...arr(S.hazards).map((h: any) => h?.key), ...arr(S.links).filter((l: any) => l?.type === 'mitigates').map((l: any) => l.from)]);
+  const reqKeys = new Set(r.requirements.map((q) => q.key));
+  const rows: TraceRow[] = r.requirements.map((q) => {
+    // The engine's own list of hazards this requirement controls (controlledBy and "mitigates" links alike).
+    const hz = arr(q.hazards).map((k: any) => arr(S.hazards).find((h: any) => h?.key === k) ?? { key: k, summary: 'hazard' });
+    const verifying = arr(S.links).filter((l: any) => l?.to === q.key && l?.type === 'verifies').map((l: any) => l.from);
+    const tests = arr(S.tests).filter((t: any) => verifying.includes(t?.key));
+    const approvals = arr(S.approvals).filter((a: any) => a?.requirementKey === q.key);
+    const req: any = arr(S.requirements).find((x: any) => x?.key === q.key) ?? {};
+    return {
+      key: q.key, summary: q.summary, safetyClass: q.safetyClass, verdict: q.verdict,
+      links: {
+        requirement: { state: 'ok', title: `${q.key} · class ${q.safetyClass}`, lines: [q.summary, `Last changed ${day(req.changedAt)}`], findings: [] },
+        control: hz.length
+          ? { state: 'ok', title: hz.map((h: any) => String(h.key)).join(', '), lines: hz.map((h: any) => `Controls “${String(h.summary)}”`), findings: [] }
+          : { state: 'none', title: 'No hazard', lines: ['Not a risk control'], findings: [] },
+        test: tests.length
+          ? { state: 'ok', title: tests.map((t: any) => String(t.key)).join(', '), lines: tests.map((t: any) => {
+              const runs = arr(t.runs).filter((x: any) => x && typeof x === 'object')
+                .sort((a: any, b: any) => (Date.parse(b.executedAt) || 0) - (Date.parse(a.executedAt) || 0));
+              // The newest run on this release's version, as the engine reads it; else the newest run at all.
+              const last = runs.find((x: any) => x.version === S.version) ?? runs[0];
+              return last ? `${String(last.result)} on ${String(last.version)} · ${day(last.executedAt)}` : 'Never run';
+            }), findings: [] }
+          : { state: 'ok', title: 'No verifying test', lines: [verifying.length ? 'Linked test not found' : 'Nothing linked with “verifies”'], findings: [] },
+        approval: approvals.length
+          ? { state: 'ok', title: approvals.map((a: any) => String(person(a.approverId)?.displayName ?? a.approverId)).join(', '), lines: approvals.map((a: any) => {
+              const p = person(a.approverId);
+              return `${p ? arr(p.roles).join(', ') || 'no role' : 'unknown account'} · ${day(a.approvedAt)}`;
+            }), findings: [] }
+          : { state: 'ok', title: 'Not approved', lines: ['No approval recorded'], findings: [] },
+      },
+    };
+  });
+  const byKey = new Map(rows.map((x) => [x.key, x]));
+  const loose: Finding[] = [];
+  const place = (row: TraceRow | undefined, name: LinkName, f: Finding) => {
+    if (!row) return false;
+    const link = row.links[name];
+    link.findings.push(f);
+    const st: LinkState = f.kind === 'INCONCLUSIVE' ? 'unknown' : 'gap';
+    if (link.state !== 'gap') link.state = st;
+    return true;
+  };
+  for (const f of [...r.requirements.flatMap((q) => q.findings), ...r.releaseFindings]) {
+    let name = LINK_OF[f.rule];
+    if (!name) { // UNREADABLE: the link it names
+      name = f.evidence.some((k) => testKeys.has(k)) ? 'test' : f.evidence.some((k) => hazardKeys.has(k)) ? 'control' : 'requirement';
+    }
+    if (reqKeys.has(f.subject)) { place(byKey.get(f.subject), name, f); continue; }
+    // A hazard finding belongs to the requirements that control it: those in its evidence, or else
+    // those the engine lists as controlling the hazard it names.
+    let owners = f.evidence.filter((k) => reqKeys.has(k));
+    if (!owners.length) {
+      const named = new Set([f.subject, ...f.evidence]);
+      owners = r.requirements.filter((q) => arr(q.hazards).some((h: any) => named.has(h))).map((q) => q.key);
+    }
+    if (owners.length) { owners.forEach((k) => place(byKey.get(k), name!, f)); continue; }
+    loose.push(f);
+  }
+  // A requirement that can't be read is not checked further, so its other links can't be called traced.
+  for (const row of rows) {
+    if (row.links.requirement.findings.some((f) => f.rule === 'UNREADABLE')) {
+      for (const n of ['control', 'test', 'approval'] as LinkName[]) if (row.links[n].state === 'ok') row.links[n].state = 'unknown';
+    }
+  }
+  return { rows, loose };
+}
+
+// ---------- What each change is, in a person's words (one per TAMPERS / RECORD_CHEATS row; a test checks the counts) ----------
+
+export const ATTACK_NOTES: Array<{ icon: string; inJira: string }> = [
+  { icon: 'edit', inJira: 'Someone rewords the requirement right after Quality signs it off.' },
+  { icon: 'link', inJira: 'The test is still linked, just with the wrong link type.' },
+  { icon: 'calendar', inJira: 'The only passing run was on the previous version’s build.' },
+  { icon: 'flask', inJira: 'The newest run of the requirement’s test failed.' },
+  { icon: 'user', inJira: 'The approval on record is from the class B requirement’s own author, a developer also in Quality.' },
+  { icon: 'user', inJira: 'The approval on record is from someone outside the approver role.' },
+  { icon: 'shield', inJira: 'The hazard loses the requirement that controls it.' },
+  { icon: 'bug', inJira: 'A Critical bug against the requirement is open, with no risk rationale.' },
+  { icon: 'eyeoff', inJira: 'The person checking can’t open the test issue.' },
+  { icon: 'usergone', inJira: 'The account that approved was deleted.' },
+];
+
+export const CHEAT_NOTES: Array<{ icon: string; how: string }> = [
+  { icon: 'calendar', how: 'Rewrite which version the pass was recorded on.' },
+  { icon: 'user', how: 'Swap the approver, then recompute every hash so the chain looks intact.' },
+  { icon: 'edit', how: 'Put another name on the signature.' },
+  { icon: 'calendar', how: 'Backdate the sign-off by a week.' },
+  { icon: 'trash', how: 'Delete the hazard from the evidence.' },
+  { icon: 'edit', how: 'Edit the stored verdict.' },
+];

@@ -172,3 +172,82 @@ describe('what the page shows for a pasted record (checkRecordText)', () => {
     }
   });
 });
+
+describe('the trace picture (tracePicture) and the page text around it', () => {
+  const findingsOf = (r: any) => [...r.releaseFindings, ...r.requirements.flatMap((q: any) => q.findings)];
+  const placed = (pic: any) => [...pic.rows.flatMap((row: any) => Object.values(row.links).flatMap((l: any) => l.findings)), ...pic.loose];
+
+  it('places every finding exactly once, for the clean release, each change and every pair of changes', () => {
+    const sets: number[][] = [[]];
+    for (let i = 0; i < web.TAMPERS.length; i++) { sets.push([i]); for (let j = i + 1; j < web.TAMPERS.length; j++) sets.push([i, j]); }
+    for (const s of sets) {
+      const snap = web.withTampers(s);
+      const r = web.evaluate(snap);
+      const pic = web.tracePicture(snap, r);
+      const all = findingsOf(r);
+      const got = placed(pic);
+      expect(got.length, `changes ${s}`).toBe(all.length);
+      for (const f of all) expect(got.filter((g: any) => g === f).length, `changes ${s}: ${f.rule}`).toBe(1);
+      // A TRACED requirement's links are all clear.
+      for (const row of pic.rows) {
+        const states = Object.values(row.links).map((l: any) => l.state);
+        const clear = states.every((x) => x === 'ok' || x === 'none');
+        if (row.verdict === 'TRACED') expect(clear, `changes ${s}: ${row.key}`).toBe(true);
+      }
+    }
+  });
+
+  it('the clean release draws every link as traced or not needed', () => {
+    const r = web.evaluate(web.BASE);
+    const pic = web.tracePicture(web.BASE, r);
+    expect(pic.loose).toEqual([]);
+    for (const row of pic.rows) for (const l of Object.values(row.links) as any[]) expect(['ok', 'none']).toContain(l.state);
+  });
+
+  it('has one plain-words note for each change and each forgery', () => {
+    expect(web.ATTACK_NOTES.length).toBe(web.TAMPERS.length);
+    expect(web.CHEAT_NOTES.length).toBe(web.RECORD_CHEATS.length);
+  });
+
+  it('names the broken entry for a changed record, the same one the command-line verifier names', async () => {
+    for (let i = 0; i < web.RECORD_CHEATS.length; i++) {
+      const rec = web.cheated(i);
+      const view = await web.checkRecordText(JSON.stringify(rec), CLI_KEY);
+      expect(view.tone, `cheat ${i}`).toBe('bad');
+      expect(view.brokenAt, `cheat ${i}`).toBe(verifyRecord(copy(rec), CLI_KEY).brokenAt);
+      if (view.brokenAt) expect(view.entries!.some((e) => e.id === view.brokenAt)).toBe(true);
+    }
+  });
+
+  it('fills every proof number on the page from the committed result files', () => {
+    const html = readFileSync(join(root, 'docs/index.html'), 'utf8');
+    expect(html).not.toMatch(/\{\{[A-Z_]+\}\}/);
+    const ev = JSON.parse(readFileSync(join(root, 'eval/results/latest.json'), 'utf8')).summary;
+    const runs = JSON.parse(readFileSync(join(root, 'loop/mutation.json'), 'utf8')).runs;
+    const last = runs[runs.length - 1];
+    expect(html).toContain(`${ev.verdictCorrect}<small>/${ev.cases}</small>`);
+    expect(html).toContain(`${ev.gapsBlocked.traceline}<small>/${ev.gapsBlocked.of}</small>`);
+    expect(html).toContain(`${last.killed}<small>/${last.total}</small>`);
+  });
+});
+
+describe('the trace picture on data shaped like a real Jira site (review findings)', () => {
+  const run = (edit: (s: any) => void) => { const s: any = copy(web.BASE); edit(s); const r = web.evaluate(s); return { r, pic: web.tracePicture(s, r) }; };
+  const row = (pic: any, key: string) => pic.rows.find((x: any) => x.key === key);
+
+  it('draws a risk control recorded as a "mitigates" link as that hazard, not as "No hazard"', () => {
+    const { r, pic } = run((s) => { s.hazards[0].controlledBy = []; s.links.push({ from: s.hazards[0].key, to: 'EV-1', type: 'mitigates' }); });
+    expect(r.verdict).toBe('READY');
+    const c = row(pic, 'EV-1').links.control;
+    expect(c.state).toBe('ok');
+    expect(c.title).toBe(s0().hazards[0].key);
+  });
+
+  it('puts a linked test that can not be found on the test link', () => {
+    const { pic } = run((s) => { const l = s.links.find((x: any) => x.type === 'verifies' && x.to === 'EV-1'); l.from = 'EV-99'; });
+    const links = row(pic, 'EV-1').links;
+    expect(links.test.state).not.toBe('ok');
+    expect(links.requirement.findings.filter((f: any) => f.rule === 'UNREADABLE')).toEqual([]);
+  });
+});
+const s0 = () => web.BASE as any;

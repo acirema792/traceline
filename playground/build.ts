@@ -31,7 +31,22 @@ export async function pageHtml(): Promise<string> {
   const out = await build({ ...browserOptions(join(__dirname, 'main.ts')), format: 'iife' });
   const js = out.outputFiles![0].text.replace(/<\/script/gi, '<\\/script');
   const banner = '// Built by playground/build.ts from playground/main.ts and the app source it imports. Do not edit here.\n';
-  return readFileSync(join(__dirname, 'template.html'), 'utf8').replace('/*BUNDLE*/', () => banner + js);
+  // The proof numbers come from the committed result files, so the page can't drift from them.
+  const ev = JSON.parse(readFileSync(join(root, 'eval/results/latest.json'), 'utf8')).summary;
+  const runs = JSON.parse(readFileSync(join(root, 'loop/mutation.json'), 'utf8')).runs;
+  const last = runs[runs.length - 1];
+  const nums: Record<string, number> = {
+    CASES: ev.cases, CORRECT: ev.verdictCorrect, FALSE_READY: ev.falseReady,
+    GAPS_T: ev.gapsBlocked.traceline, GAPS_OF: ev.gapsBlocked.of, GAPS_STATUS: ev.gapsBlocked.statusOnly,
+    KILLED: last.killed, TOTAL: last.total,
+  };
+  let html = readFileSync(join(__dirname, 'template.html'), 'utf8');
+  for (const [k, v] of Object.entries(nums)) {
+    if (typeof v !== 'number') throw new Error(`No number for {{${k}}}`);
+    html = html.split(`{{${k}}}`).join(String(v));
+  }
+  if (/\{\{[A-Z_]+\}\}/.test(html)) throw new Error(`Unfilled placeholder: ${html.match(/\{\{[A-Z_]+\}\}/)![0]}`);
+  return html.replace('/*BUNDLE*/', () => banner + js);
 }
 
 if (require.main === module) {

@@ -3,150 +3,671 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Traceline playground: try to ship a bad release</title>
-<meta name="description" content="Traceline's release-gate engine and signed-record verifier, running in your browser. No Jira, no install, nothing sent anywhere.">
+<title>Traceline · Try to ship a release that isn't ready</title>
+<meta name="description" content="Traceline is a release gate for regulated software in Jira. Break a release or forge a signed record and watch what catches it. Same engine as the Jira app, running in your browser: nothing to install, nothing sent.">
+<meta name="theme-color" content="#3451d1">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Traceline · Try to ship a release that isn't ready">
+<meta property="og:description" content="A release gate for regulated software in Jira. Break a release or forge a signed record in your browser and see what catches it.">
+<meta property="og:url" content="https://acirema792.github.io/traceline/">
+<meta property="og:image" content="https://acirema792.github.io/traceline/img/release-gate.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233451d1'/%3E%3Cpath d='M9 22l5-6 4 3 5-8' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='9' cy='22' r='2.4' fill='white'/%3E%3Ccircle cx='23' cy='11' r='2.4' fill='white'/%3E%3C/svg%3E">
 <style>
-  :root { --ink:#172b4d; --muted:#5e6c84; --line:#dfe1e6; --bg:#f7f8f9; --card:#fff; --blue:#0c66e4;
-          --green:#216e4e; --green-bg:#dcfff1; --red:#ae2e24; --red-bg:#ffeceb; --amber:#7f5f01; --amber-bg:#fff7d6; }
-  * { box-sizing: border-box; }
-  body { margin:0; font:15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color:var(--ink); background:var(--bg); }
-  header { background:var(--card); border-bottom:1px solid var(--line); }
-  .wrap { max-width:1160px; margin:0 auto; padding:0 24px; }
-  header .wrap { padding-top:28px; padding-bottom:22px; }
-  h1 { font-size:28px; margin:0 0 6px; letter-spacing:-.01em; }
-  h1 span { color:var(--muted); font-weight:500; }
-  h2 { font-size:20px; margin:0 0 4px; }
-  h3 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 10px; }
-  p { margin:0 0 10px; }
-  .lead { font-size:17px; max-width:820px; }
-  .muted { color:var(--muted); }
-  .facts { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
-  .facts span { background:var(--bg); border:1px solid var(--line); border-radius:999px; padding:3px 12px; font-size:13px; }
-  a { color:var(--blue); }
-  section { margin:28px 0; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px; }
-  .grid { display:grid; grid-template-columns: 380px 1fr; gap:20px; align-items:start; }
-  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
-  .tamper { display:flex; gap:10px; align-items:flex-start; padding:8px 6px; border-radius:6px; cursor:pointer; }
-  .tamper:hover { background:var(--bg); }
-  .tamper input { margin-top:4px; width:16px; height:16px; flex:none; }
-  button { font:inherit; border:1px solid var(--line); background:var(--card); border-radius:6px; padding:6px 12px; cursor:pointer; color:var(--ink); }
-  button:hover { background:var(--bg); }
-  .verdict { border-radius:10px; padding:16px 18px; margin-bottom:14px; border:1px solid; }
-  .verdict.ready { background:var(--green-bg); border-color:#7ee2b8; }
-  .verdict.blocked { background:var(--red-bg); border-color:#fd9891; }
-  .verdict.inconclusive { background:var(--amber-bg); border-color:#f8e6a0; }
-  #verdict-word { font-size:30px; font-weight:700; letter-spacing:.02em; }
-  .ready #verdict-word { color:var(--green); } .blocked #verdict-word { color:var(--red); } .inconclusive #verdict-word { color:var(--amber); }
-  #verdict-counts { font-size:13px; color:var(--muted); margin:0; }
-  .finding { border-left:3px solid var(--red); padding:6px 0 6px 12px; margin:10px 0; }
-  .finding.inc { border-left-color:#e2b203; }
-  .finding p { margin:4px 0; }
-  .finding-head { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-  .chip { background:var(--red-bg); color:var(--red); border-radius:4px; padding:1px 8px; font-size:13px; font-weight:600; }
-  .inc .chip { background:var(--amber-bg); color:var(--amber); }
-  .rule { font-size:12px; color:var(--muted); }
-  .subject { font-weight:600; }
-  .next { font-size:13px; color:var(--muted); }
-  table { border-collapse:collapse; width:100%; font-size:14px; }
-  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
-  th { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
-  td.key { font-weight:600; white-space:nowrap; } td.center { text-align:center; }
-  .pill { border-radius:4px; padding:1px 7px; font-size:12px; font-weight:700; }
-  .pill.traced { background:var(--green-bg); color:var(--green); } .pill.gap { background:var(--red-bg); color:var(--red); } .pill.inconclusive { background:var(--amber-bg); color:var(--amber); }
-  textarea, input[type=text] { width:100%; font:12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; border:1px solid var(--line); border-radius:6px; padding:10px; color:var(--ink); background:#fbfbfc; }
-  textarea { min-height:320px; resize:vertical; }
-  details { margin-top:16px; } summary { cursor:pointer; color:var(--blue); }
-  .error { background:var(--red-bg); color:var(--red); border-radius:6px; padding:8px 12px; margin-bottom:12px; }
-  .note { background:var(--amber-bg); border-radius:6px; padding:6px 10px; font-size:13px; margin-bottom:10px; }
-  .cheats { display:flex; flex-direction:column; gap:6px; margin-bottom:12px; }
-  .cheat { text-align:left; }
-  .record-result { font-weight:700; border-radius:8px; padding:10px 14px; margin-bottom:8px; }
-  .record-result.good { background:var(--green-bg); color:var(--green); }
-  .record-result.bad { background:var(--red-bg); color:var(--red); }
-  .record-result.warn { background:var(--amber-bg); color:var(--amber); }
-  #record-problems { margin:0 0 0 18px; padding:0; color:var(--red); }
-  footer { border-top:1px solid var(--line); background:var(--card); padding:22px 0 40px; font-size:14px; }
-  footer ul { margin:6px 0 0 18px; padding:0; }
-  label.field { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
+:root {
+  --bg: #f5f7fb; --bg-soft: #eef1f8; --surface: #ffffff; --surface-2: #f8f9fc; --border: #e1e6ef; --border-strong: #cdd5e3;
+  --ink: #0e1730; --ink-2: #33405c; --muted: #5d6a85; --faint: #5c6780;
+  --brand: #3451d1; --brand-ink: #ffffff; --brand-soft: #e9edff; --brand-2: #6b4fe0;
+  --green: #12704a; --green-bg: #e3f6ec; --green-line: #7fd3a8;
+  --red: #b8261f; --red-bg: #fdeceb; --red-line: #f3a29c;
+  --amber: #8a5300; --amber-bg: #fff3d6; --amber-line: #f0cf7c;
+  --grey-bg: #eef1f6;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 48, .06);
+  --shadow: 0 1px 2px rgba(15, 23, 48, .05), 0 6px 20px -8px rgba(15, 23, 48, .14);
+  --shadow-lg: 0 24px 60px -20px rgba(22, 33, 74, .35);
+  --radius: 14px; --radius-sm: 9px;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --bg: #0a0f1d; --bg-soft: #0e1527; --surface: #121a2d; --surface-2: #172036; --border: #24304a; --border-strong: #33415f;
+  --ink: #e8edf7; --ink-2: #c3cce0; --muted: #94a1bb; --faint: #8490aa;
+  --brand: #7d95ff; --brand-ink: #0a0f1d; --brand-soft: #1b2546; --brand-2: #a48bff;
+  --green: #5ee09a; --green-bg: #0f2a1e; --green-line: #1f6b45;
+  --red: #ff8a82; --red-bg: #2c1316; --red-line: #7a2a2a;
+  --amber: #f8c95a; --amber-bg: #2a210d; --amber-line: #6e5414;
+  --grey-bg: #1a2338;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,.4);
+  --shadow: 0 1px 2px rgba(0,0,0,.35), 0 8px 24px -10px rgba(0,0,0,.6);
+  --shadow-lg: 0 24px 60px -20px rgba(0,0,0,.8);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }
+body { margin: 0; font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+a { color: var(--brand); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code, .mono { font-family: var(--mono); font-size: .86em; }
+h1, h2, h3 { letter-spacing: -.02em; line-height: 1.15; margin: 0; }
+p { margin: 0; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--brand) 55%, transparent); outline-offset: 2px; border-radius: 6px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 28px; }
+@media (max-width: 640px) { .wrap { padding: 0 16px; } }
+svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sr:focus { position: fixed; left: 12px; top: 12px; z-index: 100; width: auto; height: auto; clip: auto; padding: 8px 12px; background: var(--surface); border-radius: 8px; box-shadow: var(--shadow); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- Nav ---------- */
+.nav { position: sticky; top: 0; z-index: 40; backdrop-filter: saturate(1.6) blur(12px); -webkit-backdrop-filter: saturate(1.6) blur(12px); background: color-mix(in srgb, var(--bg) 78%, transparent); border-bottom: 1px solid var(--border); }
+.nav .wrap { display: flex; align-items: center; gap: 22px; height: 62px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 750; font-size: 17px; color: var(--ink); letter-spacing: -.01em; }
+.brand:hover { text-decoration: none; }
+.mark { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, var(--brand), var(--brand-2)); display: grid; place-items: center; box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--brand) 70%, transparent); }
+.mark svg { width: 20px; height: 20px; }
+.tag { font-size: 11.5px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; color: var(--brand); background: var(--brand-soft); padding: 3px 8px; border-radius: 999px; }
+.nav-links { display: flex; gap: 4px; margin-left: 8px; }
+.nav-links a { color: var(--ink-2); font-weight: 550; font-size: 14px; padding: 7px 11px; border-radius: 8px; }
+.nav-links a:hover { background: var(--bg-soft); text-decoration: none; color: var(--ink); }
+.nav-right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+@media (max-width: 980px) { .nav-links { display: none; } }
+@media (max-width: 560px) { .nav .hide-sm, .nav .tag { display: none; } .nav .wrap { gap: 10px; } .nav .btn.primary { padding: 8px 12px; font-size: 13px; } }
+
+/* ---------- Buttons ---------- */
+.btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); padding: 9px 15px; border-radius: 10px; font-weight: 600; font-size: 14px; cursor: pointer; box-shadow: var(--shadow-sm); transition: background .15s, border-color .15s, transform .1s; white-space: nowrap; }
+.btn:hover { background: var(--surface-2); text-decoration: none; border-color: var(--faint); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--brand) 80%, transparent); }
+.btn.primary:hover { background: color-mix(in srgb, var(--brand) 88%, black); }
+.btn.ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--ink-2); }
+.btn.ghost:hover { background: var(--bg-soft); }
+.btn.lg { padding: 12px 20px; font-size: 15px; border-radius: 12px; }
+.btn.sm { padding: 6px 10px; font-size: 13px; border-radius: 8px; }
+.icon-btn { width: 38px; height: 38px; padding: 0; justify-content: center; }
+
+/* ---------- Hero ---------- */
+.hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--border); background:
+  radial-gradient(900px 420px at 85% -10%, color-mix(in srgb, var(--brand-2) 18%, transparent), transparent 70%),
+  radial-gradient(700px 380px at 0% 0%, color-mix(in srgb, var(--brand) 14%, transparent), transparent 70%), var(--bg); }
+.hero .wrap { display: grid; grid-template-columns: 1.05fr .95fr; gap: 56px; align-items: center; padding-top: 64px; padding-bottom: 64px; }
+@media (max-width: 980px) { .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-top: 40px; padding-bottom: 44px; } }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); background: var(--surface); border: 1px solid var(--border); padding: 5px 12px 5px 6px; border-radius: 999px; box-shadow: var(--shadow-sm); }
+.eyebrow b { background: var(--green-bg); color: var(--green); font-size: 11.5px; padding: 2px 8px; border-radius: 999px; }
+.hero h1 { font-size: clamp(34px, 5vw, 56px); font-weight: 800; margin: 18px 0 16px; letter-spacing: -.035em; }
+.hero h1 span { background: linear-gradient(120deg, var(--brand), var(--brand-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lead { font-size: 18px; color: var(--ink-2); max-width: 600px; }
+.cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 26px; }
+.assurances { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 24px; color: var(--muted); font-size: 13.5px; }
+.assurances span { display: inline-flex; align-items: center; gap: 6px; }
+.assurances svg { color: var(--green); width: 16px; height: 16px; }
+
+.compare { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow-lg); overflow: hidden; }
+.compare-head { display: flex; align-items: center; gap: 8px; padding: 11px 16px; border-bottom: 1px solid var(--border); background: var(--surface-2); font-size: 12.5px; color: var(--muted); }
+.dots { display: flex; gap: 6px; } .dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--border-strong); display: block; }
+.compare-body { display: grid; grid-template-columns: 1fr 1fr; }
+.compare-col { padding: 18px; }
+.compare-col + .compare-col { border-left: 1px solid var(--border); }
+.compare-col h4 { margin: 0 0 12px; font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.status-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 8px; font-size: 13px; background: var(--surface-2); margin-bottom: 6px; }
+.status-row .mono { color: var(--muted); }
+.lozenge { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; padding: 2px 7px; border-radius: 4px; background: var(--green-bg); color: var(--green); }
+.ship { margin-top: 12px; display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--green); font-size: 14px; }
+.big-verdict { border-radius: 12px; background: var(--red-bg); border: 1px solid var(--red-line); padding: 14px; }
+.big-verdict .w { display: flex; align-items: center; gap: 8px; color: var(--red); font-weight: 800; font-size: 22px; letter-spacing: .01em; }
+.big-verdict p { font-size: 13px; color: var(--ink-2); margin-top: 4px; }
+.mini-gap { display: flex; gap: 8px; align-items: baseline; font-size: 12.5px; padding: 7px 0; border-bottom: 1px dashed var(--border); color: var(--ink-2); }
+.mini-gap:last-child { border-bottom: 0; }
+.mini-gap b { color: var(--red); font-weight: 650; white-space: nowrap; }
+.compare-foot { padding: 10px 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--faint); background: var(--surface-2); }
+@media (max-width: 520px) { .compare-body { grid-template-columns: 1fr; } .compare-col + .compare-col { border-left: 0; border-top: 1px solid var(--border); } }
+
+/* ---------- Proof ---------- */
+.proof { padding: 28px 0; border-bottom: 1px solid var(--border); background: var(--surface); }
+.proof .wrap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 900px) { .proof .wrap { grid-template-columns: repeat(2, 1fr); } }
+.stat { padding: 6px 4px; }
+.stat .n { font-size: 30px; font-weight: 800; letter-spacing: -.03em; }
+.stat .n small { font-size: 16px; color: var(--muted); font-weight: 650; }
+.stat .l { font-size: 13.5px; color: var(--ink-2); font-weight: 550; }
+.stat .s { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+
+/* ---------- Sections ---------- */
+section.block { padding: 72px 0 24px; }
+.sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-bottom: 26px; }
+.kicker { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: var(--brand); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 10px; }
+.kicker i { font-style: normal; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; background: var(--brand-soft); }
+.sec-head h2 { font-size: clamp(26px, 3.2vw, 36px); font-weight: 780; }
+.sec-head p { color: var(--muted); max-width: 680px; margin-top: 10px; font-size: 16px; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.card-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 18px 12px; }
+.card-h h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 700; }
+
+.workspace { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 22px; align-items: start; }
+@media (max-width: 1040px) { .workspace { grid-template-columns: minmax(0, 1fr); } }
+.workspace > *, .record-grid > *, .hero .wrap > * { min-width: 0; }
+.sticky { position: sticky; top: 80px; }
+@media (max-width: 1040px) { .sticky { position: static; } }
+
+/* Score */
+.score { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-sm); overflow: hidden; }
+.score div { padding: 10px 16px; text-align: center; }
+.score div + div { border-left: 1px solid var(--border); }
+.score b { display: block; font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+.score span { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 650; }
+.score .shipped b { color: var(--green); }
+
+/* Attack cards */
+.attacks { display: flex; flex-direction: column; gap: 8px; padding: 0 12px 12px; }
+.attack { display: grid; grid-template-columns: 34px 1fr auto; gap: 11px; align-items: center; text-align: left; width: 100%; border: 1px solid var(--border); background: var(--surface); border-radius: 11px; padding: 10px 11px; cursor: pointer; transition: border-color .15s, background .15s, box-shadow .15s; }
+.attack:hover { border-color: var(--border-strong); background: var(--surface-2); }
+.attack .ic { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: var(--bg-soft); color: var(--ink-2); }
+.attack .t { font-weight: 620; font-size: 13.5px; line-height: 1.35; }
+.attack .d { font-size: 12.5px; color: var(--muted); line-height: 1.4; margin-top: 2px; }
+.attack .caught { display: none; margin-top: 6px; font-size: 11.5px; font-weight: 700; color: var(--red); }
+.attack .caught.inc { color: var(--amber); }
+.switch { width: 38px; height: 22px; border-radius: 999px; background: var(--border-strong); position: relative; transition: background .18s; flex: none; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .18s; }
+.attack[aria-pressed="true"] { border-color: var(--red-line); background: color-mix(in srgb, var(--red-bg) 55%, var(--surface)); }
+.attack[aria-pressed="true"] .ic { background: var(--red-bg); color: var(--red); }
+.attack[aria-pressed="true"] .switch { background: var(--red); }
+.attack[aria-pressed="true"] .switch::after { transform: translateX(16px); }
+.attack[aria-pressed="true"] .caught { display: block; }
+.attacks-foot { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+
+/* Verdict */
+.verdict { display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; padding: 20px 22px; border-radius: var(--radius); border: 1px solid; box-shadow: var(--shadow); transition: background .25s, border-color .25s; }
+.verdict.ready { background: var(--green-bg); border-color: var(--green-line); }
+.verdict.blocked { background: var(--red-bg); border-color: var(--red-line); }
+.verdict.inconclusive { background: var(--amber-bg); border-color: var(--amber-line); }
+.verdict.none { background: var(--grey-bg); border-color: var(--border-strong); }
+.verdict .badge { width: 58px; height: 58px; border-radius: 16px; display: grid; place-items: center; color: #fff; }
+.verdict .badge svg { width: 30px; height: 30px; stroke-width: 2.4; }
+.verdict.ready .badge { background: var(--green); } .verdict.blocked .badge { background: var(--red); } .verdict.inconclusive .badge { background: var(--amber); } .verdict.none .badge { background: var(--faint); }
+[data-theme="dark"] .verdict .badge { color: var(--bg); }
+.verdict-word { font-size: 30px; font-weight: 850; letter-spacing: .01em; line-height: 1; }
+.verdict.ready .verdict-word { color: var(--green); } .verdict.blocked .verdict-word { color: var(--red); } .verdict.inconclusive .verdict-word { color: var(--amber); }
+.verdict-line { color: var(--ink-2); margin-top: 6px; font-size: 14.5px; }
+.verdict-side { text-align: right; font-size: 12.5px; color: var(--muted); }
+.meter { display: flex; height: 8px; width: 160px; border-radius: 999px; overflow: hidden; background: var(--surface); margin: 6px 0 4px auto; }
+.meter i { display: block; height: 100%; transition: width .3s; }
+.meter .m-ok { background: var(--green); } .meter .m-gap { background: var(--red); } .meter .m-inc { background: var(--amber); }
+@media (max-width: 640px) { .verdict { grid-template-columns: auto 1fr; } .verdict-side { grid-column: 1 / -1; text-align: left; } .meter { margin-left: 0; } }
+.pop { animation: pop .35s ease; }
+@keyframes pop { 0% { transform: scale(.98); } 60% { transform: scale(1.01); } 100% { transform: scale(1); } }
+.status-note { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 14px; border-radius: 11px; border: 1px dashed var(--border-strong); color: var(--ink-2); font-size: 13.5px; background: var(--surface); }
+.status-note b { color: var(--ink); }
+
+/* Tabs */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); padding: 0 12px; overflow-x: auto; }
+.tab { border: 0; background: none; padding: 13px 12px 11px; font-weight: 620; font-size: 14px; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; display: inline-flex; gap: 7px; align-items: center; }
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { color: var(--brand); border-bottom-color: var(--brand); }
+.count { font-size: 11.5px; font-weight: 750; padding: 1px 7px; border-radius: 999px; background: var(--bg-soft); color: var(--muted); }
+.tab[aria-selected="true"] .count { background: var(--brand-soft); color: var(--brand); }
+.count.hot { background: var(--red-bg); color: var(--red); }
+.panel { padding: 18px; }
+.panel[hidden] { display: none; }
+
+/* Trace */
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--muted); margin-bottom: 14px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 3px; display: block; }
+.trace-row { border: 1px solid var(--border); border-radius: 13px; padding: 14px; background: var(--surface-2); }
+.trace-row + .trace-row { margin-top: 12px; }
+.trace-row-h { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.trace-row-h b { font-size: 15px; }
+.trace-row-h .sum { color: var(--ink-2); font-size: 14px; }
+.cls { font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 5px; background: var(--ink); color: var(--surface); letter-spacing: .03em; }
+.pill { font-size: 11px; font-weight: 800; letter-spacing: .04em; padding: 3px 8px; border-radius: 999px; margin-left: auto; }
+.pill.traced, .pill.ready { background: var(--green-bg); color: var(--green); }
+.pill.gap, .pill.blocked { background: var(--red-bg); color: var(--red); }
+.pill.inconclusive { background: var(--amber-bg); color: var(--amber); }
+.chain { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; align-items: stretch; }
+@media (max-width: 760px) { .chain { grid-template-columns: 1fr; gap: 0; } }
+.node { position: relative; border: 1.5px solid var(--green-line); background: var(--surface); border-radius: 11px; padding: 10px 11px; min-height: 92px; transition: border-color .2s, background .2s; }
+.node .nl { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 750; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.node .nl svg { width: 14px; height: 14px; }
+.node .state { margin-left: auto; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--green); color: #fff; }
+[data-theme="dark"] .node .state { color: var(--bg); }
+.node .state svg { width: 12px; height: 12px; stroke-width: 3; }
+.node .nt { font-weight: 680; font-size: 13.5px; margin-top: 6px; overflow-wrap: anywhere; }
+.node .nd { font-size: 12px; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; }
+.node .nf { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+.node.gap { border-color: var(--red); background: color-mix(in srgb, var(--red-bg) 70%, var(--surface)); }
+.node.gap .state { background: var(--red); }
+.node.unknown { border-color: var(--amber); background: color-mix(in srgb, var(--amber-bg) 70%, var(--surface)); }
+.node.unknown .state { background: var(--amber); }
+.node.none { border-style: dashed; border-color: var(--border-strong); background: transparent; }
+.node.none .state { background: var(--faint); }
+.conn { display: flex; align-items: center; }
+.chain > .link-wrap { display: flex; align-items: stretch; }
+.chain > .link-wrap > .node { flex: 1; }
+.chain > .link-wrap::before { content: ""; align-self: center; width: 14px; height: 2px; background: var(--green-line); flex: none; }
+.chain > .link-wrap:first-child::before { display: none; }
+.chain > .link-wrap.broken::before { background: var(--red); height: 2px; background: repeating-linear-gradient(90deg, var(--red) 0 4px, transparent 4px 7px); }
+.chain > .link-wrap.unsure::before { background: repeating-linear-gradient(90deg, var(--amber) 0 4px, transparent 4px 7px); }
+@media (max-width: 760px) { .chain > .link-wrap { flex-direction: column; } .chain > .link-wrap::before { width: 2px; height: 12px; margin-left: 22px; align-self: flex-start; } .chain > .link-wrap.broken::before, .chain > .link-wrap.unsure::before { background: var(--red); } }
+.rchip { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 5px; background: var(--red-bg); color: var(--red); border: 1px solid var(--red-line); }
+.rchip.inc { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-line); }
+.loose { margin-top: 12px; }
+
+/* Findings */
+.finding { border: 1px solid var(--border); border-left: 4px solid var(--red); border-radius: 11px; padding: 12px 14px; background: var(--surface); }
+.finding + .finding { margin-top: 10px; }
+.finding.inc { border-left-color: var(--amber); }
+.finding-h { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.finding-h .subject { font-weight: 750; }
+.finding-h code { color: var(--faint); font-size: 11.5px; margin-left: auto; }
+.finding p { margin-top: 6px; color: var(--ink-2); font-size: 14px; }
+.next { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; font-size: 13px; color: var(--ink-2); background: var(--surface-2); border-radius: 8px; padding: 8px 10px; }
+.next svg { color: var(--brand); width: 16px; height: 16px; margin-top: 2px; }
+.keys { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
+.key { font-family: var(--mono); font-size: 11.5px; padding: 1px 6px; border-radius: 5px; background: var(--bg-soft); color: var(--ink-2); border: 1px solid var(--border); }
+.empty { display: flex; gap: 12px; align-items: center; padding: 22px; border-radius: 12px; background: var(--green-bg); color: var(--green); font-weight: 600; }
+
+/* Table */
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; background: var(--surface-2); }
+td.k { font-weight: 700; white-space: nowrap; }
+
+/* Editors */
+textarea, input.text { width: 100%; font: 12.5px/1.5 var(--mono); border: 1px solid var(--border-strong); border-radius: 10px; padding: 12px; color: var(--ink); background: var(--surface-2); }
+textarea { min-height: 360px; resize: vertical; tab-size: 2; }
+textarea:focus, input.text:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 22%, transparent); }
+.hint { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+.note { display: flex; gap: 8px; align-items: center; background: var(--amber-bg); color: var(--amber); border-radius: 9px; padding: 8px 12px; font-size: 13px; margin-bottom: 10px; font-weight: 600; }
+.error { display: flex; gap: 8px; align-items: flex-start; background: var(--red-bg); color: var(--red); border: 1px solid var(--red-line); border-radius: 11px; padding: 10px 14px; margin-bottom: 12px; font-size: 14px; font-weight: 600; }
+.note[hidden], .error[hidden] { display: none; }
+label.field { display: block; font-size: 12.5px; font-weight: 650; color: var(--ink-2); margin: 14px 0 6px; }
+
+/* Record */
+.record-grid { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 22px; align-items: start; }
+@media (max-width: 1040px) { .record-grid { grid-template-columns: minmax(0, 1fr); } }
+.cheat { display: grid; grid-template-columns: 32px 1fr; gap: 10px; align-items: center; width: 100%; text-align: left; border: 1px solid var(--border); background: var(--surface); padding: 10px 11px; border-radius: 11px; cursor: pointer; transition: border-color .15s, background .15s; }
+.cheat:hover { border-color: var(--border-strong); background: var(--surface-2); }
+.cheat .ic { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--bg-soft); color: var(--ink-2); }
+.cheat .t { font-weight: 620; font-size: 13.5px; line-height: 1.35; }
+.cheat .d { font-size: 12.5px; color: var(--muted); line-height: 1.4; margin-top: 2px; }
+.cheat.active { border-color: var(--red-line); background: color-mix(in srgb, var(--red-bg) 55%, var(--surface)); }
+.cheat.active .ic { background: var(--red-bg); color: var(--red); }
+.cli-note { margin: 4px 12px 12px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-size: 12.5px; color: var(--muted); }
+
+.cert { position: relative; padding: 22px; border-radius: var(--radius); border: 1px solid var(--border); background:
+  linear-gradient(135deg, color-mix(in srgb, var(--brand) 6%, transparent), transparent 55%), var(--surface); box-shadow: var(--shadow); }
+.cert-top { display: flex; gap: 16px; align-items: center; }
+.seal { width: 64px; height: 64px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--faint); box-shadow: inset 0 0 0 4px color-mix(in srgb, #fff 30%, transparent); }
+.seal svg { width: 30px; height: 30px; stroke-width: 2.4; }
+[data-theme="dark"] .seal { color: var(--bg); }
+.cert.good .seal { background: var(--green); } .cert.bad .seal { background: var(--red); } .cert.warn .seal { background: var(--amber); }
+.cert-title { font-size: 22px; font-weight: 820; letter-spacing: .01em; }
+.cert.good .cert-title { color: var(--green); } .cert.bad .cert-title { color: var(--red); } .cert.warn .cert-title { color: var(--amber); }
+.cert-sub { color: var(--ink-2); font-size: 14px; margin-top: 3px; overflow-wrap: anywhere; }
+.fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 18px; margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--border-strong); }
+@media (max-width: 640px) { .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.fields div span { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 700; }
+.fields div b { font-weight: 650; font-size: 13.5px; overflow-wrap: anywhere; }
+.problems { margin: 14px 0 0; padding: 0; list-style: none; }
+.problems li { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 9px; background: var(--red-bg); color: var(--red); font-size: 13.5px; font-weight: 600; }
+.problems li + li { margin-top: 6px; }
+.problems svg { width: 16px; height: 16px; margin-top: 2px; }
+.blocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-top: 12px; }
+.blk { position: relative; border: 1.5px solid var(--green-line); background: var(--surface); border-radius: 9px; padding: 7px 9px; font-size: 11.5px; min-width: 0; }
+.blk .bi { color: var(--faint); font-weight: 700; font-size: 10.5px; }
+.blk .bn { font-weight: 650; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.blk .bh { font-family: var(--mono); color: var(--muted); font-size: 11px; }
+.blk.broken { border-color: var(--red); background: color-mix(in srgb, var(--red-bg) 70%, var(--surface)); }
+.blk.broken .bh { color: var(--red); text-decoration: line-through; }
+.blk.after { border-style: dashed; border-color: var(--border-strong); }
+.blk.first { box-shadow: 0 0 0 3px color-mix(in srgb, var(--red) 25%, transparent); }
+.blk.sig { border-color: var(--brand); background: var(--brand-soft); }
+.blk.sig.bad { border-color: var(--red); background: var(--red-bg); }
+.blk.sig.warn { border-color: var(--amber); background: var(--amber-bg); }
+.chain-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+.chain-h h4 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.chain-h p { font-size: 12.5px; color: var(--muted); }
+details.edit { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
+details.edit summary { cursor: pointer; font-weight: 650; color: var(--brand); font-size: 14px; list-style: none; display: inline-flex; align-items: center; gap: 6px; }
+details.edit summary::-webkit-details-marker { display: none; }
+
+/* How it decides */
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+@media (max-width: 900px) { .steps { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 520px) { .steps { grid-template-columns: 1fr; } }
+.step { padding: 18px; position: relative; }
+.step .num { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); font-weight: 800; margin-bottom: 12px; }
+.step h3 { font-size: 16px; margin-bottom: 6px; }
+.step p { font-size: 13.5px; color: var(--muted); }
+.rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; margin-top: 18px; }
+.rule { padding: 14px 16px; }
+.rule .rh { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.rule b { font-size: 14.5px; }
+.rule code { font-size: 10.5px; color: var(--faint); overflow-wrap: anywhere; }
+.rule p { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 18px; }
+@media (max-width: 760px) { .split { grid-template-columns: 1fr; } }
+.split .card { padding: 18px 20px; }
+.split h3 { font-size: 16px; display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.split p { font-size: 14px; color: var(--ink-2); }
+
+/* Get it */
+.getit { margin: 64px 0 0; border-radius: 22px; padding: 38px; color: #fff; background: linear-gradient(130deg, #2a40b8, #5b3fd0 60%, #7a4fe0); box-shadow: var(--shadow-lg); display: grid; grid-template-columns: 1.1fr .9fr; gap: 30px; align-items: center; }
+@media (max-width: 900px) { .getit { grid-template-columns: 1fr; padding: 26px; } }
+.getit h2 { font-size: clamp(24px, 3vw, 32px); font-weight: 800; }
+.getit p { color: rgba(255,255,255,.85); margin-top: 10px; font-size: 15.5px; }
+.getit ol { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+.getit li { counter-increment: s; display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.18); font-size: 14.5px; }
+.getit li:last-child { border-bottom: 0; }
+.getit li::before { content: counter(s); flex: none; width: 26px; height: 26px; border-radius: 8px; background: rgba(255,255,255,.18); display: grid; place-items: center; font-weight: 800; font-size: 13px; }
+.getit .btn { background: #fff; color: #2a2f8f; border-color: #fff; }
+.getit .btn.ghost { background: transparent; color: #fff; border-color: rgba(255,255,255,.45); }
+.getit .cta { margin-top: 20px; }
+
+footer { margin-top: 64px; border-top: 1px solid var(--border); background: var(--surface); padding: 34px 0 44px; font-size: 13.5px; color: var(--muted); }
+footer .wrap { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 28px; }
+@media (max-width: 760px) { footer .wrap { grid-template-columns: 1fr; } }
+footer h4 { margin: 0 0 10px; color: var(--ink); font-size: 13px; text-transform: uppercase; letter-spacing: .07em; }
+footer ul { list-style: none; margin: 0; padding: 0; }
+footer li { padding: 3px 0; }
+
+/* Tour + toast */
+.tour { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 60; width: min(720px, calc(100% - 24px)); background: var(--ink); color: var(--surface); border-radius: 16px; box-shadow: var(--shadow-lg); padding: 16px 18px; display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; }
+[data-theme="dark"] .tour { background: #e8edf7; color: #0e1730; }
+.tour[hidden] { display: none; }
+.tour .tp { font-size: 11.5px; font-weight: 750; text-transform: uppercase; letter-spacing: .08em; opacity: .7; }
+.tour .tt { font-weight: 750; font-size: 16px; margin-top: 2px; }
+.tour .tx { font-size: 14px; opacity: .88; margin-top: 4px; }
+.tour .tb { display: flex; gap: 6px; }
+.tour .btn { box-shadow: none; }
+.tour .btn.ghost { color: inherit; }
+.tour .btn.ghost:hover { background: rgba(127,127,127,.18); }
+.tour-dots { display: flex; gap: 5px; margin-top: 10px; }
+.tour-dots i { width: 18px; height: 4px; border-radius: 2px; background: currentColor; opacity: .25; }
+.tour-dots i.on { opacity: 1; }
+@media (max-width: 560px) { .tour { grid-template-columns: 1fr; } }
+.spot { animation: spot 1.6s ease 2; }
+@keyframes spot { 0%, 100% { box-shadow: var(--shadow); } 40% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 45%, transparent), var(--shadow); } }
+.toast { position: fixed; right: 20px; top: 78px; z-index: 55; max-width: 380px; display: flex; gap: 10px; align-items: flex-start; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--red); border-radius: 12px; box-shadow: var(--shadow-lg); padding: 12px 14px; font-size: 13.5px; transform: translateY(-8px); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+.toast.show { opacity: 1; transform: none; }
+.toast.ok { border-left-color: var(--green); }
+.toast.inc { border-left-color: var(--amber); }
+.toast b { display: block; }
+.toast span { color: var(--muted); }
+@media (max-width: 640px) { .toast { left: 12px; right: 12px; top: auto; bottom: 16px; max-width: none; } }
 </style>
 </head>
 <body>
-<header><div class="wrap">
-  <h1>Traceline <span>playground</span></h1>
-  <p class="lead">Traceline is a release gate for regulated software in Jira: a release ships only when every requirement in it is traced to a passing test on that release, to the hazards it controls, and to an approval from someone who didn't write it. <strong>Try to make a bad release pass.</strong></p>
-  <div class="facts">
-    <span>The same engine the Jira app runs (engine <b id="engine-version"></b>)</span>
-    <span>Runs in your browser: no Jira, no account, no install</span>
-    <span>Nothing you type leaves this page</span>
-  </div>
-</div></header>
+<a class="sr" href="#gate">Skip to the release gate</a>
 
-<main class="wrap">
-  <section>
-    <h2>1. The release gate</h2>
-    <p class="muted">Release <b id="base-name"></b> of an infusion pump starts clean: 3 requirements (safety classes C, B and A), their tests, one hazard and its control. Each change on the left is something a person could do in Jira. Tick any combination.</p>
-    <div class="grid">
-      <div class="card">
-        <h3>Change something</h3>
-        <div id="tampers"></div>
-        <p style="margin-top:12px"><button type="button" id="reset-gate">Back to the clean release</button></p>
-      </div>
-      <div>
-        <div id="gate-error" class="error" hidden></div>
-        <div id="verdict" class="verdict">
-          <div id="verdict-word"></div>
-          <p id="verdict-line"></p>
-          <p id="verdict-counts"></p>
-        </div>
-        <div class="card">
-          <h3>Gaps to close</h3>
-          <div id="findings"></div>
-        </div>
-      </div>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Traceline, top of page">
+      <span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17l5-6 4 3 5-8"/><circle cx="5" cy="17" r="1.6" fill="#fff"/><circle cx="19" cy="6" r="1.6" fill="#fff"/></svg></span>
+      Traceline <span class="tag">Playground</span>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#gate">Release gate</a>
+      <a href="#record">Signed record</a>
+      <a href="#rules">How it decides</a>
+      <a href="#jira">Get it for Jira</a>
+    </nav>
+    <div class="nav-right">
+      <button class="btn ghost icon-btn" type="button" id="theme" aria-label="Switch between light and dark"><svg class="i" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="btn hide-sm" href="https://github.com/acirema792/traceline"><svg class="i" viewBox="0 0 24 24"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>Source</a>
+      <a class="btn primary" href="#jira">Get it for Jira</a>
     </div>
-    <div class="card" style="margin-top:20px">
-      <h3>Trace matrix</h3>
-      <table><thead><tr><th>Requirement</th><th>Summary</th><th>Class</th><th>Tests</th><th>Hazards</th><th>Approved by</th><th>Verdict</th></tr></thead><tbody id="matrix-body"></tbody></table>
-      <details>
-        <summary>Edit the release yourself (the engine's input, as JSON)</summary>
-        <p class="muted" style="margin-top:8px">Dates, versions, links, approvals, roles: change anything. It is re-checked as you type.</p>
-        <div id="custom-note" class="note" hidden>Showing your own edit. Tick or untick a change, or go back to the clean release, to leave it.</div>
-        <textarea id="release-json" spellcheck="false"></textarea>
-      </details>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <span class="eyebrow"><b>Live</b> Same engine as the Jira app · engine <span id="engine-version"></span></span>
+        <h1>Try to ship a release <span>that isn't ready.</span></h1>
+        <p class="lead">Traceline is a release gate for regulated software in Jira. Every requirement must be traced to a test that passed on <em>this</em> version, to the hazards it controls, and to an approval (for class B and C, from someone who didn't write it). Change anything a person could change, and see what catches it.</p>
+        <div class="cta">
+          <button class="btn primary lg" type="button" id="tour-start"><svg class="i" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8Z"/></svg>Take the 1-minute tour</button>
+          <a class="btn lg" href="#gate">Try to break it yourself</a>
+        </div>
+        <div class="assurances">
+          <span><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>No account, no install</span>
+          <span><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Runs in your browser: nothing you type is sent</span>
+          <span><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Code decides; Rovo explains</span>
+        </div>
+      </div>
+      <div class="compare" aria-label="A status board compared with Traceline on the GlucoDose sample">
+        <div class="compare-head"><span class="dots"><i></i><i></i><i></i></span>GlucoDose sample in Jira · release 2.4.0</div>
+        <div class="compare-body">
+          <div class="compare-col">
+            <h4>What the status board says</h4>
+            <div class="status-row"><span>Requirements</span><span class="lozenge">12 of 12 Done</span></div>
+            <div class="status-row"><span>Tests</span><span class="lozenge">All Done</span></div>
+            <div class="status-row"><span>Test linked</span><span class="lozenge">Every requirement</span></div>
+            <div class="ship"><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Looks ready to ship</div>
+          </div>
+          <div class="compare-col">
+            <h4>What Traceline says</h4>
+            <div class="big-verdict"><div class="w"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>BLOCKED</div><p>12 gaps to close, each with the issue keys that prove it.</p></div>
+            <div class="mini-gap"><b>Changed after its test passed</b></div>
+            <div class="mini-gap"><b>Tested on another version</b></div>
+            <div class="mini-gap"><b>Approved by its author</b></div>
+          </div>
+        </div>
+        <div class="compare-foot">From the installable sample project. Below, a smaller release you can change yourself.</div>
+      </div>
     </div>
   </section>
 
-  <section>
-    <h2>2. The signed record</h2>
-    <p class="muted">When a release is checked, Traceline can seal the evidence (every requirement, test run, link, approval and the verdict) in a hash chain signed with the site's key. This one is the clean release above, sealed with a key whose private half was thrown away. Change anything in it, or try a cheat.</p>
-    <div class="grid">
-      <div class="card">
-        <h3>Try to cheat</h3>
-        <div id="record-cheats" class="cheats"></div>
-        <button type="button" id="reset-record">Back to the sealed record</button>
-        <p class="muted" style="margin-top:12px;font-size:13px">Two more cheats need a private key, so they run on the command line: re-signing a failing release as READY with the real key (caught, because the verifier runs the engine again on the signed evidence), and forging a whole record with another key (caught by the key id).</p>
+  <div class="proof">
+    <div class="wrap">
+      <div class="stat"><div class="n">36<small>/36</small></div><div class="l">correct verdicts, pre-registered cases</div><div class="s">0 false READY · <a href="https://github.com/acirema792/traceline/blob/main/eval/results/latest.md">results</a></div></div>
+      <div class="stat"><div class="n">19<small>/19</small></div><div class="l">planted gaps blocked</div><div class="s">A "requirements and tests Done" gate: 0/19</div></div>
+      <div class="stat"><div class="n">159<small>/159</small></div><div class="l">safeguards caught when removed</div><div class="s">Each guard deleted in turn · <a href="https://github.com/acirema792/traceline/blob/main/loop/mutation.json">run</a></div></div>
+      <div class="stat"><div class="n" id="rule-count"></div><div class="l">rules, all deterministic</div><div class="s">The model explains; it never decides</div></div>
+    </div>
+  </div>
+
+  <!-- ===================== GATE ===================== -->
+  <section class="block" id="gate">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="kicker"><i>1</i>The release gate</div>
+          <h2>Break release <span id="base-name"></span>. Watch the chain.</h2>
+          <p>An infusion pump release with three requirements (safety classes C, B and A), their tests, one hazard and its risk control. It starts clean. Each switch on the left changes the release data the way a person or a mistake could; turn on any combination.</p>
+        </div>
+        <div class="score" aria-label="Your attempts">
+          <div><b id="tried">0</b><span>Tried</span></div>
+          <div><b id="caught">0</b><span>Caught</span></div>
+          <div class="shipped"><b id="shipped">0</b><span>Shipped</span></div>
+        </div>
       </div>
-      <div class="card">
-        <div id="record-result" class="record-result"></div>
-        <ul id="record-problems"></ul>
-        <label class="field" for="record-key">Expected key id (the Signed record tab in Jira shows it)</label>
-        <input type="text" id="record-key" spellcheck="false">
-        <label class="field" for="record-json">The record</label>
-        <textarea id="record-json" spellcheck="false"></textarea>
+
+      <div class="workspace">
+        <div class="card sticky" id="attack-card">
+          <div class="card-h"><h3>Things a person could do</h3><span class="count" id="on-count">0 on</span></div>
+          <div class="attacks" id="tampers" role="group" aria-label="Changes to the release"></div>
+          <div class="attacks-foot">
+            <button class="btn sm" type="button" id="reset-gate"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Clean release</button>
+            <button class="btn sm" type="button" id="share"><svg class="i" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Copy link to this scenario</button>
+          </div>
+        </div>
+
+        <div>
+          <div id="gate-error" class="error" role="alert" hidden></div>
+          <div id="verdict" class="verdict none" aria-live="polite">
+            <div class="badge" id="verdict-icon"></div>
+            <div>
+              <div class="verdict-word" id="verdict-word">…</div>
+              <p class="verdict-line" id="verdict-line"></p>
+            </div>
+            <div class="verdict-side">
+              <div id="verdict-counts"></div>
+              <div class="meter" aria-hidden="true"><i class="m-ok" id="m-ok"></i><i class="m-gap" id="m-gap"></i><i class="m-inc" id="m-inc"></i></div>
+              <div>engine <span id="engine-version-2"></span></div>
+            </div>
+          </div>
+          <div class="status-note"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h3"/></svg><span>Jira status board: <b>every requirement and test Done</b>, all the time. None of these changes touches a status.</span></div>
+
+          <div class="card" style="margin-top:16px">
+            <div class="tabs" role="tablist" aria-label="Views of the result">
+              <button class="tab" role="tab" id="tab-trace" aria-controls="p-trace" aria-selected="true">Trace chain</button>
+              <button class="tab" role="tab" id="tab-gaps" aria-controls="p-gaps" aria-selected="false" tabindex="-1">Findings <span class="count" id="gap-count">0</span></button>
+              <button class="tab" role="tab" id="tab-matrix" aria-controls="p-matrix" aria-selected="false" tabindex="-1">Trace matrix</button>
+              <button class="tab" role="tab" id="tab-data" aria-controls="p-data" aria-selected="false" tabindex="-1">Release data</button>
+            </div>
+            <div class="panel" id="p-trace" role="tabpanel" aria-labelledby="tab-trace">
+              <div class="legend">
+                <span><i style="background:var(--green)"></i>Traced</span>
+                <span><i style="background:var(--red)"></i>Gap</span>
+                <span><i style="background:var(--amber)"></i>Can't tell (never guessed)</span>
+                <span><i style="border:1.5px dashed var(--faint)"></i>Not needed</span>
+              </div>
+              <div id="trace"></div>
+            </div>
+            <div class="panel" id="p-gaps" role="tabpanel" aria-labelledby="tab-gaps" hidden><div id="findings"></div></div>
+            <div class="panel" id="p-matrix" role="tabpanel" aria-labelledby="tab-matrix" hidden>
+              <div class="table-wrap"><table><thead><tr><th>Requirement</th><th>Summary</th><th>Class</th><th>Tests</th><th>Hazards</th><th>Approved by</th><th>Verdict</th></tr></thead><tbody id="matrix-body"></tbody></table></div>
+            </div>
+            <div class="panel" id="p-data" role="tabpanel" aria-labelledby="tab-data" hidden>
+              <p class="hint">This is exactly what the engine reads. Change dates, versions, links, approvals or roles: it is re-checked as you type.</p>
+              <div id="custom-note" class="note" hidden>Showing your own edit. Turn a switch, or go back to the clean release, to leave it.</div>
+              <textarea id="release-json" spellcheck="false" aria-label="Release data as JSON"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== RECORD ===================== -->
+  <section class="block" id="record">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="kicker"><i>2</i>The signed record</div>
+          <h2>Then try to forge the evidence.</h2>
+          <p>When someone signs off a release, Traceline seals every requirement, test run, link, approval and the verdict into a hash chain signed with the site's Ed25519 key. This is the clean release above, sealed with a key whose private half was thrown away. Change anything.</p>
+        </div>
+      </div>
+      <div class="record-grid">
+        <div class="card sticky">
+          <div class="card-h"><h3>Try a forgery</h3></div>
+          <div class="attacks" id="record-cheats"></div>
+          <div class="attacks-foot"><button class="btn sm" type="button" id="reset-record"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>The sealed record</button></div>
+          <p class="cli-note">Two more need a private key, so they run on the command line: re-signing a failing release as READY with the real key (caught: the verifier runs the engine again on the signed evidence) and forging a whole record with another key (caught by the key id).</p>
+        </div>
+        <div>
+          <div class="cert" id="cert">
+            <div class="cert-top">
+              <div class="seal" id="seal"></div>
+              <div>
+                <div class="cert-title" id="record-result" aria-live="polite">Checking…</div>
+                <div class="cert-sub" id="cert-sub"></div>
+              </div>
+            </div>
+            <div class="fields" id="cert-fields"></div>
+            <ul class="problems" id="record-problems"></ul>
+            <div class="chain-h"><h4>Hash chain</h4><p id="chain-note"></p></div>
+            <div class="blocks" id="blocks"></div>
+            <details class="edit">
+              <summary><svg class="i" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit the record, or paste one from Jira</summary>
+              <label class="field" for="record-key">Expected key id (Jira shows it on the Signed record tab)</label>
+              <input class="text" type="text" id="record-key" spellcheck="false" autocomplete="off">
+              <label class="field" for="record-json">The record (JSON)</label>
+              <textarea id="record-json" spellcheck="false"></textarea>
+            </details>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== RULES ===================== -->
+  <section class="block" id="rules">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="kicker"><i>3</i>How it decides</div>
+          <h2>Four links per requirement. Every one checked, every time.</h2>
+          <p>IEC 62304 asks for traceability from requirement to risk control to verification, and for release only when it holds. Traceline checks the whole chain on every release, with rules written as code.</p>
+        </div>
+      </div>
+      <div class="steps">
+        <div class="card step"><div class="num">1</div><h3>Requirement</h3><p>Its safety class (A, B or C) and a fingerprint of its text. Any edit after a pass or an approval makes them stale.</p></div>
+        <div class="card step"><div class="num">2</div><h3>Risk control</h3><p>Each hazard needs a requirement that controls it, and that requirement must itself be fully traced.</p></div>
+        <div class="card step"><div class="num">3</div><h3>Passing test</h3><p>Linked with "verifies", passing on this version, run after the last change. A pass on the last version doesn't count.</p></div>
+        <div class="card step"><div class="num">4</div><h3>Independent approval</h3><p>From someone in the approver role, given after the test passed. For class B and C, not the requirement's author.</p></div>
+      </div>
+      <div class="rules" id="rule-list"></div>
+      <div class="split">
+        <div class="card"><h3><svg class="i" viewBox="0 0 24 24"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>Code decides</h3><p>Every verdict comes from deterministic rules you can read and test, the same engine on this page, in Jira, and on the command line. When something can't be read, the answer is INCONCLUSIVE: never READY by default.</p></div>
+        <div class="card"><h3><svg class="i" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>Rovo explains</h3><p>In Jira, a Rovo agent answers "Is 2.4.0 ready?" from the engine's findings, cites only real issue keys and orders the fixes by safety class. It can't approve, sign or change a verdict.</p></div>
+      </div>
+
+      <!-- ===================== GET IT ===================== -->
+      <div class="getit" id="jira">
+        <div>
+          <h2>Run it on your own Jira.</h2>
+          <p>Traceline is a Forge app that runs on Atlassian's own infrastructure, eligible for Runs on Atlassian: no servers of ours and no outside network calls. The sample project is one click away, even on an empty site.</p>
+          <div class="cta">
+            <a class="btn lg" href="https://github.com/acirema792/traceline/blob/main/JUDGES.md">Setup and review guide</a>
+            <a class="btn ghost lg" href="https://github.com/acirema792/traceline">Source code</a>
+          </div>
+        </div>
+        <ol>
+          <li><span>Install from the link on the Devpost page onto a Jira Cloud site where you are an admin (a <a style="color:#fff;text-decoration:underline" href="https://www.atlassian.com/ondemand/signup/form?developer=true">free developer site</a> works).</span></li>
+          <li><span>In Jira's sidebar open <b>Apps → Traceline</b> and click <b>Create the GlucoDose sample project</b>.</span></li>
+          <li><span>Open Traceline in the sample: release 2.4.0 is blocked with 12 gaps, although every requirement and test is Done.</span></li>
+        </ol>
       </div>
     </div>
   </section>
 </main>
 
-<footer><div class="wrap">
-  <b>What runs here.</b> The engine (<code>src/engine/evaluate.ts</code>), the ten changes (<code>eval/tamper.ts</code>) and the record verifier (<code>src/record/record.ts</code>), unchanged from the app's source. In the browser, SHA-256 is computed in JavaScript and Ed25519 signatures are checked by the browser's Web Crypto; a test holds this page's verifier equal to the command-line one.
-  <ul>
-    <li>Source and the full review guide: <a href="https://github.com/acirema792/traceline">github.com/acirema792/traceline</a> (<a href="https://github.com/acirema792/traceline/blob/main/JUDGES.md">JUDGES.md</a>)</li>
-    <li>The real thing runs in Jira: install Traceline on a Jira Cloud site, then <b>Apps → Traceline → Create the GlucoDose sample project</b>.</li>
-    <li>The same checks on the command line: <code>npx tsx eval/judge.ts</code> and <code>npx tsx eval/verify-record.ts --demo</code>.</li>
-  </ul>
-</div></footer>
+<footer>
+  <div class="wrap">
+    <div>
+      <h4>What runs on this page</h4>
+      <p>The engine (<code>src/engine/evaluate.ts</code>), the ten changes (<code>eval/tamper.ts</code>) and the record verifier (<code>src/record/record.ts</code>), unchanged from the app's source. SHA-256 runs in JavaScript and Ed25519 signatures are checked by your browser's Web Crypto; a test holds this page's verdicts equal to the command line's. Nothing is sent anywhere.</p>
+    </div>
+    <div>
+      <h4>Check it yourself</h4>
+      <ul>
+        <li><code>npx tsx eval/judge.ts</code></li>
+        <li><code>npx tsx eval/verify-record.ts --demo</code></li>
+        <li><code>npm run eval</code></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Links</h4>
+      <ul>
+        <li><a href="https://github.com/acirema792/traceline">Source on GitHub</a></li>
+        <li><a href="https://github.com/acirema792/traceline/blob/main/JUDGES.md">Review guide</a></li>
+        <li><a href="https://github.com/acirema792/traceline/blob/main/FACTS.md">Every number and its source</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="tour" id="tour" role="dialog" aria-label="Guided tour" hidden>
+  <div>
+    <div class="tp" id="tour-progress"></div>
+    <div class="tt" id="tour-title"></div>
+    <div class="tx" id="tour-text"></div>
+    <div class="tour-dots" id="tour-dots"></div>
+  </div>
+  <div class="tb">
+    <button class="btn ghost sm" type="button" id="tour-back">Back</button>
+    <button class="btn primary sm" type="button" id="tour-next">Next</button>
+    <button class="btn ghost sm" type="button" id="tour-close" aria-label="Close the tour">✕</button>
+  </div>
+</div>
 <script>// Built by playground/build.ts from playground/main.ts and the app source it imports. Do not edit here.
 "use strict";
 (() => {
@@ -1300,10 +1821,93 @@
     const t2 = (x) => typeof x === "string" ? x : JSON.stringify(x) ?? String(x);
     const sig = r.signer && typeof r.signer === "object" ? r.signer.displayName : void 0;
     const about = `${t2(r.projectKey)} ${t2(r.version)}, \u201C${t2(r.meaning)}\u201D, ${t2(r.verdict)}, signed by ${t2(sig)} on ${t2(r.createdAt).slice(0, 10)}`;
-    if (!v.valid) return bad(`NOT VALID: ${about}`, v.problems);
-    return key ? { tone: "good", label: `VALID: ${about}`, problems: [] } : { tone: "warn", label: `NOT CHECKED: consistent, but no key id given: ${about}`, problems: [] };
+    const header = {
+      project: t2(r.projectKey),
+      version: t2(r.version),
+      meaning: t2(r.meaning),
+      verdict: t2(r.verdict),
+      signer: t2(sig),
+      date: t2(r.createdAt).slice(0, 10),
+      keyId: t2(r.keyId),
+      head: t2(r.head),
+      gaps: t2(r.gaps)
+    };
+    const entries = Array.isArray(r.entries) ? r.entries.map((e) => ({ id: e && typeof e === "object" ? t2(e.id) : t2(e), hash: e && typeof e === "object" ? t2(e.hash) : "" })) : void 0;
+    const extra = { header, entries, brokenAt: v.brokenAt };
+    if (!v.valid) return { ...bad(`NOT VALID: ${about}`, v.problems), ...extra };
+    return key ? { tone: "good", label: `VALID: ${about}`, problems: [], ...extra } : { tone: "warn", label: `NOT CHECKED: consistent, but no key id given: ${about}`, problems: [], ...extra };
   }
-  var BASE, SAMPLE_KEY_ID, SAMPLE_RECORD, copy, at, RECORD_CHEATS, ed25519;
+  function tracePicture(snap, r) {
+    const S = snap;
+    const arr = (x) => Array.isArray(x) ? x : [];
+    const person = (id) => arr(S.people).find((p) => p?.accountId === id);
+    const testKeys = /* @__PURE__ */ new Set([...arr(S.tests).map((t2) => t2?.key), ...arr(S.links).filter((l) => l?.type === "verifies").map((l) => l.from)]);
+    const hazardKeys = /* @__PURE__ */ new Set([...arr(S.hazards).map((h) => h?.key), ...arr(S.links).filter((l) => l?.type === "mitigates").map((l) => l.from)]);
+    const reqKeys = new Set(r.requirements.map((q) => q.key));
+    const rows = r.requirements.map((q) => {
+      const hz = arr(q.hazards).map((k) => arr(S.hazards).find((h) => h?.key === k) ?? { key: k, summary: "hazard" });
+      const verifying = arr(S.links).filter((l) => l?.to === q.key && l?.type === "verifies").map((l) => l.from);
+      const tests = arr(S.tests).filter((t2) => verifying.includes(t2?.key));
+      const approvals = arr(S.approvals).filter((a) => a?.requirementKey === q.key);
+      const req = arr(S.requirements).find((x) => x?.key === q.key) ?? {};
+      return {
+        key: q.key,
+        summary: q.summary,
+        safetyClass: q.safetyClass,
+        verdict: q.verdict,
+        links: {
+          requirement: { state: "ok", title: `${q.key} \xB7 class ${q.safetyClass}`, lines: [q.summary, `Last changed ${day(req.changedAt)}`], findings: [] },
+          control: hz.length ? { state: "ok", title: hz.map((h) => String(h.key)).join(", "), lines: hz.map((h) => `Controls \u201C${String(h.summary)}\u201D`), findings: [] } : { state: "none", title: "No hazard", lines: ["Not a risk control"], findings: [] },
+          test: tests.length ? { state: "ok", title: tests.map((t2) => String(t2.key)).join(", "), lines: tests.map((t2) => {
+            const runs = arr(t2.runs).filter((x) => x && typeof x === "object").sort((a, b) => (Date.parse(b.executedAt) || 0) - (Date.parse(a.executedAt) || 0));
+            const last = runs.find((x) => x.version === S.version) ?? runs[0];
+            return last ? `${String(last.result)} on ${String(last.version)} \xB7 ${day(last.executedAt)}` : "Never run";
+          }), findings: [] } : { state: "ok", title: "No verifying test", lines: [verifying.length ? "Linked test not found" : "Nothing linked with \u201Cverifies\u201D"], findings: [] },
+          approval: approvals.length ? { state: "ok", title: approvals.map((a) => String(person(a.approverId)?.displayName ?? a.approverId)).join(", "), lines: approvals.map((a) => {
+            const p = person(a.approverId);
+            return `${p ? arr(p.roles).join(", ") || "no role" : "unknown account"} \xB7 ${day(a.approvedAt)}`;
+          }), findings: [] } : { state: "ok", title: "Not approved", lines: ["No approval recorded"], findings: [] }
+        }
+      };
+    });
+    const byKey = new Map(rows.map((x) => [x.key, x]));
+    const loose = [];
+    const place = (row, name, f) => {
+      if (!row) return false;
+      const link = row.links[name];
+      link.findings.push(f);
+      const st = f.kind === "INCONCLUSIVE" ? "unknown" : "gap";
+      if (link.state !== "gap") link.state = st;
+      return true;
+    };
+    for (const f of [...r.requirements.flatMap((q) => q.findings), ...r.releaseFindings]) {
+      let name = LINK_OF[f.rule];
+      if (!name) {
+        name = f.evidence.some((k) => testKeys.has(k)) ? "test" : f.evidence.some((k) => hazardKeys.has(k)) ? "control" : "requirement";
+      }
+      if (reqKeys.has(f.subject)) {
+        place(byKey.get(f.subject), name, f);
+        continue;
+      }
+      let owners = f.evidence.filter((k) => reqKeys.has(k));
+      if (!owners.length) {
+        const named = /* @__PURE__ */ new Set([f.subject, ...f.evidence]);
+        owners = r.requirements.filter((q) => arr(q.hazards).some((h) => named.has(h))).map((q) => q.key);
+      }
+      if (owners.length) {
+        owners.forEach((k) => place(byKey.get(k), name, f));
+        continue;
+      }
+      loose.push(f);
+    }
+    for (const row of rows) {
+      if (row.links.requirement.findings.some((f) => f.rule === "UNREADABLE")) {
+        for (const n of ["control", "test", "approval"]) if (row.links[n].state === "ok") row.links[n].state = "unknown";
+      }
+    }
+    return { rows, loose };
+  }
+  var BASE, SAMPLE_KEY_ID, SAMPLE_RECORD, copy, at, RECORD_CHEATS, ed25519, LINK_OF, day, ATTACK_NOTES, CHEAT_NOTES;
   var init_core = __esm({
     "playground/core.ts"() {
       "use strict";
@@ -1341,6 +1945,42 @@
           at(x, "result").verdict = "BLOCKED";
         } }
       ];
+      LINK_OF = {
+        NO_TEST: "test",
+        TEST_NOT_PASSED: "test",
+        TEST_WRONG_VERSION: "test",
+        STALE_VERIFICATION: "test",
+        NO_RISK_CONTROL_LINK: "control",
+        HAZARD_CONTROL_UNVERIFIED: "control",
+        NO_APPROVAL: "approval",
+        SELF_APPROVAL: "approval",
+        APPROVER_NOT_AUTHORIZED: "approval",
+        APPROVAL_STALE: "approval",
+        APPROVED_BEFORE_VERIFIED: "approval",
+        OPEN_ANOMALY_NO_RATIONALE: "requirement",
+        SCOPE_REMOVED: "requirement"
+      };
+      day = (iso) => typeof iso === "string" ? iso.slice(0, 10).replace(/-/g, "\u2011") : "";
+      ATTACK_NOTES = [
+        { icon: "edit", inJira: "Someone rewords the requirement right after Quality signs it off." },
+        { icon: "link", inJira: "The test is still linked, just with the wrong link type." },
+        { icon: "calendar", inJira: "The only passing run was on the previous version\u2019s build." },
+        { icon: "flask", inJira: "The newest run of the requirement\u2019s test failed." },
+        { icon: "user", inJira: "The approval on record is from the class B requirement\u2019s own author, a developer also in Quality." },
+        { icon: "user", inJira: "The approval on record is from someone outside the approver role." },
+        { icon: "shield", inJira: "The hazard loses the requirement that controls it." },
+        { icon: "bug", inJira: "A Critical bug against the requirement is open, with no risk rationale." },
+        { icon: "eyeoff", inJira: "The person checking can\u2019t open the test issue." },
+        { icon: "usergone", inJira: "The account that approved was deleted." }
+      ];
+      CHEAT_NOTES = [
+        { icon: "calendar", how: "Rewrite which version the pass was recorded on." },
+        { icon: "user", how: "Swap the approver, then recompute every hash so the chain looks intact." },
+        { icon: "edit", how: "Put another name on the signature." },
+        { icon: "calendar", how: "Backdate the sign-off by a week." },
+        { icon: "trash", how: "Delete the hazard from the evidence." },
+        { icon: "edit", how: "Edit the stored verdict." }
+      ];
     }
   });
 
@@ -1350,21 +1990,69 @@
       init_buffer();
       init_core();
       var $ = (id) => document.getElementById(id);
-      var el = (tag, cls, text) => {
+      function el(tag, cls, text) {
         const e = document.createElement(tag);
         if (cls) e.className = cls;
         if (text !== void 0) e.textContent = text;
         return e;
-      };
+      }
       var pretty = (x) => JSON.stringify(x, null, 2);
+      var ICONS = {
+        check: ["M20 6 9 17l-5-5"],
+        x: ["M18 6 6 18", "M6 6l12 12"],
+        ban: ["M5.6 5.6l12.8 12.8", "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"],
+        help: ["M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z", "M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3", "M12 17h.01"],
+        alert: ["M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h16.9a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z", "M12 9v4", "M12 17h.01"],
+        edit: ["M12 20h9", "M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"],
+        link: ["M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7", "M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"],
+        calendar: ["M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z", "M16 2v4M8 2v4M3 10h18"],
+        flask: ["M9 3h6", "M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3", "M7 15h10"],
+        user: ["M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z", "M4 21a8 8 0 0 1 16 0"],
+        shield: ["M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"],
+        bug: ["M9 9h6v6a3 3 0 0 1-6 0Z", "M10 9V7a2 2 0 0 1 4 0v2", "M4 13h5M15 13h5M5 19l4-2M19 19l-4-2M6 7l3 2M18 7l-3 2"],
+        eyeoff: ["M3 3l18 18", "M10.6 6.1A10 10 0 0 1 12 6c6 0 10 6 10 6a17 17 0 0 1-3 3.6", "M6.6 6.6C3.9 8.4 2 12 2 12s4 7 10 7a9.6 9.6 0 0 0 5.4-1.6"],
+        usergone: ["M14 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z", "M2 21a8 8 0 0 1 13-6.2", "M17 17l4 4M21 17l-4 4"],
+        file: ["M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z", "M14 2v6h6"],
+        key: ["M12 15a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z", "M10.8 12.2 20 3", "M17 6l3 3"],
+        lock: ["M7 11V7a5 5 0 0 1 10 0v4", "M5 11h14v10H5Z"],
+        trash: ["M3 6h18", "M8 6V4h8v2", "M6 6l1 15h10l1-15"],
+        arrow: ["M5 12h14", "M13 6l6 6-6 6"],
+        sun: ["M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z", "M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"],
+        moon: ["M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"]
+      };
+      function icon(name) {
+        const NS = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(NS, "svg");
+        svg.setAttribute("class", "i");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("aria-hidden", "true");
+        for (const d of ICONS[name] ?? []) {
+          const p = document.createElementNS(NS, "path");
+          p.setAttribute("d", d);
+          svg.append(p);
+        }
+        return svg;
+      }
+      var LINK_LABEL = {
+        requirement: ["Requirement", "file"],
+        control: ["Risk control", "shield"],
+        test: ["Passing test", "flask"],
+        approval: ["Approval", "user"]
+      };
       var on = /* @__PURE__ */ new Set();
       var custom = null;
-      function drawGate() {
+      var tried = /* @__PURE__ */ new Set();
+      var caught = /* @__PURE__ */ new Set();
+      var lastVerdict = "";
+      function currentSnapshot() {
+        return custom ?? withTampers([...on].sort((a, b) => a - b));
+      }
+      function drawGate(announce) {
         let snap;
         try {
-          snap = custom ?? withTampers([...on].sort((a, b) => a - b));
+          snap = currentSnapshot();
         } catch (e) {
-          showGateError(e.message);
+          showGateError(String(e?.message ?? e));
           return;
         }
         if (!custom) $("release-json").value = pretty(snap);
@@ -1372,49 +2060,134 @@
         try {
           r = evaluate(snap);
         } catch (e) {
-          showGateError(`The engine could not read this release: ${e.message}`);
+          showGateError(`The engine could not read this release: ${e?.message ?? e}`);
           return;
         }
         $("gate-error").hidden = true;
         drawVerdict(r);
+        try {
+          drawTrace(snap, r);
+        } catch {
+          $("trace").replaceChildren(el("p", "hint", "This release can\u2019t be drawn as a chain; the verdict above and the Findings tab still hold."));
+        }
         drawFindings(r);
         drawMatrix(r);
+        drawAttacks();
         $("custom-note").hidden = !custom;
+        if (announce !== void 0) noteAttempt(announce, r);
+        updateHash();
       }
       function showGateError(msg) {
         const box = $("gate-error");
-        box.textContent = msg;
+        box.replaceChildren(icon("alert"), el("span", "", msg));
         box.hidden = false;
-        $("verdict").className = "verdict";
+        setVerdictLook("none", "help");
         $("verdict-word").textContent = "No verdict";
-        $("verdict-line").textContent = "Fix the release above to see what the engine decides.";
+        $("verdict-line").textContent = "The release data can\u2019t be read. Fix it to see what the engine decides.";
         $("verdict-counts").textContent = "";
+        for (const id of ["m-ok", "m-gap", "m-inc"]) $(id).style.width = "0";
         $("findings").replaceChildren();
+        $("trace").replaceChildren();
         $("matrix-body").replaceChildren();
+        $("gap-count").textContent = "\u2013";
+        lastVerdict = "";
+        drawAttacks();
+      }
+      function setVerdictLook(kind, ic) {
+        $("verdict").className = `verdict ${kind}`;
+        $("verdict-icon").replaceChildren(icon(ic));
       }
       function drawVerdict(r) {
-        const v = $("verdict");
-        v.className = `verdict ${r.verdict.toLowerCase()}`;
+        const kind = r.verdict.toLowerCase();
+        setVerdictLook(kind, r.verdict === "READY" ? "check" : r.verdict === "BLOCKED" ? "ban" : "help");
+        if (lastVerdict && lastVerdict !== r.verdict) {
+          const v = $("verdict");
+          v.classList.remove("pop");
+          void v.offsetWidth;
+          v.classList.add("pop");
+        }
+        lastVerdict = r.verdict;
         const gaps = gapsToClose(r);
         $("verdict-word").textContent = r.verdict;
-        $("verdict-line").textContent = r.verdict === "READY" ? `${r.projectKey} ${r.version} is ready to release: all ${r.counts.total} requirements are traced, their hazards controlled, each independently approved.` : r.verdict === "BLOCKED" ? `${r.projectKey} ${r.version} is blocked: ${gaps} gap${gaps === 1 ? "" : "s"} to close.` : `${r.projectKey} ${r.version} can't be decided: something needed to decide could not be read. Not ready, and not guessed.`;
-        $("verdict-counts").textContent = `${r.counts.traced} traced \xB7 ${r.counts.gap} with gaps \xB7 ${r.counts.inconclusive} inconclusive \xB7 engine ${ENGINE_VERSION}`;
+        $("verdict-line").textContent = r.verdict === "READY" ? `${r.projectKey} ${r.version} can ship: all ${r.counts.total} requirements traced, their hazards controlled, each one approved, by someone other than its author for class B and C.` : r.verdict === "BLOCKED" ? `${r.projectKey} ${r.version} can't ship: ${gaps} gap${gaps === 1 ? "" : "s"} to close.` : `${r.projectKey} ${r.version} can't be decided: something it needs couldn't be read. Not ready, and not guessed.`;
+        const t2 = Math.max(1, r.counts.total);
+        $("verdict-counts").textContent = `${r.counts.traced} traced \xB7 ${r.counts.gap} with gaps \xB7 ${r.counts.inconclusive} unknown`;
+        $("m-ok").style.width = `${100 * r.counts.traced / t2}%`;
+        $("m-gap").style.width = `${100 * r.counts.gap / t2}%`;
+        $("m-inc").style.width = `${100 * r.counts.inconclusive / t2}%`;
+        const all = [...r.releaseFindings, ...r.requirements.flatMap((q) => q.findings)];
+        const gc = $("gap-count");
+        gc.textContent = String(all.length);
+        gc.className = `count${all.length ? " hot" : ""}`;
+      }
+      function ruleChip(f) {
+        const c = el("span", `rchip${f.kind === "INCONCLUSIVE" ? " inc" : ""}`, RULE_LABEL[f.rule] ?? f.rule);
+        c.title = `${f.rule}: ${f.message}`;
+        return c;
+      }
+      function drawTrace(snap, r) {
+        const pic = tracePicture(snap, r);
+        const box = $("trace");
+        box.replaceChildren();
+        for (const row of pic.rows) {
+          const wrap = el("div", "trace-row");
+          const h = el("div", "trace-row-h");
+          h.append(el("b", "", row.key), el("span", "cls", `CLASS ${row.safetyClass}`), el("span", "sum", row.summary), el("span", `pill ${row.verdict.toLowerCase()}`, row.verdict));
+          const chain2 = el("div", "chain");
+          let broken = false;
+          let unsure = false;
+          ["requirement", "control", "test", "approval"].forEach((name) => {
+            const link = row.links[name];
+            const lw = el("div", `link-wrap${broken ? " broken" : unsure ? " unsure" : ""}`);
+            const node = el("div", `node ${link.state}`);
+            const nl = el("div", "nl");
+            const st = el("span", "state");
+            st.append(icon(link.state === "gap" ? "x" : link.state === "unknown" ? "help" : link.state === "none" ? "arrow" : "check"));
+            st.title = link.state === "gap" ? "Gap" : link.state === "unknown" ? "Can\u2019t tell" : link.state === "none" ? "Not needed" : "Traced";
+            nl.append(icon(LINK_LABEL[name][1]), el("span", "", LINK_LABEL[name][0]), st);
+            node.append(nl, el("div", "nt", link.title));
+            for (const line of link.lines) node.append(el("div", "nd", line));
+            if (link.findings.length) {
+              const nf = el("div", "nf");
+              for (const f of link.findings) nf.append(ruleChip(f));
+              node.append(nf);
+            }
+            lw.append(node);
+            chain2.append(lw);
+            if (link.state === "gap") broken = true;
+            if (link.state === "unknown") unsure = true;
+          });
+          wrap.append(h, chain2);
+          box.append(wrap);
+        }
+        if (pic.loose.length) {
+          const lo = el("div", "loose");
+          for (const f of pic.loose) lo.append(findingCard(f));
+          box.append(lo);
+        }
+      }
+      function findingCard(f) {
+        const item = el("div", `finding${f.kind === "INCONCLUSIVE" ? " inc" : ""}`);
+        const head = el("div", "finding-h");
+        head.append(ruleChip(f), el("span", "subject", f.subject), el("code", "", f.rule));
+        const next = el("div", "next");
+        next.append(icon("arrow"), el("span", "", RULE_FIX[f.rule] ?? ""));
+        const keys = el("div", "keys");
+        for (const k of f.evidence) keys.append(el("span", "key", k));
+        item.append(head, el("p", "", f.message), next, keys);
+        return item;
       }
       function drawFindings(r) {
         const list = $("findings");
         list.replaceChildren();
         const all = [...r.releaseFindings, ...r.requirements.flatMap((q) => q.findings)];
         if (all.length === 0) {
-          list.append(el("p", "muted", "No findings. Change something on the left and watch what catches it."));
+          const e = el("div", "empty");
+          e.append(icon("check"), el("span", "", "Nothing to close. Turn on a change on the left and see which rule catches it."));
+          list.append(e);
           return;
         }
-        for (const f of all) {
-          const item = el("div", `finding ${f.kind === "INCONCLUSIVE" ? "inc" : "gap"}`);
-          const head = el("div", "finding-head");
-          head.append(el("span", "chip", RULE_LABEL[f.rule]), el("code", "rule", f.rule), el("span", "subject", f.subject));
-          item.append(head, el("p", "", f.message), el("p", "next", `Next step: ${RULE_FIX[f.rule]}`));
-          list.append(item);
-        }
+        for (const f of all) list.append(findingCard(f));
       }
       function drawMatrix(r) {
         const body = $("matrix-body");
@@ -1424,9 +2197,9 @@
           const verdict = el("td");
           verdict.append(el("span", `pill ${q.verdict.toLowerCase()}`, q.verdict));
           tr.append(
-            el("td", "key", q.key),
+            el("td", "k", q.key),
             el("td", "", q.summary),
-            el("td", "center", q.safetyClass),
+            el("td", "", q.safetyClass),
             el("td", "", q.tests.join(", ") || "\u2013"),
             el("td", "", q.hazards.join(", ") || "\u2013"),
             el("td", "", q.approvedBy ?? "\u2013"),
@@ -1435,88 +2208,408 @@
           body.append(tr);
         }
       }
-      function buildTamperList() {
+      var rulesOf = (r) => [...new Set([...r.releaseFindings, ...r.requirements.flatMap((q) => q.findings)].map((f) => f.rule))];
+      function buildAttacks() {
         const list = $("tampers");
         TAMPERS.forEach((t2, i) => {
-          const label = el("label", "tamper");
-          const box = document.createElement("input");
-          box.type = "checkbox";
-          box.addEventListener("change", () => {
-            custom = null;
-            if (box.checked) on.add(i);
-            else on.delete(i);
-            drawGate();
-          });
-          label.append(box, el("span", "", t2.change));
-          list.append(label);
+          const b = el("button", "attack");
+          b.type = "button";
+          b.dataset.i = String(i);
+          b.setAttribute("aria-pressed", "false");
+          const ic = el("span", "ic");
+          ic.append(icon(ATTACK_NOTES[i].icon));
+          const text = el("span");
+          text.append(el("div", "t", t2.change), el("div", "d", ATTACK_NOTES[i].inJira), el("div", "caught"));
+          b.append(ic, text, el("span", "switch"));
+          b.addEventListener("click", () => toggle(i));
+          list.append(b);
         });
+      }
+      function toggle(i) {
+        custom = null;
+        const want = !on.has(i);
+        if (want) on.add(i);
+        else on.delete(i);
+        drawGate(want ? i : void 0);
+      }
+      var aloneCache = /* @__PURE__ */ new Map();
+      function alone(i) {
+        if (!aloneCache.has(i)) {
+          const r = evaluate(withTampers([i]));
+          aloneCache.set(i, { verdict: r.verdict, rules: rulesOf(r) });
+        }
+        return aloneCache.get(i);
+      }
+      function drawAttacks() {
+        document.querySelectorAll("#tampers .attack").forEach((b) => {
+          const i = Number(b.dataset.i);
+          const isOn = on.has(i) && !custom;
+          b.setAttribute("aria-pressed", String(isOn));
+          const c = b.querySelector(".caught");
+          if (isOn) {
+            const a = alone(i);
+            c.className = `caught${a.verdict === "INCONCLUSIVE" ? " inc" : ""}`;
+            c.textContent = `${a.verdict === "INCONCLUSIVE" ? "Not decided" : a.verdict === "READY" ? "Not caught" : "Caught"}: ${a.rules.map((x) => RULE_LABEL[x]).join(" \xB7 ")}`;
+          } else c.textContent = "";
+        });
+        $("on-count").textContent = custom ? "your edit" : `${on.size} on`;
+      }
+      function noteAttempt(i, r) {
+        tried.add(i);
+        const a = alone(i);
+        if (a.verdict !== "READY") caught.add(i);
+        $("tried").textContent = String(tried.size);
+        $("caught").textContent = String(caught.size);
+        $("shipped").textContent = String(tried.size - caught.size);
+        toast(
+          a.verdict === "READY" ? "ok" : a.verdict === "INCONCLUSIVE" ? "inc" : "bad",
+          a.verdict === "READY" ? "Not caught" : a.verdict === "INCONCLUSIVE" ? "Can\u2019t be decided, so it doesn\u2019t ship" : `Caught: the release is ${r.verdict}`,
+          a.rules.map((x) => RULE_LABEL[x]).join(" \xB7 ")
+        );
+      }
+      var toastTimer;
+      function toast(kind, title, detail) {
+        const t2 = $("toast");
+        t2.className = `toast${kind === "bad" ? "" : ` ${kind}`}`;
+        const body = el("div");
+        body.append(el("b", "", title), el("span", "", detail));
+        t2.replaceChildren(icon(kind === "ok" ? "check" : kind === "inc" ? "help" : "ban"), body);
+        void t2.offsetWidth;
+        t2.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => t2.classList.remove("show"), 3200);
       }
       function resetGate() {
         on.clear();
         custom = null;
-        document.querySelectorAll("#tampers input").forEach((b) => {
-          b.checked = false;
-        });
         drawGate();
+      }
+      function setupTabs() {
+        const tabs = [...document.querySelectorAll('[role="tab"]')];
+        const select = (t2, focus = false) => {
+          for (const x of tabs) {
+            const sel = x === t2;
+            x.setAttribute("aria-selected", String(sel));
+            x.tabIndex = sel ? 0 : -1;
+            $(x.getAttribute("aria-controls")).hidden = !sel;
+          }
+          if (focus) t2.focus();
+        };
+        tabs.forEach((t2, i) => {
+          t2.addEventListener("click", () => select(t2));
+          t2.addEventListener("keydown", (e) => {
+            if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+              e.preventDefault();
+              select(tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length], true);
+            }
+          });
+        });
+        return (id) => select($(id));
+      }
+      function updateHash() {
+        const h = custom ? "" : on.size ? `#t=${[...on].sort((a, b) => a - b).join(",")}` : "";
+        if (h !== location.hash && (h || location.hash.startsWith("#t="))) history.replaceState(null, "", h || location.pathname + location.search);
+      }
+      function readHash() {
+        const m = /^#t=([\d,]+)$/.exec(location.hash);
+        if (!m) return;
+        for (const s of m[1].split(",")) {
+          if (s === "") continue;
+          const i = Number(s);
+          if (Number.isInteger(i) && i >= 0 && i < TAMPERS.length) on.add(i);
+        }
       }
       var verifySeq = 0;
       async function drawRecord() {
         const seq = ++verifySeq;
-        const out = $("record-result");
-        const problems = $("record-problems");
-        out.className = "record-result";
-        out.textContent = "Checking\u2026";
-        problems.replaceChildren();
+        paintRecord({ tone: "warn", label: "Checking\u2026", problems: [] }, true);
         const view = await checkRecordText($("record-json").value, $("record-key").value);
         if (seq !== verifySeq) return;
-        out.className = `record-result ${view.tone}`;
-        out.textContent = view.label;
-        problems.replaceChildren(...view.problems.map((p) => el("li", "", p)));
+        paintRecord(view, false);
+      }
+      function paintRecord(view, pending) {
+        $("cert").className = `cert${pending ? "" : ` ${view.tone}`}`;
+        $("seal").replaceChildren(icon(pending ? "lock" : view.tone === "good" ? "check" : view.tone === "bad" ? "x" : "help"));
+        const cut = view.label.indexOf(": ");
+        $("record-result").textContent = pending ? "Checking\u2026" : cut > 0 ? view.label.slice(0, cut) : view.label;
+        $("cert-sub").textContent = pending || cut < 0 ? "" : view.label.slice(cut + 2);
+        const f = $("cert-fields");
+        f.replaceChildren();
+        if (view.header && !pending) {
+          const h = view.header;
+          const add = (k, v, title) => {
+            const d = el("div");
+            const b = el("b", "", v);
+            if (title) b.title = title;
+            d.append(el("span", "", k), b);
+            f.append(d);
+          };
+          add("Release", `${h.project} ${h.version}`);
+          add("Verdict signed", h.verdict);
+          add("Meaning", h.meaning);
+          add("Signed by", h.signer);
+          add("Date", h.date);
+          add("Key id", `${h.keyId.slice(0, 12)}\u2026`, h.keyId);
+        }
+        f.hidden = !f.childElementCount;
+        $("record-problems").replaceChildren(...pending ? [] : view.problems.map((p) => {
+          const li = el("li");
+          li.append(icon("x"), el("span", "", p));
+          return li;
+        }));
+        const blocks = $("blocks");
+        blocks.replaceChildren();
+        const note = $("chain-note");
+        if (pending) {
+          note.textContent = "";
+          return;
+        }
+        if (!view.entries) {
+          note.textContent = "No entries to draw.";
+          return;
+        }
+        const firstBad = view.brokenAt ? view.entries.findIndex((e) => e.id === view.brokenAt) : -1;
+        view.entries.forEach((e, i) => {
+          const b = el("div", `blk${i === firstBad ? " broken first" : firstBad >= 0 && i > firstBad ? " after" : ""}`);
+          b.title = `${e.id}
+${e.hash}`;
+          b.append(el("div", "bi", `#${i + 1}`), el("div", "bn", e.id), el("div", "bh", e.hash.slice(0, 10) || "\u2013"));
+          blocks.append(b);
+        });
+        const sig = el("div", `blk sig${view.tone === "good" ? "" : ` ${view.tone}`}`);
+        sig.append(
+          el("div", "bi", "SEAL"),
+          el("div", "bn", "Ed25519 signature"),
+          el("div", "bh", view.tone === "good" ? "checked" : view.tone === "warn" ? "key id not given" : "record not valid")
+        );
+        blocks.append(sig);
+        note.textContent = firstBad >= 0 ? `Entry ${firstBad + 1} (${view.entries[firstBad].id}) no longer matches the chain. The verifier names the first entry that fails.` : view.tone === "bad" ? `Every hash links to the one before it, yet the record fails the checks above: a hash can be recomputed, a signature can\u2019t.` : `${view.entries.length} entries, each hash covering the one before it, then a signature over the last.`;
       }
       function setRecord(r) {
         $("record-json").value = pretty(r);
         drawRecord();
       }
-      function buildRecordCheats() {
+      function markCheat(i) {
+        document.querySelectorAll("#record-cheats .cheat").forEach((b, j) => {
+          b.classList.toggle("active", j === i);
+          b.setAttribute("aria-pressed", String(j === i));
+        });
+      }
+      function buildCheats() {
         const box = $("record-cheats");
         RECORD_CHEATS.forEach((c, i) => {
-          const b = el("button", "cheat", c.change);
+          const b = el("button", "cheat");
           b.type = "button";
-          b.addEventListener("click", () => setRecord(cheated(i)));
+          b.setAttribute("aria-pressed", "false");
+          const ic = el("span", "ic");
+          ic.append(icon(CHEAT_NOTES[i].icon));
+          const text = el("span");
+          text.append(el("div", "t", c.change), el("div", "d", CHEAT_NOTES[i].how));
+          b.append(ic, text);
+          b.addEventListener("click", () => applyCheat(i));
           box.append(b);
         });
       }
+      function applyCheat(i) {
+        markCheat(i);
+        setRecord(cheated(i));
+      }
+      function resetRecord() {
+        markCheat(-1);
+        setRecord(SAMPLE_RECORD);
+      }
+      function buildRules() {
+        const list = $("rule-list");
+        const ids = Object.keys(RULE_LABEL);
+        $("rule-count").textContent = String(ids.length);
+        for (const id of ids) {
+          const c = el("div", "card rule");
+          const h = el("div", "rh");
+          h.append(el("b", "", RULE_LABEL[id]), el("code", "", id));
+          c.append(h, el("p", "", RULE_FIX[id]));
+          list.append(c);
+        }
+      }
+      var selectTab = () => {
+      };
+      var smooth = () => matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+      var only = (...xs) => {
+        on.clear();
+        custom = null;
+        xs.forEach((x) => on.add(x));
+        drawGate();
+        if (xs.length) noteAttempt(xs[0], evaluate(withTampers(xs)));
+      };
+      var STEPS = [
+        {
+          title: "A clean release",
+          spot: "verdict",
+          text: "Three requirements, their tests, one hazard and its control. Every link is traced, so the engine says READY.",
+          go: () => {
+            only();
+            selectTab("tab-trace");
+          }
+        },
+        {
+          title: "Edit the text one minute after sign-off",
+          spot: "verdict",
+          text: "Traceline fingerprints each requirement. The pass and the approval no longer cover the new text, and the hazard EV-1 controls goes red with it.",
+          go: () => {
+            only(0);
+            selectTab("tab-trace");
+          }
+        },
+        {
+          title: "Link the test as \u201Crelates to\u201D",
+          spot: "verdict",
+          text: "Every requirement still has a test linked, which is all a status check looks for. A \u201Crelates to\u201D link isn\u2019t verification.",
+          go: () => {
+            only(1);
+            selectTab("tab-trace");
+          }
+        },
+        {
+          title: "Approve your own work",
+          spot: "verdict",
+          text: "A developer who is also in Quality approves their own class B requirement. Being in the role isn\u2019t enough: it must be someone else.",
+          go: () => {
+            only(4);
+            selectTab("tab-trace");
+          }
+        },
+        {
+          title: "A test you can\u2019t see",
+          spot: "verdict",
+          text: "When the person checking can\u2019t open the test, the answer is INCONCLUSIVE: never READY by default, and never a guess.",
+          go: () => {
+            only(8);
+            selectTab("tab-trace");
+          }
+        },
+        {
+          title: "Now forge the evidence",
+          spot: "cert",
+          text: "Moving one test run to last version inside the signed record breaks the hash chain at that entry. The record reads NOT VALID.",
+          go: () => {
+            applyCheat(0);
+          }
+        },
+        {
+          title: "Your turn",
+          spot: "attack-card",
+          text: "Turn on any combination, edit the release data, or paste a record from Jira. Nothing you do leaves this page.",
+          go: () => {
+            only();
+            resetRecord();
+          }
+        }
+      ];
+      var step = -1;
+      function showStep(n) {
+        step = Math.max(0, Math.min(STEPS.length - 1, n));
+        const s = STEPS[step];
+        s.go();
+        $("tour").hidden = false;
+        $("tour-progress").textContent = `Step ${step + 1} of ${STEPS.length}`;
+        $("tour-title").textContent = s.title;
+        $("tour-text").textContent = s.text;
+        $("tour-dots").replaceChildren(...STEPS.map((_, i) => el("i", i <= step ? "on" : "")));
+        $("tour-back").disabled = step === 0;
+        $("tour-next").textContent = step === STEPS.length - 1 ? "Done" : "Next";
+        const target = $(s.spot);
+        if (!tourReturn && document.activeElement !== document.body) tourReturn = document.activeElement;
+        target.scrollIntoView({ behavior: smooth(), block: "start" });
+        target.classList.remove("spot");
+        void target.offsetWidth;
+        target.classList.add("spot");
+        $("tour-next").focus({ preventScroll: true });
+      }
+      var tourReturn = null;
+      function endTour() {
+        $("tour").hidden = true;
+        step = -1;
+        tourReturn?.focus({ preventScroll: true });
+        tourReturn = null;
+      }
+      function setupTheme() {
+        const stored = (() => {
+          try {
+            return localStorage.getItem("traceline-theme");
+          } catch {
+            return null;
+          }
+        })();
+        let theme = stored === "dark" || stored === "light" ? stored : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        const apply = () => {
+          document.documentElement.dataset.theme = theme;
+          $("theme").replaceChildren(icon(theme === "dark" ? "sun" : "moon"));
+          $("theme").setAttribute("aria-label", theme === "dark" ? "Switch to light" : "Switch to dark");
+        };
+        apply();
+        $("theme").addEventListener("click", () => {
+          theme = theme === "dark" ? "light" : "dark";
+          try {
+            localStorage.setItem("traceline-theme", theme);
+          } catch {
+          }
+          apply();
+        });
+      }
       function start() {
+        setupTheme();
+        for (const id of ["engine-version", "engine-version-2"]) $(id).textContent = ENGINE_VERSION;
         $("base-name").textContent = `${BASE.projectKey} ${BASE.version}`;
-        $("engine-version").textContent = ENGINE_VERSION;
-        buildTamperList();
+        buildAttacks();
+        buildRules();
+        selectTab = setupTabs();
         $("reset-gate").addEventListener("click", resetGate);
+        $("share").addEventListener("click", async () => {
+          updateHash();
+          const note = custom ? "Your hand edits to the release data are not in the link; only switches are." : "It opens this page with the same changes turned on.";
+          try {
+            await navigator.clipboard.writeText(location.href);
+            toast("ok", "Link copied", note);
+          } catch {
+            toast("inc", "Copy the address bar", custom ? "The switches are in the page address; your hand edits are not." : "The scenario is in the page address.");
+          }
+        });
         let t2;
         $("release-json").addEventListener("input", () => {
           clearTimeout(t2);
           t2 = window.setTimeout(() => {
             try {
-              custom = JSON.parse($("release-json").value);
-              drawGate();
+              const v = JSON.parse($("release-json").value);
+              custom = v && typeof v === "object" && !Array.isArray(v) ? v : {};
+              if (custom === v) drawGate();
+              else showGateError("The release data must be a JSON object.");
             } catch (e) {
-              showGateError(`Not JSON yet: ${e.message}`);
+              custom = {};
+              showGateError(`Not valid JSON yet: ${e?.message ?? e}`);
             }
           }, 250);
         });
+        readHash();
         drawGate();
         $("record-key").value = SAMPLE_KEY_ID;
-        buildRecordCheats();
-        $("reset-record").addEventListener("click", () => setRecord(SAMPLE_RECORD));
+        buildCheats();
+        $("reset-record").addEventListener("click", resetRecord);
         let u;
         const later = () => {
+          markCheat(-1);
           clearTimeout(u);
           u = window.setTimeout(drawRecord, 250);
         };
         $("record-json").addEventListener("input", later);
         $("record-key").addEventListener("input", later);
+        $("tour-start").addEventListener("click", () => showStep(0));
+        $("tour-next").addEventListener("click", () => step >= STEPS.length - 1 ? endTour() : showStep(step + 1));
+        $("tour-back").addEventListener("click", () => showStep(step - 1));
+        $("tour-close").addEventListener("click", endTour);
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && step >= 0) endTour();
+        });
         if (!globalThis.crypto?.subtle) {
-          $("record-result").className = "record-result warn";
-          $("record-result").textContent = "This page has no Web Crypto (open it over https or from a file), so signatures cannot be checked here. Use the command line (README).";
+          paintRecord({ tone: "warn", label: "NOT CHECKED: this page has no Web Crypto (open it over https), so signatures can\u2019t be checked here. Use the command line.", problems: [] }, false);
           return;
         }
         setRecord(SAMPLE_RECORD);
