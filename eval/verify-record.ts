@@ -70,10 +70,15 @@ if (k >= 0 && !/^[0-9a-fA-F]{64}$/.test(args[k + 1] ?? '')) { console.log('--key
 const pin = k >= 0 ? args[k + 1] : resolve(file) === resolve(SAMPLE) ? SAMPLE_KEY_ID : undefined;
 let r: ReleaseRecord;
 try { r = JSON.parse(readFileSync(file, 'utf8')); } catch (e: any) { console.log(`NOT VALID: cannot read ${file} as JSON (${e.message})`); process.exit(1); }
-const v = verifyRecord(r!, pin);
+let v: ReturnType<typeof verifyRecord>;
+// A record the verifier can't even walk (for example data nested thousands deep) is not valid either.
+try { v = verifyRecord(r!, pin); } catch (e: any) { console.log(`NOT VALID: the record could not be checked (${e?.message ?? e})`); process.exit(1); }
 // Without a key id, a record forged with someone else's key is consistent with itself: never call that VALID.
 const label = !v.valid ? 'NOT VALID' : pin ? 'VALID' : 'NOT CHECKED (consistent, but no key id given)';
-console.log(`${label}: ${r!.projectKey} ${r!.version}, ${r!.meaning}, ${r!.verdict}${r!.gaps ? ` with ${r!.gaps} gaps` : ''}, signed by ${r!.signer?.displayName} on ${String(r!.createdAt).slice(0, 10)}`);
+// Header fields come from the file as it is: show them as text even when they aren't strings.
+const t = (x: unknown) => (typeof x === 'string' ? x : JSON.stringify(x) ?? String(x));
+const rr: any = r!;
+console.log(`${label}: ${t(rr.projectKey)} ${t(rr.version)}, ${t(rr.meaning)}, ${t(rr.verdict)}${rr.gaps ? ` with ${t(rr.gaps)} gaps` : ''}, signed by ${t(rr.signer?.displayName)} on ${t(rr.createdAt).slice(0, 10)}`);
 console.log(`  key ${v.keyId}${pin ? (v.keyId === pin.toLowerCase() ? ' (matches the expected key)' : ` (expected ${pin})`) : ' (no expected key given: pass --key <id> from the app)'}, ${Array.isArray(r!.entries) ? r!.entries.length : 0} entries, head ${String(r!.head).slice(0, 16)}…`);
 for (const p of v.problems) console.log(`  - ${p}`);
 if (v.valid && !pin) console.log('  Pass --key <id> with the key id shown on the Signed record tab to check who signed it.');

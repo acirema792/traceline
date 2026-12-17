@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traceline playground: try to ship a bad release</title>
+<meta name="description" content="Traceline's release-gate engine and signed-record verifier, running in your browser. No Jira, no install, nothing sent anywhere.">
+<style>
+  :root { --ink:#172b4d; --muted:#5e6c84; --line:#dfe1e6; --bg:#f7f8f9; --card:#fff; --blue:#0c66e4;
+          --green:#216e4e; --green-bg:#dcfff1; --red:#ae2e24; --red-bg:#ffeceb; --amber:#7f5f01; --amber-bg:#fff7d6; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--card); border-bottom:1px solid var(--line); }
+  .wrap { max-width:1160px; margin:0 auto; padding:0 24px; }
+  header .wrap { padding-top:28px; padding-bottom:22px; }
+  h1 { font-size:28px; margin:0 0 6px; letter-spacing:-.01em; }
+  h1 span { color:var(--muted); font-weight:500; }
+  h2 { font-size:20px; margin:0 0 4px; }
+  h3 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 10px; }
+  p { margin:0 0 10px; }
+  .lead { font-size:17px; max-width:820px; }
+  .muted { color:var(--muted); }
+  .facts { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .facts span { background:var(--bg); border:1px solid var(--line); border-radius:999px; padding:3px 12px; font-size:13px; }
+  a { color:var(--blue); }
+  section { margin:28px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px; }
+  .grid { display:grid; grid-template-columns: 380px 1fr; gap:20px; align-items:start; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .tamper { display:flex; gap:10px; align-items:flex-start; padding:8px 6px; border-radius:6px; cursor:pointer; }
+  .tamper:hover { background:var(--bg); }
+  .tamper input { margin-top:4px; width:16px; height:16px; flex:none; }
+  button { font:inherit; border:1px solid var(--line); background:var(--card); border-radius:6px; padding:6px 12px; cursor:pointer; color:var(--ink); }
+  button:hover { background:var(--bg); }
+  .verdict { border-radius:10px; padding:16px 18px; margin-bottom:14px; border:1px solid; }
+  .verdict.ready { background:var(--green-bg); border-color:#7ee2b8; }
+  .verdict.blocked { background:var(--red-bg); border-color:#fd9891; }
+  .verdict.inconclusive { background:var(--amber-bg); border-color:#f8e6a0; }
+  #verdict-word { font-size:30px; font-weight:700; letter-spacing:.02em; }
+  .ready #verdict-word { color:var(--green); } .blocked #verdict-word { color:var(--red); } .inconclusive #verdict-word { color:var(--amber); }
+  #verdict-counts { font-size:13px; color:var(--muted); margin:0; }
+  .finding { border-left:3px solid var(--red); padding:6px 0 6px 12px; margin:10px 0; }
+  .finding.inc { border-left-color:#e2b203; }
+  .finding p { margin:4px 0; }
+  .finding-head { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .chip { background:var(--red-bg); color:var(--red); border-radius:4px; padding:1px 8px; font-size:13px; font-weight:600; }
+  .inc .chip { background:var(--amber-bg); color:var(--amber); }
+  .rule { font-size:12px; color:var(--muted); }
+  .subject { font-weight:600; }
+  .next { font-size:13px; color:var(--muted); }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+  td.key { font-weight:600; white-space:nowrap; } td.center { text-align:center; }
+  .pill { border-radius:4px; padding:1px 7px; font-size:12px; font-weight:700; }
+  .pill.traced { background:var(--green-bg); color:var(--green); } .pill.gap { background:var(--red-bg); color:var(--red); } .pill.inconclusive { background:var(--amber-bg); color:var(--amber); }
+  textarea, input[type=text] { width:100%; font:12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; border:1px solid var(--line); border-radius:6px; padding:10px; color:var(--ink); background:#fbfbfc; }
+  textarea { min-height:320px; resize:vertical; }
+  details { margin-top:16px; } summary { cursor:pointer; color:var(--blue); }
+  .error { background:var(--red-bg); color:var(--red); border-radius:6px; padding:8px 12px; margin-bottom:12px; }
+  .note { background:var(--amber-bg); border-radius:6px; padding:6px 10px; font-size:13px; margin-bottom:10px; }
+  .cheats { display:flex; flex-direction:column; gap:6px; margin-bottom:12px; }
+  .cheat { text-align:left; }
+  .record-result { font-weight:700; border-radius:8px; padding:10px 14px; margin-bottom:8px; }
+  .record-result.good { background:var(--green-bg); color:var(--green); }
+  .record-result.bad { background:var(--red-bg); color:var(--red); }
+  .record-result.warn { background:var(--amber-bg); color:var(--amber); }
+  #record-problems { margin:0 0 0 18px; padding:0; color:var(--red); }
+  footer { border-top:1px solid var(--line); background:var(--card); padding:22px 0 40px; font-size:14px; }
+  footer ul { margin:6px 0 0 18px; padding:0; }
+  label.field { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Traceline <span>playground</span></h1>
+  <p class="lead">Traceline is a release gate for regulated software in Jira: a release ships only when every requirement in it is traced to a passing test on that release, to the hazards it controls, and to an approval from someone who didn't write it. <strong>Try to make a bad release pass.</strong></p>
+  <div class="facts">
+    <span>The same engine the Jira app runs (engine <b id="engine-version"></b>)</span>
+    <span>Runs in your browser: no Jira, no account, no install</span>
+    <span>Nothing you type leaves this page</span>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <section>
+    <h2>1. The release gate</h2>
+    <p class="muted">Release <b id="base-name"></b> of an infusion pump starts clean: 3 requirements (safety classes C, B and A), their tests, one hazard and its control. Each change on the left is something a person could do in Jira. Tick any combination.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>Change something</h3>
+        <div id="tampers"></div>
+        <p style="margin-top:12px"><button type="button" id="reset-gate">Back to the clean release</button></p>
+      </div>
+      <div>
+        <div id="gate-error" class="error" hidden></div>
+        <div id="verdict" class="verdict">
+          <div id="verdict-word"></div>
+          <p id="verdict-line"></p>
+          <p id="verdict-counts"></p>
+        </div>
+        <div class="card">
+          <h3>Gaps to close</h3>
+          <div id="findings"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <h3>Trace matrix</h3>
+      <table><thead><tr><th>Requirement</th><th>Summary</th><th>Class</th><th>Tests</th><th>Hazards</th><th>Approved by</th><th>Verdict</th></tr></thead><tbody id="matrix-body"></tbody></table>
+      <details>
+        <summary>Edit the release yourself (the engine's input, as JSON)</summary>
+        <p class="muted" style="margin-top:8px">Dates, versions, links, approvals, roles: change anything. It is re-checked as you type.</p>
+        <div id="custom-note" class="note" hidden>Showing your own edit. Tick or untick a change, or go back to the clean release, to leave it.</div>
+        <textarea id="release-json" spellcheck="false"></textarea>
+      </details>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. The signed record</h2>
+    <p class="muted">When a release is checked, Traceline can seal the evidence (every requirement, test run, link, approval and the verdict) in a hash chain signed with the site's key. This one is the clean release above, sealed with a key whose private half was thrown away. Change anything in it, or try a cheat.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>Try to cheat</h3>
+        <div id="record-cheats" class="cheats"></div>
+        <button type="button" id="reset-record">Back to the sealed record</button>
+        <p class="muted" style="margin-top:12px;font-size:13px">Two more cheats need a private key, so they run on the command line: re-signing a failing release as READY with the real key (caught, because the verifier runs the engine again on the signed evidence), and forging a whole record with another key (caught by the key id).</p>
+      </div>
+      <div class="card">
+        <div id="record-result" class="record-result"></div>
+        <ul id="record-problems"></ul>
+        <label class="field" for="record-key">Expected key id (the Signed record tab in Jira shows it)</label>
+        <input type="text" id="record-key" spellcheck="false">
+        <label class="field" for="record-json">The record</label>
+        <textarea id="record-json" spellcheck="false"></textarea>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  <b>What runs here.</b> The engine (<code>src/engine/evaluate.ts</code>), the ten changes (<code>eval/tamper.ts</code>) and the record verifier (<code>src/record/record.ts</code>), unchanged from the app's source. In the browser, SHA-256 is computed in JavaScript and Ed25519 signatures are checked by the browser's Web Crypto; a test holds this page's verifier equal to the command-line one.
+  <ul>
+    <li>Source and the full review guide: <a href="https://github.com/acirema792/traceline">github.com/acirema792/traceline</a> (<a href="https://github.com/acirema792/traceline/blob/main/JUDGES.md">JUDGES.md</a>)</li>
+    <li>The real thing runs in Jira: install Traceline on a Jira Cloud site, then <b>Apps → Traceline → Create the GlucoDose sample project</b>.</li>
+    <li>The same checks on the command line: <code>npx tsx eval/judge.ts</code> and <code>npx tsx eval/verify-record.ts --demo</code>.</li>
+  </ul>
+</div></footer>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

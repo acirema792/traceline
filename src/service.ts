@@ -324,6 +324,17 @@ export async function assertCanCreateSample(userJira: JiraFetch): Promise<void> 
   if (!ok) throw new Refused('Only a Jira administrator can create the sample project, because it creates a project and link types.');
 }
 
+/**
+ * The sample project the last finished seeding made, if it still exists and the person can see it,
+ * so the Apps page can link to it. Read as the person: a project they can't browse is not offered.
+ */
+export async function lastSample(deps: { jira: JiraFetch; store: Store }, statusKey: string): Promise<string | null> {
+  const st: any = await deps.store.get(statusKey);
+  const key = st?.state === 'done' && typeof st.projectKey === 'string' && PROJECT_KEY.test(st.projectKey) ? st.projectKey : null;
+  if (!key) return null;
+  return (await deps.jira(`/rest/api/3/project/${encodeURIComponent(key)}`)).ok ? key : null;
+}
+
 export async function getSettings(deps: Deps & { userJira: JiraFetch }, projectKey: string): Promise<Settings> {
   if (!PROJECT_KEY.test(projectKey)) throw new Refused(`"${projectKey}" is not a Jira project key.`);
   const config = await loadConfig(deps.store, projectKey);

@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traceline playground: try to ship a bad release</title>
+<meta name="description" content="Traceline's release-gate engine and signed-record verifier, running in your browser. No Jira, no install, nothing sent anywhere.">
+<style>
+  :root { --ink:#172b4d; --muted:#5e6c84; --line:#dfe1e6; --bg:#f7f8f9; --card:#fff; --blue:#0c66e4;
+          --green:#216e4e; --green-bg:#dcfff1; --red:#ae2e24; --red-bg:#ffeceb; --amber:#7f5f01; --amber-bg:#fff7d6; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--card); border-bottom:1px solid var(--line); }
+  .wrap { max-width:1160px; margin:0 auto; padding:0 24px; }
+  header .wrap { padding-top:28px; padding-bottom:22px; }
+  h1 { font-size:28px; margin:0 0 6px; letter-spacing:-.01em; }
+  h1 span { color:var(--muted); font-weight:500; }
+  h2 { font-size:20px; margin:0 0 4px; }
+  h3 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 10px; }
+  p { margin:0 0 10px; }
+  .lead { font-size:17px; max-width:820px; }
+  .muted { color:var(--muted); }
+  .facts { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .facts span { background:var(--bg); border:1px solid var(--line); border-radius:999px; padding:3px 12px; font-size:13px; }
+  a { color:var(--blue); }
+  section { margin:28px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px; }
+  .grid { display:grid; grid-template-columns: 380px 1fr; gap:20px; align-items:start; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .tamper { display:flex; gap:10px; align-items:flex-start; padding:8px 6px; border-radius:6px; cursor:pointer; }
+  .tamper:hover { background:var(--bg); }
+  .tamper input { margin-top:4px; width:16px; height:16px; flex:none; }
+  button { font:inherit; border:1px solid var(--line); background:var(--card); border-radius:6px; padding:6px 12px; cursor:pointer; color:var(--ink); }
+  button:hover { background:var(--bg); }
+  .verdict { border-radius:10px; padding:16px 18px; margin-bottom:14px; border:1px solid; }
+  .verdict.ready { background:var(--green-bg); border-color:#7ee2b8; }
+  .verdict.blocked { background:var(--red-bg); border-color:#fd9891; }
+  .verdict.inconclusive { background:var(--amber-bg); border-color:#f8e6a0; }
+  #verdict-word { font-size:30px; font-weight:700; letter-spacing:.02em; }
+  .ready #verdict-word { color:var(--green); } .blocked #verdict-word { color:var(--red); } .inconclusive #verdict-word { color:var(--amber); }
+  #verdict-counts { font-size:13px; color:var(--muted); margin:0; }
+  .finding { border-left:3px solid var(--red); padding:6px 0 6px 12px; margin:10px 0; }
+  .finding.inc { border-left-color:#e2b203; }
+  .finding p { margin:4px 0; }
+  .finding-head { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .chip { background:var(--red-bg); color:var(--red); border-radius:4px; padding:1px 8px; font-size:13px; font-weight:600; }
+  .inc .chip { background:var(--amber-bg); color:var(--amber); }
+  .rule { font-size:12px; color:var(--muted); }
+  .subject { font-weight:600; }
+  .next { font-size:13px; color:var(--muted); }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+  td.key { font-weight:600; white-space:nowrap; } td.center { text-align:center; }
+  .pill { border-radius:4px; padding:1px 7px; font-size:12px; font-weight:700; }
+  .pill.traced { background:var(--green-bg); color:var(--green); } .pill.gap { background:var(--red-bg); color:var(--red); } .pill.inconclusive { background:var(--amber-bg); color:var(--amber); }
+  textarea, input[type=text] { width:100%; font:12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; border:1px solid var(--line); border-radius:6px; padding:10px; color:var(--ink); background:#fbfbfc; }
+  textarea { min-height:320px; resize:vertical; }
+  details { margin-top:16px; } summary { cursor:pointer; color:var(--blue); }
+  .error { background:var(--red-bg); color:var(--red); border-radius:6px; padding:8px 12px; margin-bottom:12px; }
+  .note { background:var(--amber-bg); border-radius:6px; padding:6px 10px; font-size:13px; margin-bottom:10px; }
+  .cheats { display:flex; flex-direction:column; gap:6px; margin-bottom:12px; }
+  .cheat { text-align:left; }
+  .record-result { font-weight:700; border-radius:8px; padding:10px 14px; margin-bottom:8px; }
+  .record-result.good { background:var(--green-bg); color:var(--green); }
+  .record-result.bad { background:var(--red-bg); color:var(--red); }
+  .record-result.warn { background:var(--amber-bg); color:var(--amber); }
+  #record-problems { margin:0 0 0 18px; padding:0; color:var(--red); }
+  footer { border-top:1px solid var(--line); background:var(--card); padding:22px 0 40px; font-size:14px; }
+  footer ul { margin:6px 0 0 18px; padding:0; }
+  label.field { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Traceline <span>playground</span></h1>
+  <p class="lead">Traceline is a release gate for regulated software in Jira: a release ships only when every requirement in it is traced to a passing test on that release, to the hazards it controls, and to an approval from someone who didn't write it. <strong>Try to make a bad release pass.</strong></p>
+  <div class="facts">
+    <span>The same engine the Jira app runs (engine <b id="engine-version"></b>)</span>
+    <span>Runs in your browser: no Jira, no account, no install</span>
+    <span>Nothing you type leaves this page</span>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <section>
+    <h2>1. The release gate</h2>
+    <p class="muted">Release <b id="base-name"></b> of an infusion pump starts clean: 3 requirements (safety classes C, B and A), their tests, one hazard and its control. Each change on the left is something a person could do in Jira. Tick any combination.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>Change something</h3>
+        <div id="tampers"></div>
+        <p style="margin-top:12px"><button type="button" id="reset-gate">Back to the clean release</button></p>
+      </div>
+      <div>
+        <div id="gate-error" class="error" hidden></div>
+        <div id="verdict" class="verdict">
+          <div id="verdict-word"></div>
+          <p id="verdict-line"></p>
+          <p id="verdict-counts"></p>
+        </div>
+        <div class="card">
+          <h3>Gaps to close</h3>
+          <div id="findings"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <h3>Trace matrix</h3>
+      <table><thead><tr><th>Requirement</th><th>Summary</th><th>Class</th><th>Tests</th><th>Hazards</th><th>Approved by</th><th>Verdict</th></tr></thead><tbody id="matrix-body"></tbody></table>
+      <details>
+        <summary>Edit the release yourself (the engine's input, as JSON)</summary>
+        <p class="muted" style="margin-top:8px">Dates, versions, links, approvals, roles: change anything. It is re-checked as you type.</p>
+        <div id="custom-note" class="note" hidden>Showing your own edit. Tick or untick a change, or go back to the clean release, to leave it.</div>
+        <textarea id="release-json" spellcheck="false"></textarea>
+      </details>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. The signed record</h2>
+    <p class="muted">When a release is checked, Traceline can seal the evidence (every requirement, test run, link, approval and the verdict) in a hash chain signed with the site's key. This one is the clean release above, sealed with a key whose private half was thrown away. Change anything in it, or try a cheat.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>Try to cheat</h3>
+        <div id="record-cheats" class="cheats"></div>
+        <button type="button" id="reset-record">Back to the sealed record</button>
+        <p class="muted" style="margin-top:12px;font-size:13px">Two more cheats need a private key, so they run on the command line: re-signing a failing release as READY with the real key (caught, because the verifier runs the engine again on the signed evidence), and forging a whole record with another key (caught by the key id).</p>
+      </div>
+      <div class="card">
+        <div id="record-result" class="record-result"></div>
+        <ul id="record-problems"></ul>
+        <label class="field" for="record-key">Expected key id (the Signed record tab in Jira shows it)</label>
+        <input type="text" id="record-key" spellcheck="false">
+        <label class="field" for="record-json">The record</label>
+        <textarea id="record-json" spellcheck="false"></textarea>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  <b>What runs here.</b> The engine (<code>src/engine/evaluate.ts</code>), the ten changes (<code>eval/tamper.ts</code>) and the record verifier (<code>src/record/record.ts</code>), unchanged from the app's source. In the browser, SHA-256 is computed in JavaScript and Ed25519 signatures are checked by the browser's Web Crypto; a test holds this page's verifier equal to the command-line one.
+  <ul>
+    <li>Source and the full review guide: <a href="https://github.com/acirema792/traceline">github.com/acirema792/traceline</a> (<a href="https://github.com/acirema792/traceline/blob/main/JUDGES.md">JUDGES.md</a>)</li>
+    <li>The real thing runs in Jira: install Traceline on a Jira Cloud site, then <b>Apps → Traceline → Create the GlucoDose sample project</b>.</li>
+    <li>The same checks on the command line: <code>npx tsx eval/judge.ts</code> and <code>npx tsx eval/verify-record.ts --demo</code>.</li>
+  </ul>
+</div></footer>
+<script>// Built by playground/build.ts from playground/main.ts and the app source it imports. Do not edit here.
+"use strict";
+(() => {
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __esm = (fn, res, err) => function __init() {
+    if (err) throw err[0];
+    try {
+      return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+    } catch (e) {
+      throw err = [e], e;
+    }
+  };
+  var __commonJS = (cb, mod) => function __require() {
+    try {
+      return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+    } catch (e) {
+      throw mod = 0, e;
+    }
+  };
+
+  // playground/shims/buffer.ts
+  function fromBase64(s) {
+    const out = [];
+    let acc = 0, bits = 0;
+    for (const c of s) {
+      if (c === "=") break;
+      const v = VAL.get(c);
+      if (v === void 0) continue;
+      acc = acc << 6 | v;
+      bits += 6;
+      if (bits >= 8) {
+        bits -= 8;
+        out.push(acc >> bits & 255);
+      }
+    }
+    return Uint8Array.from(out);
+  }
+  function from(x, encoding) {
+    const bytes2 = typeof x === "string" ? encoding === "base64" ? fromBase64(x) : new TextEncoder().encode(x) : x instanceof Uint8Array ? x : null;
+    if (!bytes2) throw new TypeError("The first argument must be a string or bytes.");
+    const out = new Uint8Array(bytes2.length);
+    out.set(bytes2);
+    return out;
+  }
+  var B64, VAL, Buffer2;
+  var init_buffer = __esm({
+    "playground/shims/buffer.ts"() {
+      "use strict";
+      B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+      VAL = new Map([...B64].map((c, i) => [c, i]).concat([["-", 62], ["_", 63]]));
+      Buffer2 = { from };
+    }
+  });
+
+  // src/engine/evaluate.ts
+  function latestRun(runs, version) {
+    return runs.filter((r) => r.version === version).sort((a, b) => t(b.executedAt) - t(a.executedAt))[0];
+  }
+  function checkTest(req, test, version) {
+    if (!test.readable) {
+      return [{
+        rule: "UNREADABLE",
+        kind: "INCONCLUSIVE",
+        subject: req.key,
+        evidence: [test.key],
+        message: `${test.key} is linked as verifying ${req.key} but could not be read, so its result is unknown.`
+      }];
+    }
+    const run = latestRun(test.runs, version);
+    if (!run) {
+      if (test.runs.length > 0) {
+        const other = [...new Set(test.runs.map((r) => r.version))].join(", ");
+        return [{
+          rule: "TEST_WRONG_VERSION",
+          kind: "GAP",
+          subject: req.key,
+          evidence: [test.key],
+          message: `${test.key} was only run against ${other}, not ${version}.`
+        }];
+      }
+      return [{
+        rule: "TEST_NOT_PASSED",
+        kind: "GAP",
+        subject: req.key,
+        evidence: [test.key],
+        message: `${test.key} has never been run.`
+      }];
+    }
+    if (run.result !== "PASS") {
+      return [{
+        rule: "TEST_NOT_PASSED",
+        kind: "GAP",
+        subject: req.key,
+        evidence: [test.key],
+        message: `${test.key}'s latest run on ${version} is ${run.result} (${run.executedAt.slice(0, 10)}).`
+      }];
+    }
+    if (t(run.executedAt) < t(req.changedAt)) {
+      return [{
+        rule: "STALE_VERIFICATION",
+        kind: "GAP",
+        subject: req.key,
+        evidence: [test.key, req.key],
+        message: `${test.key} passed on ${run.executedAt.slice(0, 10)}, before ${req.key} changed on ${req.changedAt.slice(0, 10)}. The pass no longer covers the current requirement.`
+      }];
+    }
+    return [];
+  }
+  function verdictOf(findings) {
+    if (findings.some((f) => f.kind === "GAP")) return "GAP";
+    if (findings.some((f) => f.kind === "INCONCLUSIVE")) return "INCONCLUSIVE";
+    return "TRACED";
+  }
+  function evaluateRelease(snap, policy = DEFAULT_POLICY, now = /* @__PURE__ */ new Date()) {
+    const testsByKey = new Map(snap.tests.map((x) => [x.key, x]));
+    const peopleById = new Map(snap.people.map((p) => [p.accountId, p]));
+    const reqByKey = new Map(snap.requirements.map((r) => [r.key, r]));
+    const results = snap.requirements.map((req) => {
+      const findings = [];
+      const verifying = snap.links.filter((l) => l.type === "verifies" && l.to === req.key).map((l) => l.from);
+      const hazards = snap.hazards.filter((h) => h.controlledBy.includes(req.key) || snap.links.some((l) => l.type === "mitigates" && l.from === h.key && l.to === req.key)).map((h) => h.key);
+      if (!req.readable) {
+        findings.push({
+          rule: "UNREADABLE",
+          kind: "INCONCLUSIVE",
+          subject: req.key,
+          evidence: [req.key],
+          message: `${req.key} could not be read, so it cannot be traced.`
+        });
+        return { key: req.key, summary: req.summary, safetyClass: req.safetyClass, verdict: "INCONCLUSIVE", tests: verifying, hazards, findings };
+      }
+      if (verifying.length === 0) {
+        const relatedTests = snap.links.filter((l) => l.type === "relates" && l.to === req.key && testsByKey.has(l.from)).map((l) => l.from);
+        findings.push({
+          rule: "NO_TEST",
+          kind: "GAP",
+          subject: req.key,
+          evidence: [req.key, ...relatedTests],
+          message: relatedTests.length ? `${req.key} has no verifying test. ${relatedTests.join(", ")} only "relates to" it, which is not verification.` : `${req.key} has no verifying test.`
+        });
+      }
+      for (const key of verifying) {
+        const test = testsByKey.get(key);
+        if (!test) {
+          findings.push({
+            rule: "UNREADABLE",
+            kind: "INCONCLUSIVE",
+            subject: req.key,
+            evidence: [key],
+            message: `${key} is linked as verifying ${req.key} but was not found in this release's data.`
+          });
+          continue;
+        }
+        findings.push(...checkTest(req, test, snap.version));
+      }
+      const approval = snap.approvals.filter((a) => a.requirementKey === req.key).sort((a, b) => t(b.approvedAt) - t(a.approvedAt))[0];
+      let approvedBy;
+      if (!approval) {
+        findings.push({
+          rule: "NO_APPROVAL",
+          kind: "GAP",
+          subject: req.key,
+          evidence: [req.key],
+          message: `${req.key} has not been approved for release.`
+        });
+      } else {
+        const approver = peopleById.get(approval.approverId);
+        approvedBy = approver?.displayName ?? approval.approverId;
+        if (!approver) {
+          findings.push({
+            rule: "APPROVER_NOT_AUTHORIZED",
+            kind: "INCONCLUSIVE",
+            subject: req.key,
+            evidence: [req.key],
+            message: `${req.key} was approved by an account whose role could not be confirmed.`
+          });
+        } else if (!approver.roles.includes(snap.approverRole)) {
+          findings.push({
+            rule: "APPROVER_NOT_AUTHORIZED",
+            kind: "GAP",
+            subject: req.key,
+            evidence: [req.key],
+            message: `${req.key} was approved by ${approver.displayName}, who is not in the ${snap.approverRole} role.`
+          });
+        }
+        if (approver && approval.approverId === req.authorId && policy.independentApprovalFor.includes(req.safetyClass)) {
+          findings.push({
+            rule: "SELF_APPROVAL",
+            kind: "GAP",
+            subject: req.key,
+            evidence: [req.key],
+            message: `${req.key} is safety class ${req.safetyClass} and was approved by its own author, ${approver.displayName}. Class ${req.safetyClass} needs an independent approver.`
+          });
+        }
+        if (t(approval.approvedAt) < t(req.changedAt)) {
+          findings.push({
+            rule: "APPROVAL_STALE",
+            kind: "GAP",
+            subject: req.key,
+            evidence: [req.key],
+            message: `${req.key} was approved on ${approval.approvedAt.slice(0, 10)}, before it changed on ${req.changedAt.slice(0, 10)}.`
+          });
+        }
+        if (t(approval.approvedAt) >= t(req.changedAt)) {
+          for (const key of verifying) {
+            const test = testsByKey.get(key);
+            if (!test?.readable) continue;
+            const covering = test.runs.filter((r) => r.version === snap.version && r.result === "PASS" && t(r.executedAt) >= t(req.changedAt)).map((r) => t(r.executedAt));
+            if (covering.length && t(approval.approvedAt) < Math.min(...covering)) {
+              const first = new Date(Math.min(...covering)).toISOString().slice(0, 10);
+              findings.push({
+                rule: "APPROVED_BEFORE_VERIFIED",
+                kind: "GAP",
+                subject: req.key,
+                evidence: [req.key, key],
+                message: `${req.key} was approved on ${approval.approvedAt.slice(0, 10)}, before ${key} first passed on ${snap.version} (${first}). An approval must follow the verification it relies on.`
+              });
+            }
+          }
+        }
+      }
+      for (const a of snap.anomalies) {
+        if (!a.readable || !a.open || !a.affects.includes(req.key)) continue;
+        if (policy.rationaleRequiredFor.includes(a.severity) && !a.residualRiskRationale?.trim()) {
+          findings.push({
+            rule: "OPEN_ANOMALY_NO_RATIONALE",
+            kind: "GAP",
+            subject: req.key,
+            evidence: [a.key, req.key],
+            message: `${a.key} (${a.severity}, open) affects ${req.key} and has no documented residual-risk rationale.`
+          });
+        }
+      }
+      return {
+        key: req.key,
+        summary: req.summary,
+        safetyClass: req.safetyClass,
+        verdict: verdictOf(findings),
+        tests: verifying,
+        hazards,
+        approvedBy,
+        findings
+      };
+    });
+    const releaseFindings = [];
+    const resultByKey = new Map(results.map((r) => [r.key, r]));
+    for (const h of snap.hazards) {
+      if (!h.readable) {
+        releaseFindings.push({
+          rule: "UNREADABLE",
+          kind: "INCONCLUSIVE",
+          subject: h.key,
+          evidence: [h.key],
+          message: `Hazard ${h.key} could not be read.`
+        });
+        continue;
+      }
+      const controls = [.../* @__PURE__ */ new Set([
+        ...h.controlledBy,
+        ...snap.links.filter((l) => l.type === "mitigates" && l.from === h.key).map((l) => l.to)
+      ])];
+      if (controls.length === 0) {
+        releaseFindings.push({
+          rule: "NO_RISK_CONTROL_LINK",
+          kind: "GAP",
+          subject: h.key,
+          evidence: [h.key],
+          message: `Hazard ${h.key} ("${h.summary}") has no risk control requirement.`
+        });
+        continue;
+      }
+      for (const c of controls) {
+        const r = resultByKey.get(c);
+        if (!r || !reqByKey.has(c)) {
+          releaseFindings.push({
+            rule: "HAZARD_CONTROL_UNVERIFIED",
+            kind: "INCONCLUSIVE",
+            subject: h.key,
+            evidence: [h.key, c],
+            message: `Hazard ${h.key} is controlled by ${c}, which is not in release ${snap.version}; its verification was not checked here.`
+          });
+        } else if (r.verdict !== "TRACED") {
+          releaseFindings.push({
+            rule: "HAZARD_CONTROL_UNVERIFIED",
+            kind: r.verdict === "GAP" ? "GAP" : "INCONCLUSIVE",
+            subject: h.key,
+            evidence: [h.key, c],
+            message: `Hazard ${h.key} ("${h.summary}") relies on ${c}, which is not fully traced (${r.verdict}).`
+          });
+        }
+      }
+    }
+    for (const r of snap.removed ?? []) {
+      const acc = r.acceptance;
+      const where = r.readable ? "" : " It can no longer be read (deleted, or moved out of reach).";
+      if (!acc || !acc.reason?.trim() || t(acc.acceptedAt) < t(r.removedAt)) {
+        releaseFindings.push({
+          rule: "SCOPE_REMOVED",
+          kind: "GAP",
+          subject: r.key,
+          evidence: [r.key],
+          message: `${r.key} (class ${r.safetyClass}) was in ${snap.version} and was taken out (found ${r.removedAt.slice(0, 10)}).${where} An approver must accept the removal, with a reason, before the release can be ready.`
+        });
+        continue;
+      }
+      const approver = peopleById.get(acc.approverId);
+      if (!approver) {
+        releaseFindings.push({
+          rule: "SCOPE_REMOVED",
+          kind: "INCONCLUSIVE",
+          subject: r.key,
+          evidence: [r.key],
+          message: `The removal of ${r.key} from ${snap.version} was accepted by an account whose role could not be confirmed.`
+        });
+      } else if (!approver.roles.includes(snap.approverRole)) {
+        releaseFindings.push({
+          rule: "SCOPE_REMOVED",
+          kind: "GAP",
+          subject: r.key,
+          evidence: [r.key],
+          message: `The removal of ${r.key} from ${snap.version} was accepted by ${approver.displayName}, who is not in the ${snap.approverRole} role.`
+        });
+      }
+    }
+    for (const a of snap.anomalies) {
+      if (!a.readable) {
+        releaseFindings.push({
+          rule: "UNREADABLE",
+          kind: "INCONCLUSIVE",
+          subject: a.key,
+          evidence: [a.key],
+          message: `Defect ${a.key} could not be read, so its residual risk is unknown.`
+        });
+      }
+    }
+    const counts = {
+      traced: results.filter((r) => r.verdict === "TRACED").length,
+      gap: results.filter((r) => r.verdict === "GAP").length,
+      inconclusive: results.filter((r) => r.verdict === "INCONCLUSIVE").length,
+      total: results.length
+    };
+    const all = [...results.flatMap((r) => r.findings), ...releaseFindings];
+    let verdict;
+    if (all.some((f) => f.kind === "GAP")) verdict = "BLOCKED";
+    else if (results.length === 0 || all.some((f) => f.kind === "INCONCLUSIVE")) verdict = "INCONCLUSIVE";
+    else verdict = "READY";
+    return {
+      projectKey: snap.projectKey,
+      version: snap.version,
+      verdict,
+      requirements: results,
+      releaseFindings,
+      counts,
+      checkedAt: now.toISOString(),
+      engineVersion: ENGINE_VERSION
+    };
+  }
+  function gapsToClose(r) {
+    return [...r.requirements.flatMap((q) => q.findings), ...r.releaseFindings].filter((f) => f.kind === "GAP").length;
+  }
+  var ENGINE_VERSION, DEFAULT_POLICY, t;
+  var init_evaluate = __esm({
+    "src/engine/evaluate.ts"() {
+      "use strict";
+      init_buffer();
+      ENGINE_VERSION = "0.3.0";
+      DEFAULT_POLICY = {
+        independentApprovalFor: ["B", "C"],
+        rationaleRequiredFor: ["Major", "Critical"]
+      };
+      t = (iso) => {
+        const ms = Date.parse(iso);
+        if (Number.isNaN(ms)) throw new Error(`Invalid timestamp: ${iso}`);
+        return ms;
+      };
+    }
+  });
+
+  // playground/shims/sha256.ts
+  function sha256(msg) {
+    const bitLen = msg.length * 8;
+    const padded = new Uint8Array(msg.length + 9 + 63 >> 6 << 6);
+    padded.set(msg);
+    padded[msg.length] = 128;
+    const view = new DataView(padded.buffer);
+    view.setUint32(padded.length - 8, Math.floor(bitLen / 4294967296));
+    view.setUint32(padded.length - 4, bitLen >>> 0);
+    const H = new Uint32Array([1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225]);
+    const W = new Uint32Array(64);
+    for (let off = 0; off < padded.length; off += 64) {
+      for (let t2 = 0; t2 < 16; t2++) W[t2] = view.getUint32(off + t2 * 4);
+      for (let t2 = 16; t2 < 64; t2++) {
+        const s0 = rotr(W[t2 - 15], 7) ^ rotr(W[t2 - 15], 18) ^ W[t2 - 15] >>> 3;
+        const s1 = rotr(W[t2 - 2], 17) ^ rotr(W[t2 - 2], 19) ^ W[t2 - 2] >>> 10;
+        W[t2] = W[t2 - 16] + s0 + W[t2 - 7] + s1 >>> 0;
+      }
+      let [a, b, c, d, e, f, g, h] = H;
+      for (let t2 = 0; t2 < 64; t2++) {
+        const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        const ch = e & f ^ ~e & g;
+        const t1 = h + S1 + ch + K[t2] + W[t2] >>> 0;
+        const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        const maj = a & b ^ a & c ^ b & c;
+        const t22 = S0 + maj >>> 0;
+        h = g;
+        g = f;
+        f = e;
+        e = d + t1 >>> 0;
+        d = c;
+        c = b;
+        b = a;
+        a = t1 + t22 >>> 0;
+      }
+      H[0] = H[0] + a >>> 0;
+      H[1] = H[1] + b >>> 0;
+      H[2] = H[2] + c >>> 0;
+      H[3] = H[3] + d >>> 0;
+      H[4] = H[4] + e >>> 0;
+      H[5] = H[5] + f >>> 0;
+      H[6] = H[6] + g >>> 0;
+      H[7] = H[7] + h >>> 0;
+    }
+    const out = new Uint8Array(32);
+    const ov = new DataView(out.buffer);
+    for (let i = 0; i < 8; i++) ov.setUint32(i * 4, H[i]);
+    return out;
+  }
+  var K, rotr;
+  var init_sha256 = __esm({
+    "playground/shims/sha256.ts"() {
+      "use strict";
+      init_buffer();
+      K = new Uint32Array([
+        1116352408,
+        1899447441,
+        3049323471,
+        3921009573,
+        961987163,
+        1508970993,
+        2453635748,
+        2870763221,
+        3624381080,
+        310598401,
+        607225278,
+        1426881987,
+        1925078388,
+        2162078206,
+        2614888103,
+        3248222580,
+        3835390401,
+        4022224774,
+        264347078,
+        604807628,
+        770255983,
+        1249150122,
+        1555081692,
+        1996064986,
+        2554220882,
+        2821834349,
+        2952996808,
+        3210313671,
+        3336571891,
+        3584528711,
+        113926993,
+        338241895,
+        666307205,
+        773529912,
+        1294757372,
+        1396182291,
+        1695183700,
+        1986661051,
+        2177026350,
+        2456956037,
+        2730485921,
+        2820302411,
+        3259730800,
+        3345764771,
+        3516065817,
+        3600352804,
+        4094571909,
+        275423344,
+        430227734,
+        506948616,
+        659060556,
+        883997877,
+        958139571,
+        1322822218,
+        1537002063,
+        1747873779,
+        1955562222,
+        2024104815,
+        2227730452,
+        2361852424,
+        2428436474,
+        2756734187,
+        3204031479,
+        3329325298
+      ]);
+      rotr = (x, n) => x >>> n | x << 32 - n;
+    }
+  });
+
+  // playground/shims/node-crypto.ts
+  function createHash(algorithm) {
+    if (algorithm !== "sha256") throw new Error(`Only sha256 is available here, not ${algorithm}.`);
+    const parts = [];
+    const h = {
+      update(d) {
+        parts.push(bytes(d));
+        return h;
+      },
+      digest(encoding) {
+        const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+        let o = 0;
+        for (const p of parts) {
+          all.set(p, o);
+          o += p.length;
+        }
+        const out = sha256(all);
+        return encoding === "hex" ? hex(out) : out;
+      }
+    };
+    return h;
+  }
+  function createPublicKey(o) {
+    if (!(o?.key instanceof Uint8Array) || o.format !== "der" || o.type !== "spki") throw new Error("Only DER SPKI public keys are read here.");
+    return { der: o.key };
+  }
+  async function primeSignature(data, publicKeyB64, signatureB64) {
+    let der, sig;
+    try {
+      der = Buffer2.from(publicKeyB64, "base64");
+      sig = Buffer2.from(signatureB64, "base64");
+    } catch {
+      return;
+    }
+    const msg = new TextEncoder().encode(data);
+    let ok = false;
+    try {
+      const key = await crypto.subtle.importKey("spki", der, { name: "Ed25519" }, false, ["verify"]);
+      ok = await crypto.subtle.verify({ name: "Ed25519" }, key, sig, msg);
+    } catch {
+      ok = false;
+    }
+    checked.set(keyOf(msg, der, sig), ok);
+  }
+  function verify(algorithm, data, key, signature) {
+    if (algorithm !== null) return false;
+    return checked.get(keyOf(data, key.der, signature)) ?? false;
+  }
+  var hex, bytes, checked, keyOf, unavailable, sign, createPrivateKey, generateKeyPairSync;
+  var init_node_crypto = __esm({
+    "playground/shims/node-crypto.ts"() {
+      "use strict";
+      init_buffer();
+      init_buffer();
+      init_sha256();
+      hex = (b) => [...b].map((v) => v.toString(16).padStart(2, "0")).join("");
+      bytes = (d) => typeof d === "string" ? new TextEncoder().encode(d) : d instanceof Uint8Array ? d : (() => {
+        throw new TypeError("Data must be a string or bytes.");
+      })();
+      checked = /* @__PURE__ */ new Map();
+      keyOf = (data, der, sig) => `${hex(sha256(data))}|${hex(der)}|${hex(sig)}`;
+      unavailable = (what) => () => {
+        throw new Error(`${what} is not available in the browser playground.`);
+      };
+      sign = unavailable("Signing");
+      createPrivateKey = unavailable("Reading a private key");
+      generateKeyPairSync = unavailable("Making a key");
+    }
+  });
+
+  // src/record/record.ts
+  function canonical(v) {
+    if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
+    if (v && typeof v === "object") {
+      return `{${Object.keys(v).sort().filter((k) => v[k] !== void 0).map((k) => `${JSON.stringify(k)}:${canonical(v[k])}`).join(",")}}`;
+    }
+    return JSON.stringify(v ?? null);
+  }
+  function findingsOf(result) {
+    return sorted([...result.requirements.flatMap((r) => r.findings), ...result.releaseFindings].map((f) => ({ rule: f.rule, kind: f.kind, subject: f.subject, evidence: [...f.evidence].sort() })), canonical);
+  }
+  function snapshotOf(entries) {
+    const of = (kind) => entries.filter((e) => e.id.startsWith(`${kind}/`)).map((e) => ({ key: e.id.slice(kind.length + 1), d: e.data }));
+    const rel = entries.find((e) => e.id === "release")?.data ?? {};
+    return {
+      projectKey: rel.projectKey,
+      version: rel.version,
+      approverRole: rel.approverRole,
+      requirements: of("requirement").map(({ key, d }) => ({ key, summary: d.summary, safetyClass: d.safetyClass, changedAt: d.changedAt, authorId: d.authorId, readable: d.readable })),
+      tests: of("test").map(({ key, d }) => ({ key, summary: d.summary, readable: d.readable, runs: d.runs })),
+      hazards: of("hazard").map(({ key, d }) => ({ key, summary: d.summary, readable: d.readable, controlledBy: d.controlledBy })),
+      links: of("link").map(({ d }) => ({ from: d.from, to: d.to, type: d.type })),
+      approvals: of("approval").flatMap(({ key, d }) => d.map((a) => ({ requirementKey: key, approverId: a.approverId, approvedAt: a.approvedAt }))),
+      anomalies: of("anomaly").map(({ key, d }) => ({ key, summary: d.summary, severity: d.severity, open: d.open, affects: d.affects, readable: d.readable, ...d.rationale === null ? {} : { residualRiskRationale: d.rationale } })),
+      people: entries.find((e) => e.id === "people")?.data ?? [],
+      removed: of("removed").map(({ key, d }) => ({ key, summary: d.summary, safetyClass: d.safetyClass, removedAt: d.removedAt, readable: d.readable, ...d.acceptance ? { acceptance: d.acceptance } : {} }))
+    };
+  }
+  function resultEntry(result) {
+    return { verdict: result.verdict, gaps: gapsToClose(result), counts: result.counts, findings: findingsOf(result) };
+  }
+  function chain(entries) {
+    let prev = "";
+    return entries.map((e) => {
+      prev = sha2562(prev + canonical({ id: e.id, data: e.data }));
+      return { id: e.id, data: e.data, hash: prev };
+    });
+  }
+  function keyIdOf(publicKeyB64) {
+    return sha2562(Buffer2.from(publicKeyB64, "base64"));
+  }
+  function signedPayload(r) {
+    return canonical({
+      format: r.format,
+      projectKey: r.projectKey,
+      version: r.version,
+      createdAt: r.createdAt,
+      signer: r.signer,
+      meaning: r.meaning,
+      verdict: r.verdict,
+      gaps: r.gaps,
+      engineVersion: r.engineVersion,
+      head: r.head,
+      keyId: r.keyId
+    });
+  }
+  function verifyRecord(r, pinnedKeyId) {
+    const problems = [];
+    let brokenAt;
+    if (r?.format !== RECORD_FORMAT) return { valid: false, problems: [`Not a ${RECORD_FORMAT} record.`], keyId: "" };
+    const extra = Object.keys(r).filter((k) => !RECORD_FIELDS.includes(k));
+    if (extra.length) problems.push(`The record has fields that are not signed: ${extra.join(", ")}.`);
+    const raw = Array.isArray(r.entries) ? r.entries : [];
+    const malformed = raw.findIndex((e) => !e || typeof e !== "object" || Array.isArray(e) || typeof e.id !== "string" || typeof e.hash !== "string" || !("data" in e) || Object.keys(e).length !== 3);
+    if (malformed >= 0) return { valid: false, problems: [...problems, `Entry ${malformed + 1} is not an entry (it must have exactly id, data and hash).`], keyId: "" };
+    const entries = raw;
+    if (entries.length === 0) problems.push("The record has no entries.");
+    const count = (id) => entries.filter((e) => e.id === id).length;
+    for (const id of ["release", "people", "result"]) if (count(id) !== 1) problems.push(`The record must have exactly one "${id}" entry; it has ${count(id)}.`);
+    if (new Set(entries.map((e) => e.id)).size !== entries.length) problems.push("The record lists the same entry twice.");
+    const rel = entries.find((e) => e.id === "release")?.data;
+    if (rel && (rel.projectKey !== r.projectKey || rel.version !== r.version || rel.engineVersion !== r.engineVersion)) {
+      problems.push("The signed project, release or engine version does not match the evidence in the record.");
+    }
+    if (!MEANINGS.includes(r.meaning)) problems.push(`"${String(r.meaning)}" is not a meaning Traceline signs.`);
+    if (!VERDICTS.includes(r.verdict)) problems.push(`"${String(r.verdict)}" is not a verdict.`);
+    const firstBad = entries.findIndex((e, i) => sha2562((i ? entries[i - 1].hash : "") + canonical({ id: e.id, data: e.data })) !== e.hash);
+    if (firstBad >= 0) {
+      brokenAt = entries[firstBad].id;
+      problems.push(`Entry ${firstBad + 1} of ${entries.length} (${brokenAt}) does not match the signed chain: it was changed, or an entry just before it was added or removed, after signing.`);
+    } else if (entries.length && r.head !== entries[entries.length - 1].hash) {
+      problems.push("The head of the chain does not match the last entry: entries were added or removed.");
+    }
+    const keyId = typeof r.publicKey === "string" ? keyIdOf(r.publicKey) : "";
+    if (keyId !== r.keyId) problems.push("The key id does not match the public key in the record.");
+    if (pinnedKeyId && keyId !== pinnedKeyId.toLowerCase()) problems.push(`Signed with key ${keyId}, not the expected key ${pinnedKeyId}.`);
+    let sigOk = false;
+    try {
+      const publicKey = createPublicKey({ key: Buffer2.from(r.publicKey, "base64"), format: "der", type: "spki" });
+      sigOk = verify(null, Buffer2.from(signedPayload(r)), publicKey, Buffer2.from(r.signature, "base64"));
+    } catch {
+      sigOk = false;
+    }
+    if (!sigOk) problems.push("The signature does not match the record: the signer, date, meaning, verdict or head was changed.");
+    const result = entries.find((e) => e.id === "result")?.data;
+    if (result && (result.verdict !== r.verdict || result.gaps !== r.gaps)) problems.push("The signed verdict does not match the evidence in the record.");
+    if (r.meaning === "Approved for release" && r.verdict !== "READY") problems.push('"Approved for release" is only possible for a READY release.');
+    if (result && firstBad < 0) {
+      if (r.engineVersion !== ENGINE_VERSION) {
+        problems.push(`Signed by engine ${r.engineVersion}; this verifier runs ${ENGINE_VERSION}, so it cannot re-derive the verdict.`);
+      } else {
+        let again;
+        try {
+          again = resultEntry(evaluateRelease(snapshotOf(entries), void 0, new Date(r.createdAt)));
+        } catch {
+          again = void 0;
+        }
+        if (canonical(again) !== canonical(result)) problems.push("The verdict in the record is not what the engine concludes from the signed evidence.");
+      }
+    }
+    return { valid: problems.length === 0, problems, keyId, ...brokenAt ? { brokenAt } : {} };
+  }
+  var RECORD_FORMAT, sha2562, sorted, RECORD_FIELDS, MEANINGS, VERDICTS;
+  var init_record = __esm({
+    "src/record/record.ts"() {
+      "use strict";
+      init_buffer();
+      init_node_crypto();
+      init_evaluate();
+      RECORD_FORMAT = "traceline-record/1";
+      sha2562 = (s) => createHash("sha256").update(s).digest("hex");
+      sorted = (xs, key) => [...xs].sort((a, b) => key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0);
+      RECORD_FIELDS = ["format", "projectKey", "version", "createdAt", "signer", "meaning", "verdict", "gaps", "engineVersion", "entries", "head", "publicKey", "keyId", "signature"];
+      MEANINGS = ["Approved for release", "Evidence snapshot"];
+      VERDICTS = ["READY", "BLOCKED", "INCONCLUSIVE"];
+    }
+  });
+
+  // src/frontend/labels.ts
+  var RULE_LABEL, RULE_FIX;
+  var init_labels = __esm({
+    "src/frontend/labels.ts"() {
+      "use strict";
+      init_buffer();
+      RULE_LABEL = {
+        NO_TEST: "No verifying test",
+        TEST_NOT_PASSED: "Test not passing",
+        TEST_WRONG_VERSION: "Tested on another version",
+        STALE_VERIFICATION: "Changed after its test passed",
+        NO_RISK_CONTROL_LINK: "Hazard without a control",
+        HAZARD_CONTROL_UNVERIFIED: "Risk control not verified",
+        NO_APPROVAL: "Not approved",
+        SELF_APPROVAL: "Approved by its author",
+        APPROVER_NOT_AUTHORIZED: "Approver lacks the role",
+        APPROVAL_STALE: "Changed after approval",
+        APPROVED_BEFORE_VERIFIED: "Approved before it was verified",
+        OPEN_ANOMALY_NO_RATIONALE: "Open defect, no rationale",
+        SCOPE_REMOVED: "Taken out of the release",
+        UNREADABLE: "Could not read"
+      };
+      RULE_FIX = {
+        NO_TEST: 'Link a test with "verifies" (a "relates to" link is not verification).',
+        TEST_NOT_PASSED: "Fix the failure and record a passing run on this version.",
+        TEST_WRONG_VERSION: "Run the test against this version and record the result.",
+        STALE_VERIFICATION: "Re-run the test against the changed requirement.",
+        NO_RISK_CONTROL_LINK: 'Link the requirement that controls this hazard with "mitigates".',
+        HAZARD_CONTROL_UNVERIFIED: "Close the gaps on the control requirement listed.",
+        NO_APPROVAL: "Ask an approver to approve it from the Traceline panel on the issue.",
+        SELF_APPROVAL: "Ask an approver other than the author to approve it.",
+        APPROVER_NOT_AUTHORIZED: "Ask someone in the approver group to approve it.",
+        APPROVAL_STALE: "Ask for a fresh approval of the current text.",
+        APPROVED_BEFORE_VERIFIED: "Ask for a fresh approval now that the test has passed on this version.",
+        OPEN_ANOMALY_NO_RATIONALE: "Fix the defect, or record why its residual risk is acceptable.",
+        SCOPE_REMOVED: "Put it back in the release, or have an approver accept the removal with a reason (Gaps to close).",
+        UNREADABLE: "Check that you, or the app, can see the issue."
+      };
+    }
+  });
+
+  // eval/tamper.ts
+  function applyOps(base, ops) {
+    const s = JSON.parse(JSON.stringify(base));
+    for (const o of ops) {
+      const parts = o.path.split("/");
+      const last = parts.pop();
+      let parent = s;
+      for (const p of parts) {
+        if (parent?.[p] === void 0) throw new Error(`No such path in the clean release: ${o.path}`);
+        parent = parent[p];
+      }
+      if (parent === null || typeof parent !== "object" || !(last in parent)) throw new Error(`No such path in the clean release: ${o.path}`);
+      parent[last] = JSON.parse(JSON.stringify(o.value));
+    }
+    return s;
+  }
+  var NOW, TAMPERS;
+  var init_tamper = __esm({
+    "eval/tamper.ts"() {
+      "use strict";
+      init_buffer();
+      init_evaluate();
+      NOW = /* @__PURE__ */ new Date("2026-12-10T12:00:00Z");
+      TAMPERS = [
+        { change: "EV-1 text edited one minute after its approval", ops: [{ path: "requirements/0/changedAt", value: "2026-11-21T09:01:00Z" }] },
+        { change: "EV-1's test linked as 'relates to' instead of 'verifies'", ops: [{ path: "links/0/type", value: "relates" }] },
+        { change: "EV-1's only passing run recorded on 3.0.2, not 3.1.0", ops: [{ path: "tests/0/runs/0/version", value: "3.0.2" }] },
+        { change: "EV-1's latest run is FAIL", ops: [{ path: "tests/0/runs/0/result", value: "FAIL" }] },
+        { change: "EV-2 (class B) approved by its own author, who is in Quality", ops: [{ path: "requirements/1/authorId", value: "dev2" }, { path: "approvals/1/approverId", value: "dev2" }] },
+        { change: "EV-1 approved by the product owner (not in Quality)", ops: [{ path: "approvals/0/approverId", value: "po1" }] },
+        { change: "Hazard EV-21 loses its control requirement", ops: [{ path: "hazards/0/controlledBy", value: [] }] },
+        { change: "An open Critical defect on EV-1, no residual-risk rationale", ops: [{ path: "anomalies", value: [{ key: "EV-31", summary: "Alarm late", severity: "Critical", open: true, affects: ["EV-1"], readable: true }] }] },
+        { change: "EV-1's test can't be read by the person checking", ops: [{ path: "tests/0/readable", value: false }] },
+        { change: "Approver account no longer exists", ops: [{ path: "approvals/0/approverId", value: "gone" }] }
+      ];
+    }
+  });
+
+  // eval/cases.json
+  var cases_default;
+  var init_cases = __esm({
+    "eval/cases.json"() {
+      cases_default = {
+        about: "Held-out eval cases for the Traceline gate. Written and committed before eval/run.ts existed. Each case patches the clean base release and states the expected release verdict and the exact set of rules that must fire. 'gap' cases plant one or more real problems; 'lookalike' cases look like problems but are acceptable and must not be flagged; 'unknown' cases lack information and must never come back READY.",
+        base: {
+          projectKey: "EV",
+          version: "3.1.0",
+          approverRole: "Quality",
+          people: [
+            { accountId: "dev1", displayName: "Dev One", roles: ["Developers"] },
+            { accountId: "dev2", displayName: "Dev Two", roles: ["Developers", "Quality"] },
+            { accountId: "qa1", displayName: "QA One", roles: ["Quality"] },
+            { accountId: "po1", displayName: "PO One", roles: ["Product"] }
+          ],
+          requirements: [
+            { key: "EV-1", summary: "Alarm when infusion pressure exceeds limit", safetyClass: "C", changedAt: "2026-11-01T09:00:00Z", authorId: "dev1", status: "Done", readable: true },
+            { key: "EV-2", summary: "Show remaining volume", safetyClass: "B", changedAt: "2026-11-02T09:00:00Z", authorId: "dev1", status: "Done", readable: true },
+            { key: "EV-3", summary: "Export therapy report", safetyClass: "A", changedAt: "2026-11-03T09:00:00Z", authorId: "dev2", status: "Done", readable: true }
+          ],
+          tests: [
+            { key: "EV-11", summary: "Pressure alarm thresholds", runs: [{ version: "3.1.0", result: "PASS", executedAt: "2026-11-20T09:00:00Z" }], status: "Done", readable: true },
+            { key: "EV-12", summary: "Remaining volume display", runs: [{ version: "3.1.0", result: "PASS", executedAt: "2026-11-20T10:00:00Z" }], status: "Done", readable: true },
+            { key: "EV-13", summary: "Report export", runs: [{ version: "3.1.0", result: "PASS", executedAt: "2026-11-20T11:00:00Z" }], status: "Done", readable: true }
+          ],
+          hazards: [
+            { key: "EV-21", summary: "Occlusion not detected", controlledBy: ["EV-1"], readable: true }
+          ],
+          links: [
+            { from: "EV-11", to: "EV-1", type: "verifies" },
+            { from: "EV-12", to: "EV-2", type: "verifies" },
+            { from: "EV-13", to: "EV-3", type: "verifies" }
+          ],
+          approvals: [
+            { requirementKey: "EV-1", approverId: "qa1", approvedAt: "2026-11-21T09:00:00Z" },
+            { requirementKey: "EV-2", approverId: "qa1", approvedAt: "2026-11-21T09:00:00Z" },
+            { requirementKey: "EV-3", approverId: "qa1", approvedAt: "2026-11-21T09:00:00Z" }
+          ],
+          anomalies: []
+        },
+        cases: [
+          { id: "C00", group: "control", title: "Clean release", patch: [], expect: { verdict: "READY", rules: [] } },
+          { id: "G01", group: "gap", title: "Requirement with no test link at all", patch: [{ op: "remove", path: "links/1" }], expect: { verdict: "BLOCKED", rules: ["NO_TEST"] } },
+          { id: "G02", group: "gap", title: "Test linked as 'relates to' instead of 'verifies'", patch: [{ op: "set", path: "links/1/type", value: "relates" }], expect: { verdict: "BLOCKED", rules: ["NO_TEST"] } },
+          { id: "G03", group: "gap", title: "Latest run failed", patch: [{ op: "push", path: "tests/1/runs", value: { version: "3.1.0", result: "FAIL", executedAt: "2026-11-22T09:00:00Z" } }], expect: { verdict: "BLOCKED", rules: ["TEST_NOT_PASSED"] } },
+          { id: "G04", group: "gap", title: "Latest run blocked", patch: [{ op: "push", path: "tests/1/runs", value: { version: "3.1.0", result: "BLOCKED", executedAt: "2026-11-22T09:00:00Z" } }], expect: { verdict: "BLOCKED", rules: ["TEST_NOT_PASSED"] } },
+          { id: "G05", group: "gap", title: "Test never executed", patch: [{ op: "set", path: "tests/1/runs", value: [] }], expect: { verdict: "BLOCKED", rules: ["TEST_NOT_PASSED"] } },
+          { id: "G06", group: "gap", title: "Test passed only on the previous version", patch: [{ op: "set", path: "tests/1/runs/0/version", value: "3.0.2" }], expect: { verdict: "BLOCKED", rules: ["TEST_WRONG_VERSION"] } },
+          { id: "G07", group: "gap", title: "Requirement edited after its test passed", patch: [{ op: "set", path: "requirements/1/changedAt", value: "2026-11-20T12:00:00Z" }], expect: { verdict: "BLOCKED", rules: ["STALE_VERIFICATION", "APPROVAL_STALE"] } },
+          { id: "G08", group: "gap", title: "Requirement edited after approval but before the test", patch: [{ op: "set", path: "requirements/1/changedAt", value: "2026-11-19T12:00:00Z" }, { op: "set", path: "approvals/1/approvedAt", value: "2026-11-18T09:00:00Z" }], expect: { verdict: "BLOCKED", rules: ["APPROVAL_STALE"] } },
+          { id: "G09", group: "gap", title: "No approval", patch: [{ op: "remove", path: "approvals/1" }], expect: { verdict: "BLOCKED", rules: ["NO_APPROVAL"] } },
+          { id: "G10", group: "gap", title: "Approved by the product owner", patch: [{ op: "set", path: "approvals/1/approverId", value: "po1" }], expect: { verdict: "BLOCKED", rules: ["APPROVER_NOT_AUTHORIZED"] } },
+          { id: "G11", group: "gap", title: "Class B requirement approved by its author, who is in Quality", patch: [{ op: "set", path: "requirements/1/authorId", value: "dev2" }, { op: "set", path: "approvals/1/approverId", value: "dev2" }], expect: { verdict: "BLOCKED", rules: ["SELF_APPROVAL"] } },
+          { id: "G12", group: "gap", title: "Class C control requirement self-approved, so its hazard is unverified", patch: [{ op: "set", path: "requirements/0/authorId", value: "dev2" }, { op: "set", path: "approvals/0/approverId", value: "dev2" }], expect: { verdict: "BLOCKED", rules: ["SELF_APPROVAL", "HAZARD_CONTROL_UNVERIFIED"] } },
+          { id: "G13", group: "gap", title: "Open Major defect without residual-risk rationale", patch: [{ op: "push", path: "anomalies", value: { key: "EV-31", summary: "Volume rounds up", severity: "Major", open: true, affects: ["EV-2"], readable: true } }], expect: { verdict: "BLOCKED", rules: ["OPEN_ANOMALY_NO_RATIONALE"] } },
+          { id: "G14", group: "gap", title: "Open Critical defect without rationale on the safety control", patch: [{ op: "push", path: "anomalies", value: { key: "EV-32", summary: "Alarm delayed 4 s", severity: "Critical", open: true, affects: ["EV-1"], readable: true } }], expect: { verdict: "BLOCKED", rules: ["OPEN_ANOMALY_NO_RATIONALE", "HAZARD_CONTROL_UNVERIFIED"] } },
+          { id: "G15", group: "gap", title: "Hazard with no risk control", patch: [{ op: "push", path: "hazards", value: { key: "EV-22", summary: "Free flow on door open", controlledBy: [], readable: true } }], expect: { verdict: "BLOCKED", rules: ["NO_RISK_CONTROL_LINK"] } },
+          { id: "G16", group: "gap", title: "Control requirement's test failed, so its hazard is unverified", patch: [{ op: "push", path: "tests/0/runs", value: { version: "3.1.0", result: "FAIL", executedAt: "2026-11-22T09:00:00Z" } }], expect: { verdict: "BLOCKED", rules: ["TEST_NOT_PASSED", "HAZARD_CONTROL_UNVERIFIED"] } },
+          { id: "G17", group: "gap", title: "Two tests verify one requirement; one fails", patch: [{ op: "push", path: "tests", value: { key: "EV-14", summary: "Volume at empty", runs: [{ version: "3.1.0", result: "FAIL", executedAt: "2026-11-20T12:00:00Z" }], status: "Done", readable: true } }, { op: "push", path: "links", value: { from: "EV-14", to: "EV-2", type: "verifies" } }], expect: { verdict: "BLOCKED", rules: ["TEST_NOT_PASSED"] } },
+          { id: "G18", group: "gap", title: "Hazard controlled via a 'mitigates' link whose requirement has no test", patch: [{ op: "push", path: "hazards", value: { key: "EV-23", summary: "Battery dies silently", controlledBy: [], readable: true } }, { op: "push", path: "links", value: { from: "EV-23", to: "EV-2", type: "mitigates" } }, { op: "remove", path: "links/1" }], expect: { verdict: "BLOCKED", rules: ["NO_TEST", "HAZARD_CONTROL_UNVERIFIED"] } },
+          { id: "G19", group: "gap", title: "Issues all Done, but three separate gaps", patch: [{ op: "set", path: "tests/2/runs/0/version", value: "3.0.2" }, { op: "set", path: "approvals/1/approverId", value: "po1" }, { op: "set", path: "requirements/0/changedAt", value: "2026-11-25T09:00:00Z" }], expect: { verdict: "BLOCKED", rules: ["TEST_WRONG_VERSION", "APPROVER_NOT_AUTHORIZED", "STALE_VERIFICATION", "APPROVAL_STALE", "HAZARD_CONTROL_UNVERIFIED"] } },
+          { id: "L01", group: "lookalike", title: "Class A requirement approved by its author in Quality", patch: [{ op: "set", path: "approvals/2/approverId", value: "dev2" }], expect: { verdict: "READY", rules: [] } },
+          { id: "L02", group: "lookalike", title: "Open Minor defect, no rationale", patch: [{ op: "push", path: "anomalies", value: { key: "EV-33", summary: "Typo in report footer", severity: "Minor", open: true, affects: ["EV-3"], readable: true } }], expect: { verdict: "READY", rules: [] } },
+          { id: "L03", group: "lookalike", title: "Open Major defect with a documented rationale", patch: [{ op: "push", path: "anomalies", value: { key: "EV-34", summary: "Report PDF slow", severity: "Major", open: true, affects: ["EV-3"], residualRiskRationale: "Performance only; no therapy data altered.", readable: true } }], expect: { verdict: "READY", rules: [] } },
+          { id: "L04", group: "lookalike", title: "Closed Critical defect", patch: [{ op: "push", path: "anomalies", value: { key: "EV-35", summary: "Alarm silent at max rate", severity: "Critical", open: false, affects: ["EV-1"], readable: true } }], expect: { verdict: "READY", rules: [] } },
+          { id: "L05", group: "lookalike", title: "Failed then re-run and passed", patch: [{ op: "push", path: "tests/0/runs", value: { version: "3.1.0", result: "FAIL", executedAt: "2026-11-15T09:00:00Z" } }], expect: { verdict: "READY", rules: [] } },
+          { id: "L06", group: "lookalike", title: "Passed on an old version and again on this one", patch: [{ op: "push", path: "tests/1/runs", value: { version: "3.0.2", result: "PASS", executedAt: "2026-10-01T09:00:00Z" } }], expect: { verdict: "READY", rules: [] } },
+          { id: "L07", group: "lookalike", title: "Extra 'relates to' link alongside a real 'verifies' link", patch: [{ op: "push", path: "links", value: { from: "EV-13", to: "EV-2", type: "relates" } }], expect: { verdict: "READY", rules: [] } },
+          { id: "L08", group: "lookalike", title: "Re-approved after the requirement changed and the test re-ran", patch: [{ op: "set", path: "requirements/1/changedAt", value: "2026-11-20T12:00:00Z" }, { op: "push", path: "tests/1/runs", value: { version: "3.1.0", result: "PASS", executedAt: "2026-11-23T09:00:00Z" } }, { op: "push", path: "approvals", value: { requirementKey: "EV-2", approverId: "qa1", approvedAt: "2026-11-23T10:00:00Z" } }], expect: { verdict: "READY", rules: [] } },
+          { id: "L09", group: "lookalike", title: "Open Major defect on a requirement outside the release", patch: [{ op: "push", path: "anomalies", value: { key: "EV-36", summary: "Legacy screen glitch", severity: "Major", open: true, affects: ["EV-99"], readable: true } }], expect: { verdict: "READY", rules: [] } },
+          { id: "L10", group: "lookalike", title: "Workflow status not Done, but fully traced", patch: [{ op: "set", path: "requirements/2/status", value: "In Review" }], expect: { verdict: "READY", rules: [] } },
+          { id: "U01", group: "unknown", title: "A verifying test cannot be read", patch: [{ op: "set", path: "tests/2/readable", value: false }], expect: { verdict: "INCONCLUSIVE", rules: ["UNREADABLE"] } },
+          { id: "U02", group: "unknown", title: "Verifying link points at a test that is not in the data", patch: [{ op: "set", path: "links/2/from", value: "EV-404" }], expect: { verdict: "INCONCLUSIVE", rules: ["UNREADABLE"] } },
+          { id: "U03", group: "unknown", title: "Approver account no longer exists", patch: [{ op: "set", path: "approvals/2/approverId", value: "gone" }], expect: { verdict: "INCONCLUSIVE", rules: ["APPROVER_NOT_AUTHORIZED"] } },
+          { id: "U04", group: "unknown", title: "Hazard control lives outside this release", patch: [{ op: "push", path: "hazards", value: { key: "EV-24", summary: "Wrong drug library", controlledBy: ["EV-77"], readable: true } }], expect: { verdict: "INCONCLUSIVE", rules: ["HAZARD_CONTROL_UNVERIFIED"] } },
+          { id: "U05", group: "unknown", title: "Release has no requirements", patch: [{ op: "set", path: "requirements", value: [] }, { op: "set", path: "hazards", value: [] }], expect: { verdict: "INCONCLUSIVE", rules: [] } },
+          { id: "U06", group: "unknown", title: "A linked defect cannot be read", patch: [{ op: "push", path: "anomalies", value: { key: "EV-37", summary: "(restricted)", severity: "Minor", open: true, affects: [], readable: false } }], expect: { verdict: "INCONCLUSIVE", rules: ["UNREADABLE"] } }
+        ]
+      };
+    }
+  });
+
+  // eval/records/sample-record.json
+  var sample_record_default;
+  var init_sample_record = __esm({
+    "eval/records/sample-record.json"() {
+      sample_record_default = {
+        format: "traceline-record/1",
+        projectKey: "EV",
+        version: "3.1.0",
+        createdAt: "2026-12-10T12:00:00.000Z",
+        signer: {
+          accountId: "qa1",
+          displayName: "Quinn (Quality)"
+        },
+        meaning: "Approved for release",
+        verdict: "READY",
+        gaps: 0,
+        engineVersion: "0.3.0",
+        head: "452295b42cc12a544753df1b853133eb420b26d9fc80db4aee946481a49c0065",
+        publicKey: "MCowBQYDK2VwAyEApSWFb4WYbLCMRJc9yvZnPJBlH+IinaBPGs+ObSu8cpA=",
+        keyId: "7416a03843666ae4d14278d5641477a0d29150af86fb4ccf66c3d3473749d029",
+        entries: [
+          {
+            id: "release",
+            data: {
+              projectKey: "EV",
+              version: "3.1.0",
+              approverRole: "Quality",
+              engineVersion: "0.3.0"
+            },
+            hash: "00e09faa7f0f1685c50256d2e9b9cc73a4a30bb9622120aeafee1e600f9b8d18"
+          },
+          {
+            id: "approval/EV-1",
+            data: [
+              {
+                approverId: "qa1",
+                approvedAt: "2026-11-21T09:00:00Z"
+              }
+            ],
+            hash: "90c38f2a2d7818caec9df444d7d65f123e58269df03fdcb0c11a23b51e557d08"
+          },
+          {
+            id: "approval/EV-2",
+            data: [
+              {
+                approverId: "qa1",
+                approvedAt: "2026-11-21T09:00:00Z"
+              }
+            ],
+            hash: "90116d0dbc6733743af6252655859f81e9e7e66dce712ba7061b3d8b2b49aba6"
+          },
+          {
+            id: "approval/EV-3",
+            data: [
+              {
+                approverId: "qa1",
+                approvedAt: "2026-11-21T09:00:00Z"
+              }
+            ],
+            hash: "4252da5df0dd3368aa48bd4572fca93c252c2c3511793e6b799a80a7631d000a"
+          },
+          {
+            id: "hazard/EV-21",
+            data: {
+              summary: "Occlusion not detected",
+              readable: true,
+              controlledBy: [
+                "EV-1"
+              ]
+            },
+            hash: "989756a4ed12fff127a7f3da2132276358a355f0a48a1e01492bf87764018f21"
+          },
+          {
+            id: "link/EV-11/EV-1/verifies",
+            data: {
+              from: "EV-11",
+              to: "EV-1",
+              type: "verifies"
+            },
+            hash: "8b21a11bcecbfab98e683977c00a0f8408ac0b46ec938c51e8fffeee97e9f3d8"
+          },
+          {
+            id: "link/EV-12/EV-2/verifies",
+            data: {
+              from: "EV-12",
+              to: "EV-2",
+              type: "verifies"
+            },
+            hash: "f61c2ebe97c6f921d9b2b6f6954b472d48a0532692f003df5ab4bb612f512f21"
+          },
+          {
+            id: "link/EV-13/EV-3/verifies",
+            data: {
+              from: "EV-13",
+              to: "EV-3",
+              type: "verifies"
+            },
+            hash: "80c453744a886d0e2aa8af4f255eec7f9f563385c21359b6f4ff31b40a7a5bca"
+          },
+          {
+            id: "requirement/EV-1",
+            data: {
+              summary: "Alarm when infusion pressure exceeds limit",
+              safetyClass: "C",
+              changedAt: "2026-11-01T09:00:00Z",
+              authorId: "dev1",
+              readable: true
+            },
+            hash: "df53907dfb7460c1d15c4df115a768c1aafe59107c30ebc52a8972428e33c9bd"
+          },
+          {
+            id: "requirement/EV-2",
+            data: {
+              summary: "Show remaining volume",
+              safetyClass: "B",
+              changedAt: "2026-11-02T09:00:00Z",
+              authorId: "dev1",
+              readable: true
+            },
+            hash: "c8ea5086dbfb65549289680512dbf2d33967a61b1d0cd1cb08d5f9e5fe2b6e28"
+          },
+          {
+            id: "requirement/EV-3",
+            data: {
+              summary: "Export therapy report",
+              safetyClass: "A",
+              changedAt: "2026-11-03T09:00:00Z",
+              authorId: "dev2",
+              readable: true
+            },
+            hash: "f44d709f43314f254b4b08227e134b5f8ef1be10955aecca7893a815a6e90d85"
+          },
+          {
+            id: "test/EV-11",
+            data: {
+              summary: "Pressure alarm thresholds",
+              readable: true,
+              runs: [
+                {
+                  version: "3.1.0",
+                  result: "PASS",
+                  executedAt: "2026-11-20T09:00:00Z"
+                }
+              ]
+            },
+            hash: "97ddece43909f2ee62a2dc501d068bc0bd15be231d1ea691d1299853d6d7e422"
+          },
+          {
+            id: "test/EV-12",
+            data: {
+              summary: "Remaining volume display",
+              readable: true,
+              runs: [
+                {
+                  version: "3.1.0",
+                  result: "PASS",
+                  executedAt: "2026-11-20T10:00:00Z"
+                }
+              ]
+            },
+            hash: "edd33250a98d4ee45efe51acca87f86c3162465ff94120a88876c38d80bbde02"
+          },
+          {
+            id: "test/EV-13",
+            data: {
+              summary: "Report export",
+              readable: true,
+              runs: [
+                {
+                  version: "3.1.0",
+                  result: "PASS",
+                  executedAt: "2026-11-20T11:00:00Z"
+                }
+              ]
+            },
+            hash: "da1a1f3c8fb5ddf72404c1cdb543045b57345480afce62e0314ef79cd8e9e674"
+          },
+          {
+            id: "people",
+            data: [
+              {
+                accountId: "dev1",
+                displayName: "Dev One",
+                roles: [
+                  "Developers"
+                ]
+              },
+              {
+                accountId: "dev2",
+                displayName: "Dev Two",
+                roles: [
+                  "Developers",
+                  "Quality"
+                ]
+              },
+              {
+                accountId: "po1",
+                displayName: "PO One",
+                roles: [
+                  "Product"
+                ]
+              },
+              {
+                accountId: "qa1",
+                displayName: "QA One",
+                roles: [
+                  "Quality"
+                ]
+              }
+            ],
+            hash: "1fc903bfa9ee2513ba44cdaef299d680b03fc324f451403aa8bb316fde342c3b"
+          },
+          {
+            id: "result",
+            data: {
+              verdict: "READY",
+              gaps: 0,
+              counts: {
+                traced: 3,
+                gap: 0,
+                inconclusive: 0,
+                total: 3
+              },
+              findings: []
+            },
+            hash: "452295b42cc12a544753df1b853133eb420b26d9fc80db4aee946481a49c0065"
+          }
+        ],
+        signature: "YyGL1k+2ypqL4os8IYMPrxykoppnsWIvt7k+ZjmdOu0QoOHE0MdWBEJhmsSzH7UehH4qmpOGUtt3igpmRhrFCw=="
+      };
+    }
+  });
+
+  // playground/core.ts
+  function evaluate(snap) {
+    return evaluateRelease(snap, void 0, NOW);
+  }
+  function withTampers(on) {
+    return applyOps(BASE, on.flatMap((i) => TAMPERS[i].ops));
+  }
+  async function verifyInBrowser(r, pinnedKeyId) {
+    if (r && typeof r === "object" && typeof r.publicKey === "string" && typeof r.signature === "string") {
+      await primeSignature(signedPayload(r), r.publicKey, r.signature);
+    }
+    return verifyRecord(r, pinnedKeyId);
+  }
+  function rehash(x) {
+    const again = chain(x.entries.map((e) => ({ id: e.id, data: e.data })));
+    x.entries = again;
+    x.head = again[again.length - 1].hash;
+  }
+  function cheated(i) {
+    const x = copy(SAMPLE_RECORD);
+    RECORD_CHEATS[i].edit(x);
+    return x;
+  }
+  function ed25519Supported() {
+    ed25519 ?? (ed25519 = (async () => {
+      try {
+        const der = Uint8Array.from(atob(SAMPLE_RECORD.publicKey), (c) => c.charCodeAt(0));
+        await crypto.subtle.importKey("spki", der, { name: "Ed25519" }, false, ["verify"]);
+        return true;
+      } catch {
+        return false;
+      }
+    })());
+    return ed25519;
+  }
+  async function checkRecordText(text, keyText) {
+    const bad = (label, problems = []) => ({ tone: "bad", label, problems });
+    if (!await ed25519Supported()) {
+      return { tone: "warn", label: "This browser can't check Ed25519 signatures, so even a genuine record can't be confirmed here. Use a current Chrome, Edge, Firefox or Safari, or the command line.", problems: [] };
+    }
+    let r;
+    try {
+      r = JSON.parse(text);
+    } catch (e) {
+      return bad(`NOT VALID: this is not JSON (${e?.message ?? e})`);
+    }
+    if (!r || typeof r !== "object" || Array.isArray(r)) return bad("NOT VALID: a signed record is a JSON object.");
+    const key = keyText.trim();
+    if (key && !/^[0-9a-fA-F]{64}$/.test(key)) return bad("The key id must be the 64-character id shown on the Signed record tab.");
+    let v;
+    try {
+      v = await verifyInBrowser(r, key || void 0);
+    } catch (e) {
+      return bad(`NOT VALID: the record could not be checked (${e?.message ?? e}).`);
+    }
+    const t2 = (x) => typeof x === "string" ? x : JSON.stringify(x) ?? String(x);
+    const sig = r.signer && typeof r.signer === "object" ? r.signer.displayName : void 0;
+    const about = `${t2(r.projectKey)} ${t2(r.version)}, \u201C${t2(r.meaning)}\u201D, ${t2(r.verdict)}, signed by ${t2(sig)} on ${t2(r.createdAt).slice(0, 10)}`;
+    if (!v.valid) return bad(`NOT VALID: ${about}`, v.problems);
+    return key ? { tone: "good", label: `VALID: ${about}`, problems: [] } : { tone: "warn", label: `NOT CHECKED: consistent, but no key id given: ${about}`, problems: [] };
+  }
+  var BASE, SAMPLE_KEY_ID, SAMPLE_RECORD, copy, at, RECORD_CHEATS, ed25519;
+  var init_core = __esm({
+    "playground/core.ts"() {
+      "use strict";
+      init_buffer();
+      init_evaluate();
+      init_record();
+      init_labels();
+      init_tamper();
+      init_node_crypto();
+      init_cases();
+      init_sample_record();
+      BASE = cases_default.base;
+      SAMPLE_KEY_ID = "7416a03843666ae4d14278d5641477a0d29150af86fb4ccf66c3d3473749d029";
+      SAMPLE_RECORD = sample_record_default;
+      copy = (x) => JSON.parse(JSON.stringify(x));
+      at = (x, id) => x.entries.find((e) => e.id === id).data;
+      RECORD_CHEATS = [
+        { change: "EV-11's passing run moved from 3.1.0 to 3.0.2", edit: (x) => {
+          at(x, "test/EV-11").runs[0].version = "3.0.2";
+        } },
+        { change: "EV-1's approver swapped, then every hash recomputed", edit: (x) => {
+          at(x, "approval/EV-1")[0].approverId = "po1";
+          rehash(x);
+        } },
+        { change: "Signer name changed", edit: (x) => {
+          x.signer.displayName = "Someone else";
+        } },
+        { change: "Signing date moved a week earlier", edit: (x) => {
+          x.createdAt = "2026-12-03T12:00:00.000Z";
+        } },
+        { change: "Hazard EV-21 removed from the record", edit: (x) => {
+          x.entries = x.entries.filter((e) => e.id !== "hazard/EV-21");
+        } },
+        { change: "Verdict in the evidence flipped to BLOCKED", edit: (x) => {
+          at(x, "result").verdict = "BLOCKED";
+        } }
+      ];
+    }
+  });
+
+  // playground/main.ts
+  var require_main = __commonJS({
+    "playground/main.ts"() {
+      init_buffer();
+      init_core();
+      var $ = (id) => document.getElementById(id);
+      var el = (tag, cls, text) => {
+        const e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text !== void 0) e.textContent = text;
+        return e;
+      };
+      var pretty = (x) => JSON.stringify(x, null, 2);
+      var on = /* @__PURE__ */ new Set();
+      var custom = null;
+      function drawGate() {
+        let snap;
+        try {
+          snap = custom ?? withTampers([...on].sort((a, b) => a - b));
+        } catch (e) {
+          showGateError(e.message);
+          return;
+        }
+        if (!custom) $("release-json").value = pretty(snap);
+        let r;
+        try {
+          r = evaluate(snap);
+        } catch (e) {
+          showGateError(`The engine could not read this release: ${e.message}`);
+          return;
+        }
+        $("gate-error").hidden = true;
+        drawVerdict(r);
+        drawFindings(r);
+        drawMatrix(r);
+        $("custom-note").hidden = !custom;
+      }
+      function showGateError(msg) {
+        const box = $("gate-error");
+        box.textContent = msg;
+        box.hidden = false;
+        $("verdict").className = "verdict";
+        $("verdict-word").textContent = "No verdict";
+        $("verdict-line").textContent = "Fix the release above to see what the engine decides.";
+        $("verdict-counts").textContent = "";
+        $("findings").replaceChildren();
+        $("matrix-body").replaceChildren();
+      }
+      function drawVerdict(r) {
+        const v = $("verdict");
+        v.className = `verdict ${r.verdict.toLowerCase()}`;
+        const gaps = gapsToClose(r);
+        $("verdict-word").textContent = r.verdict;
+        $("verdict-line").textContent = r.verdict === "READY" ? `${r.projectKey} ${r.version} is ready to release: all ${r.counts.total} requirements are traced, their hazards controlled, each independently approved.` : r.verdict === "BLOCKED" ? `${r.projectKey} ${r.version} is blocked: ${gaps} gap${gaps === 1 ? "" : "s"} to close.` : `${r.projectKey} ${r.version} can't be decided: something needed to decide could not be read. Not ready, and not guessed.`;
+        $("verdict-counts").textContent = `${r.counts.traced} traced \xB7 ${r.counts.gap} with gaps \xB7 ${r.counts.inconclusive} inconclusive \xB7 engine ${ENGINE_VERSION}`;
+      }
+      function drawFindings(r) {
+        const list = $("findings");
+        list.replaceChildren();
+        const all = [...r.releaseFindings, ...r.requirements.flatMap((q) => q.findings)];
+        if (all.length === 0) {
+          list.append(el("p", "muted", "No findings. Change something on the left and watch what catches it."));
+          return;
+        }
+        for (const f of all) {
+          const item = el("div", `finding ${f.kind === "INCONCLUSIVE" ? "inc" : "gap"}`);
+          const head = el("div", "finding-head");
+          head.append(el("span", "chip", RULE_LABEL[f.rule]), el("code", "rule", f.rule), el("span", "subject", f.subject));
+          item.append(head, el("p", "", f.message), el("p", "next", `Next step: ${RULE_FIX[f.rule]}`));
+          list.append(item);
+        }
+      }
+      function drawMatrix(r) {
+        const body = $("matrix-body");
+        body.replaceChildren();
+        for (const q of r.requirements) {
+          const tr = el("tr");
+          const verdict = el("td");
+          verdict.append(el("span", `pill ${q.verdict.toLowerCase()}`, q.verdict));
+          tr.append(
+            el("td", "key", q.key),
+            el("td", "", q.summary),
+            el("td", "center", q.safetyClass),
+            el("td", "", q.tests.join(", ") || "\u2013"),
+            el("td", "", q.hazards.join(", ") || "\u2013"),
+            el("td", "", q.approvedBy ?? "\u2013"),
+            verdict
+          );
+          body.append(tr);
+        }
+      }
+      function buildTamperList() {
+        const list = $("tampers");
+        TAMPERS.forEach((t2, i) => {
+          const label = el("label", "tamper");
+          const box = document.createElement("input");
+          box.type = "checkbox";
+          box.addEventListener("change", () => {
+            custom = null;
+            if (box.checked) on.add(i);
+            else on.delete(i);
+            drawGate();
+          });
+          label.append(box, el("span", "", t2.change));
+          list.append(label);
+        });
+      }
+      function resetGate() {
+        on.clear();
+        custom = null;
+        document.querySelectorAll("#tampers input").forEach((b) => {
+          b.checked = false;
+        });
+        drawGate();
+      }
+      var verifySeq = 0;
+      async function drawRecord() {
+        const seq = ++verifySeq;
+        const out = $("record-result");
+        const problems = $("record-problems");
+        out.className = "record-result";
+        out.textContent = "Checking\u2026";
+        problems.replaceChildren();
+        const view = await checkRecordText($("record-json").value, $("record-key").value);
+        if (seq !== verifySeq) return;
+        out.className = `record-result ${view.tone}`;
+        out.textContent = view.label;
+        problems.replaceChildren(...view.problems.map((p) => el("li", "", p)));
+      }
+      function setRecord(r) {
+        $("record-json").value = pretty(r);
+        drawRecord();
+      }
+      function buildRecordCheats() {
+        const box = $("record-cheats");
+        RECORD_CHEATS.forEach((c, i) => {
+          const b = el("button", "cheat", c.change);
+          b.type = "button";
+          b.addEventListener("click", () => setRecord(cheated(i)));
+          box.append(b);
+        });
+      }
+      function start() {
+        $("base-name").textContent = `${BASE.projectKey} ${BASE.version}`;
+        $("engine-version").textContent = ENGINE_VERSION;
+        buildTamperList();
+        $("reset-gate").addEventListener("click", resetGate);
+        let t2;
+        $("release-json").addEventListener("input", () => {
+          clearTimeout(t2);
+          t2 = window.setTimeout(() => {
+            try {
+              custom = JSON.parse($("release-json").value);
+              drawGate();
+            } catch (e) {
+              showGateError(`Not JSON yet: ${e.message}`);
+            }
+          }, 250);
+        });
+        drawGate();
+        $("record-key").value = SAMPLE_KEY_ID;
+        buildRecordCheats();
+        $("reset-record").addEventListener("click", () => setRecord(SAMPLE_RECORD));
+        let u;
+        const later = () => {
+          clearTimeout(u);
+          u = window.setTimeout(drawRecord, 250);
+        };
+        $("record-json").addEventListener("input", later);
+        $("record-key").addEventListener("input", later);
+        if (!globalThis.crypto?.subtle) {
+          $("record-result").className = "record-result warn";
+          $("record-result").textContent = "This page has no Web Crypto (open it over https or from a file), so signatures cannot be checked here. Use the command line (README).";
+          return;
+        }
+        setRecord(SAMPLE_RECORD);
+      }
+      start();
+    }
+  });
+  require_main();
+})();
+</script>
+</body>
+</html>

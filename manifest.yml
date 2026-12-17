@@ -7,6 +7,14 @@ modules:
       render: native
       title: Traceline
       icon: resource:assets;icon.svg
+  jira:globalPage:
+    - key: traceline-home
+      resource: home
+      resolver:
+        function: resolver
+      render: native
+      title: Traceline
+      icon: resource:assets;icon.svg
   jira:issuePanel:
     - key: traceline-issue-panel
       resource: issue-panel
@@ -97,6 +105,8 @@ resources:
     path: src/frontend/release-gate.tsx
   - key: issue-panel
     path: src/frontend/issue-panel.tsx
+  - key: home
+    path: src/frontend/home.tsx
   - key: assets
     path: static/assets
   - key: agent-prompt

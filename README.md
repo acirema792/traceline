@@ -16,11 +16,19 @@ previous version, a class C requirement approved by its own author, and more. A 
 ship. Traceline says **BLOCKED**, names each gap with the issue keys that prove it, and gives the
 next step.
 
+**Three ways in, from zero setup to the full app:**
+
+| Time | Where | What it takes |
+|---|---|---|
+| 0 minutes | **[The playground](https://acirema792.github.io/traceline/)**, in your browser | Nothing: no Jira, no account, no install. The same engine and signed-record verifier as the app; break a release or tamper with a record and see what catches it |
+| 2 minutes | The command line ([below](#verify-it-yourself-in-4-commands-offline-no-jira-no-keys)) | Node 20+ and a clone of this repo |
+| 5 minutes | **The Jira app** | A Jira Cloud site where you're an admin ([a free developer site works](https://www.atlassian.com/ondemand/signup/form?developer=true)), the installation link on the Devpost page, then **Apps → Traceline → Create the GlucoDose sample project** |
+
 ## For judges: five minutes
 
 | Minute | Do this | What you should see |
 |---|---|---|
-| 1 | Install from the link on the Devpost page, open any Jira project, click the **Traceline** tab | An empty state with **Create the GlucoDose sample project** |
+| 1 | Install from the link on the Devpost page, then open **Apps → Traceline** in Jira's sidebar (no project needed) | **Create the GlucoDose sample project** |
 | 2 | Click it (needs Jira admin; about a minute, seven steps shown) | "Sample project GLU is ready", then **Open Traceline in GLU** |
 | 3 | Read the banner and the **Gaps to close** tab | **2.4.0 is blocked: 12 gaps to close**, and "Why a status check misses this" |
 | 4 | Open **GLU-2**, open the **Traceline** panel (apps button under the title), click **Approve for release** | The approval is recorded; the stale-test gap stays, because approving doesn't re-run a test |

@@ -1,9 +1,15 @@
 # Traceline: setup and review guide
 
+**In a hurry, or no Jira site?** [The playground](https://acirema792.github.io/traceline/) runs
+Traceline's engine and signed-record verifier in your browser, with nothing to install and no
+account: tick changes a person could make in Jira and watch which rule catches each, or tamper
+with a signed record. The Jira app below is the full product.
+
 ## Install (about two minutes)
 
 1. Open the **installation link** on the Devpost page and pick your Jira Cloud site. You need to
-   be a site admin to install.
+   be a site admin to install. No site? Atlassian gives developers a free one:
+   [developer signup](https://www.atlassian.com/ondemand/signup/form?developer=true).
 2. Accept the permissions. What each one is for:
 
    | Scope | Used for |
@@ -15,15 +21,15 @@
    | `manage:jira-configuration` | Creating the Verifies, Mitigates and Affects link types if your site lacks them |
    | `storage:app` | Approvals, test runs, rationales, requirement fingerprints, approver lists |
 
-3. Open any Jira project (if your site has none, create one first: Jira → Projects → Create
-   project). **Traceline** appears in the project's navigation (under **More** if the tab bar is
-   full).
+3. In Jira's sidebar, open **Apps → Traceline**. It works on a site with no projects yet: the
+   sample button is right there. Afterwards, **Traceline** is also a tab in each project's
+   navigation (under **More** if the tab bar is full).
 
 Rovo must be on for your site to try the agent. Everything else works without it.
 
 ## Create the sample (one minute)
 
-On the Traceline page, click **Create the GlucoDose sample project**. You need to be a Jira
+On **Apps → Traceline** (or any project's Traceline tab), click **Create the GlucoDose sample project**. You need to be a Jira
 admin, because it creates a project; anyone else is refused. Seven steps are shown as they run.
 If you close the page mid-way, clicking the button again carries on where it stopped.
 
@@ -85,6 +91,10 @@ Steps 3–6, 9 and 10 change the sample; to start over, click **Create the sampl
 new project, GLU2 and so on).
 
 ## No Jira at hand: tamper with it offline (two minutes)
+
+The [playground](https://acirema792.github.io/traceline/) does the first and the record checks
+below in a browser, with no install (it can't sign, so the two forgeries that need a private key
+stay here). With Node 20+ and a clone:
 
 ```bash
 npm ci && npm test

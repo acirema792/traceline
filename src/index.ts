@@ -4,7 +4,7 @@ import { jiraAsApp, jiraAsUser, kvsSecrets, kvsStore } from './forge/adapters';
 import { compareWithNow, comparisonText, getRecord, hasRecords, listRecords, publicKeyInfo, signRelease } from './record/sign';
 import { newSeedState, SEED_STEPS, SeedState, seedStep } from './jira/seed';
 import {
-  acceptRemoval, approve, assertCanCreateSample, checkRelease, requirementEdited, validateIssueRelease, getSettings, issueState, recordRun, Refused, reportText, requirementReport, saveSettings, setRationale, setRole,
+  acceptRemoval, approve, assertCanCreateSample, lastSample, checkRelease, requirementEdited, validateIssueRelease, getSettings, issueState, recordRun, Refused, reportText, requirementReport, saveSettings, setRationale, setRole,
 } from './service';
 
 const now = () => new Date();
@@ -68,6 +68,9 @@ resolver.define('getRecord', ({ payload }) =>
   guarded(() => getRecord(recordDeps(), str(payload.projectKey), str(payload.version), payload.n === undefined ? undefined : Number(payload.n))));
 resolver.define('compareRecord', ({ payload }) =>
   guarded(() => compareWithNow(recordDeps(), str(payload.projectKey), str(payload.version), payload.n === undefined ? undefined : Number(payload.n))));
+
+// The Apps page (no project around it) links to the sample once it exists.
+resolver.define('home', () => guarded(async () => ({ sampleKey: await lastSample({ jira: jiraAsUser, store: kvsStore }, SEED_STATUS) })));
 
 // The sample project is built in short steps that the page calls one after another,
 // so no single invocation comes near Forge's time limit.
