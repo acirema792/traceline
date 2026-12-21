@@ -25,7 +25,8 @@ with a signed record. The Jira app below is the full product.
    sample button is right there. Afterwards, **Traceline** is also a tab in each project's
    navigation (under **More** if the tab bar is full).
 
-Rovo must be on for your site to try the agent. Everything else works without it.
+**The Rovo agent and the MCP tools need a site with Rovo turned on.** Some free and trial sites don't
+have it; `forge site provision` creates a free one that does. Everything else works without Rovo.
 
 ## Create the sample (one minute)
 
@@ -138,7 +139,19 @@ why the check takes the key id the app shows.
 ## MCP
 
 The two actions are also exposed as MCP tools through `rovo:mcp` (`traceline-mcp`): *Check
-release trace* and *Trace one requirement*. See [skills/traceline/SKILL.md](skills/traceline/SKILL.md).
+release trace* and *Trace one requirement*. Atlassian keeps a Forge app's MCP tools off for outside
+clients until a site admin turns them on:
+
+1. **Atlassian Administration → Apps → Sites → your site → Connected apps → Traceline → Details →
+   Tools**: turn on both tools.
+2. In your MCP client, add this remote server and sign in when it asks. In Claude Code:
+   `claude mcp add --transport http traceline https://mcp.atlassian.com/forge/5bc3038b-02a3-4644-b7fc-968740a2f10a`,
+   then `/mcp`.
+3. Ask: *"Is GLU 2.4.0 ready to release?"* The verdict and the gap count should match the page.
+
+These steps follow [Atlassian's `rovo:mcp` page](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/).
+The tools are unit-tested and deployed; we have not called them from an outside client yet. How an
+agent should use them: [skills/traceline/SKILL.md](skills/traceline/SKILL.md).
 
 ## Where the claims come from
 

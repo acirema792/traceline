@@ -32,7 +32,7 @@ next step.
 | 2 | Click it (needs Jira admin; about a minute, seven steps shown) | "Sample project GLU is ready", then **Open Traceline in GLU** |
 | 3 | Read the banner and the **Gaps to close** tab | **2.4.0 is blocked: 12 gaps to close**, and "Why a status check misses this" |
 | 4 | Open **GLU-2**, open the **Traceline** panel (apps button under the title), click **Approve for release** | The approval is recorded; the stale-test gap stays, because approving doesn't re-run a test |
-| 5 | Ask Rovo: switch to the **Traceline** agent and ask "Is GLU 2.4.0 ready to release?" | **BLOCKED**, "Gaps to close" with the page's number, fixes in safety order, citing only real keys |
+| 5 | Ask Rovo (your site needs Rovo turned on; everything else works without it): switch to the **Traceline** agent and ask "Is GLU 2.4.0 ready to release?" | **BLOCKED**, "Gaps to close" with the page's number, fixes in safety order, citing only real keys |
 
 Step-by-step setup, what the sample changes on your site, and more things to try:
 [JUDGES.md](JUDGES.md). Every number on this page and where it comes from: [FACTS.md](FACTS.md).
@@ -131,7 +131,7 @@ entry in the list.
 ## What isn't finished
 
 - No customers or pilots yet. GlucoDose is fictional, and nobody in a regulated team has used it unaided.
-- Test results are recorded in the Traceline panel; importing them from Xray, Zephyr or CI is not built.
+- Test results come from CI through Jira comments, or from the Traceline panel; importing them directly from Xray or Zephyr is not built.
 - Approvers and testers are per-project lists of people, not Jira groups or project roles.
 - The MCP tools are unit-tested and deployed, but have not been called from an external MCP client.
 - One project per check; hazards linked by Relates or Blocks that the checker can't see are not counted (see Limits).
@@ -153,7 +153,11 @@ entry in the list.
 
 Teams building medical-device software under IEC 62304 have to show, for each release, that
 every requirement is verified and every hazard's risk control is verified, with an approval
-trail. In Jira the pieces exist (issues, links, fix versions, statuses) but nothing checks the
+trail. Change is where that breaks: in the FDA's analysis of 3,140 medical device recalls from 1992 to
+1998, 242 were attributed to software, and **192 of those (79%) to defects introduced when the software
+was changed after its initial production and distribution**
+([General Principles of Software Validation, section 2.4](https://www.fda.gov/media/73141/download)).
+In Jira the pieces exist (issues, links, fix versions, statuses) but nothing checks the
 chain. "Done" means someone moved a card. A test linked with "relates to" looks the same as one
 that verifies. A requirement can be edited the day after its test passed, and the old pass still
 shows green. The gap surfaces at audit time, or later.
@@ -296,7 +300,16 @@ external server and no data leaves Atlassian.
   class B or C requirement. Simulated with assumed Jira latencies: about 3 s for 50 requirements,
   9 s for 200, 22 s for 500, near Forge's time limit. Opening the issue panel runs the same check.
 - Closing a defect, lowering its priority, or removing its "affects" link changes the verdict
-  without a record in Traceline (Jira's own history keeps it).
+  without a record in Traceline (Jira's own history keeps it). So does deleting the link to a failing
+  test when another linked test passes, or to a hazard's unverified control when another control is
+  verified.
+- A defect blocks a release when its Jira priority is Highest, Blocker or Critical (read as Critical), or High or
+  Major (read as Major). Any other name, such as a custom "P0" or "Urgent", is read as Minor and doesn't block.
+- Only issues marked in Traceline as requirements, tests or hazards, and defects linked with
+  **affects**, are checked. An unmarked issue in the release, or a bug with no such link, is ignored.
+- Whoever first marks a requirement chooses its safety class. Lowering it later needs an approver who
+  didn't write it, but a class A set at the start, even on a hazard's control, lets the author approve
+  it if they are an approver.
 
 ## Develop
 

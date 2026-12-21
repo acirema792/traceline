@@ -9,11 +9,11 @@ Updated: 2026-12-17T18:20Z
 
 ## Baseline (tripwires)
 - `npx tsc --noEmit`: OK
-- `npx vitest run`: all pass (261 after F47)
+- `npx vitest run`: all pass (271 on 2026-12-21)
 - `npm run eval`: 36 cases, 36/36 verdicts, 35/36 exact, 0 false READY; gaps blocked 19/19 (status-only 0/19, link-only 2/19); clean cleared 11/11; unknown never READY 6/6
 - `npx tsx eval/judge.ts`: control READY 1/1; tampered releases kept from READY 10/10
 - Mutation sweep (`loop/mutation/sweep.py`): 159/159 (F47, 2026-12-17); earlier 73/73 protections caught (first run on f732950: 46/54, 45 by a test of the guard; 17 server refusals added after verifier 4, 2 resolver refusals added for F39). A surviving mutant is an S2 finding; a refusal in src/service.ts or src/index.ts without a mutant fails a test. Kills from the README/coverage checks don't count.
-- Live: production 2.4.0 (c447e94, signed record), GLU5 2.4.0 BLOCKED with 12 gaps (FACTS.md "Verified live").
+- Live: production 2.9.0, engine 0.3.0; GLU5's release 2.4.0 BLOCKED with 12 gaps (viewed 2026-12-21 20:23 UTC).
 
 ## Scores
 | Round | Score | Notes |
