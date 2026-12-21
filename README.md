@@ -188,8 +188,8 @@ snapshot of the release. No language model is involved in any verdict.
 | `UNREADABLE` | Traceline can't see something it needs, so it says **INCONCLUSIVE**, never READY |
 
 What makes the verdict hard to fake:
-- **Approvals and test runs live in app storage, not in editable fields.** They are recorded only
-  through the Traceline panel, where the server checks the rules: only approvers can approve, an
+- **Approvals and test runs live in app storage, not in editable fields.** Approvals are recorded only
+  through the Traceline panel, and test runs through the panel or a named tester's CI comment. The server checks the rules: only approvers can approve, an
   author can't approve their own class B or C requirement, only named testers who can edit the
   test can record its result, and a run must name a real version. Each run shows who recorded it.
   Approvers and testers are set per project under **Approvers**, and only someone Jira says
@@ -301,12 +301,13 @@ external server and no data leaves Atlassian.
   9 s for 200, 22 s for 500, near Forge's time limit. Opening the issue panel runs the same check.
 - Closing a defect, lowering its priority, or removing its "affects" link changes the verdict
   without a record in Traceline (Jira's own history keeps it). So does deleting the link to a failing
-  test when another linked test passes, or to a hazard's unverified control when another control is
-  verified.
-- A defect blocks a release when its Jira priority is Highest, Blocker or Critical (read as Critical), or High or
-  Major (read as Major). Any other name, such as a custom "P0" or "Urgent", is read as Minor and doesn't block.
+  test when another linked test passes, or to a hazard's control outside the release when
+  another control is verified.
+- An open defect that affects a requirement in the release blocks it, until it has a rationale, when its
+  Jira priority is Highest, Blocker or Critical (read as Critical), or High or Major (read as Major). Any other name, such as a custom "P0" or "Urgent", is read as Minor and doesn't block.
 - Only issues marked in Traceline as requirements, tests or hazards, and defects linked with
-  **affects**, are checked. An unmarked issue in the release, or a bug with no such link, is ignored.
+  **affects**, are checked. An unmarked issue with no Verifies, Mitigates or Affects
+  link, or a bug with no Affects link, is ignored.
 - Whoever first marks a requirement chooses its safety class. Lowering it later needs an approver who
   didn't write it, but a class A set at the start, even on a hazard's control, lets the author approve
   it if they are an approver.

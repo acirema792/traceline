@@ -5,7 +5,8 @@ After round 4 (person approved "fix both"): F38 closed (the speed test counts re
 After round 4 (person: "go beyond what's expected"): F40, the signed release record, approved by verifier 4 at attempt 3 (two rejections, both fixed). Deployed to production 2.4.0 on 2026-12-16 (person: "YES, DEPLOY"); verified live on GLU4 (practice): sign, compare after a summary edit (GLU4-1 named), and the Rovo agent's signed-record line. GLU5 untouched.
 Round 5 (skeptical-judge review 6.0, person: "go beyond"): F43-F45 committed 7e4b26f and deployed 2.5.0; F46 SCOPE_REMOVED (person: "YES, BUILD IT") approved by the verifier at attempt 3 (two rejections, all findings fixed or documented). Engine 0.3.0; FACTS 14 rules; sample record re-sealed (key 7416a038…). Deployed as 2.6.0 and checked live on GLU4 (12 -> 12 -> 11 -> 12, restored); text-input fix deployed as 2.7.0 and checked live (fast-typed reason kept whole).
 F47 judge access (person: "access needs to be very easy for judges and in general"): Apps page (jira:globalPage, no new scopes) and a no-install browser playground. Verifier: attempt 1 REJECT, attempt 2 APPROVE. Committed a37ca97; GitHub Pages on (main /docs, https://acirema792.github.io/traceline/) and deployed 2.8.0 (person: "Yes, do both"); duplicate title fix deployed as 2.9.0 (person: "Yes, deploy 2.8.1"). Checked live in Chrome. Devpost testing instructions saved and read back. Sweep 159/159.
-Updated: 2026-12-17T18:20Z
+Round 6 (fresh audit, 2026-12-21, docs-only freeze): score 7.1 without the video, 7.9 with it, MAX_REACHABLE 8.1. Fixed in docs: A3-A6, A9, A10; report in loop/audits/round-6.md. A2 (unknown priority names read as Minor) has a tested fix that the verifier rejected for shipping now: it voids rationales stored as Minor and makes signed records report a changed defect. Not deployed; documented in README Limits.
+Updated: 2026-12-21T20:50Z
 
 ## Baseline (tripwires)
 - `npx tsc --noEmit`: OK
@@ -24,6 +25,9 @@ Updated: 2026-12-17T18:20Z
 | 4 | field 7.1 | Blind panel of 5 judges, 11 entries, Codegeist criteria: mean 7.1 (leader 8.4); category rank 2nd (3 judges), 3rd, 4th; Best Agents pick 5/5. Presentation 3–4 for lack of a video is most of the gap to the leader. |
 
 ## Open findings
+- A2 S2: a defect at an unrecognised priority ("P0", "Urgent") reads as Minor and doesn't block. Fix after judging, with a migration for stored rationales.
+- A3 S2: unlinking a failing test, or an out-of-release hazard control, leaves no gap when another passes. Documented.
+- A4 S2: a requirement marked class A at the start can be approved by its author, even as a hazard control. Documented.
 - F34 S1: a user with no access learns the release exists and its requirement count. Optional fix in snapshot.ts.
 - F35 S1 design: the validator covers only its transition, not Jira's "Release version"; one person can be tester and approver.
 - F36 S2: a hidden hazard linked by Relates or Blocks is ignored (pre-existing; stated in README Limits and the literal-entry table).
@@ -35,6 +39,7 @@ Updated: 2026-12-17T18:20Z
 - F46 residual S3 (documented in README Limits): stored authors are the last-seen reporter/creator (D1); a project-key rename starts the scope afresh (C2; robust fix: key by project id and version id); the scope record nears the storage value limit at 500 requirements with long summaries (D4, fails closed); sample-only author churn between viewers (D3); same-instant writes can lose one change (A11).
 
 ## Waiting on the person
+- FACTS.md:44 (protected) is out of date: it says evaluate.ts changed once since the first read, but 7e4b26f and 8590d80 added two rules. Correction needs the person's OK.
 - After that deploy: Devpost story and SUBMISSION.md mention the rule (not before it is live).
 - FACTS.md (protected): add the signed record's numbers (8/8 forgeries) and its live check. Needs the person's OK.
 - F41 S3 (engine): ties between same-timestamp runs or approvals, and duplicate links, are broken by input order. Fix touches the engine and the eval: needs the person's OK.
