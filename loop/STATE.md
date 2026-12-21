@@ -39,7 +39,6 @@ Updated: 2026-12-21T20:50Z
 - F46 residual S3 (documented in README Limits): stored authors are the last-seen reporter/creator (D1); a project-key rename starts the scope afresh (C2; robust fix: key by project id and version id); the scope record nears the storage value limit at 500 requirements with long summaries (D4, fails closed); sample-only author churn between viewers (D3); same-instant writes can lose one change (A11).
 
 ## Waiting on the person
-- FACTS.md:44 (protected) is out of date: it says evaluate.ts changed once since the first read, but 7e4b26f and 8590d80 added two rules. Correction needs the person's OK.
 - After that deploy: Devpost story and SUBMISSION.md mention the rule (not before it is live).
 - FACTS.md (protected): add the signed record's numbers (8/8 forgeries) and its live check. Needs the person's OK.
 - F41 S3 (engine): ties between same-timestamp runs or approvals, and duplicate links, are broken by input order. Fix touches the engine and the eval: needs the person's OK.

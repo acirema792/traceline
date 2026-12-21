@@ -18,7 +18,7 @@ forgeries 8/8; the live playground is byte-equal to docs/index.html.
 
 | ID | Severity | Finding | Outcome |
 |---|---|---|---|
-| A1 | S2 | FACTS.md says the engine changed once since the first read; two later commits added rules | Open: protected file, waiting on the person |
+| A1 | S2 | FACTS.md says the engine changed once since the first read; two later commits added rules | Fixed 2026-12-21 with the person's approval |
 | A2 | S2 | An open defect at an unrecognised priority name (P0, Urgent) reads as Minor: READY | Documented in Limits. A fix with failing-first tests was rejected by the verifier for now: it voids stored rationales and makes signed records report drift |
 | A3 | S2 | Deleting the link to a failing test leaves no gap when another linked test passes | Documented in Limits |
 | A4 | S2 | A requirement marked class A at the start can be approved by its author, even on a hazard's control | Documented in Limits |
