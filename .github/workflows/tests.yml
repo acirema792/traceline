@@ -1,0 +1,29 @@
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: The committed eval results are what the engine gives now
+        run: npm run eval && git diff --exit-code -- eval/results
+      - name: Change one thing at a time in a clean release
+        run: npx tsx eval/judge.ts
+      - name: Sign a record, then try to forge it
+        run: npx tsx eval/verify-record.ts --demo
+      - name: The playground is what its source builds
+        run: npx tsx playground/build.ts --check

@@ -30,6 +30,20 @@ export function withTampers(on: number[]): ReleaseSnapshot {
   return applyOps(BASE, on.flatMap((i) => TAMPERS[i].ops));
 }
 
+/**
+ * The first change done properly: the same edit, then the test run again and the approval given
+ * again, in that order (the eval's look-alike L08). It must come out READY, or the gate would only
+ * be blocking everything.
+ */
+export const FAIR_OPS: Op[] = [
+  ...TAMPERS[0].ops,
+  { path: 'tests/0/runs/0/executedAt', value: '2026-11-22T09:00:00Z' },
+  { path: 'approvals/0/approvedAt', value: '2026-11-23T09:00:00Z' },
+];
+/** The first n steps of the fair change: 1 is the edit alone, 2 adds the new test run, 3 the new approval. */
+export const applyFair = (n: number): ReleaseSnapshot => applyOps(BASE, FAIR_OPS.slice(0, n));
+export const fairChange = (): ReleaseSnapshot => applyFair(FAIR_OPS.length);
+
 /** verifyRecord from src/record/record.ts, after the browser has checked the signature. */
 export async function verifyInBrowser(r: ReleaseRecord, pinnedKeyId?: string): Promise<Verification> {
   if (r && typeof r === 'object' && typeof (r as any).publicKey === 'string' && typeof (r as any).signature === 'string') {

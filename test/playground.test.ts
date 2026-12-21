@@ -14,7 +14,7 @@ import type { ReleaseSnapshot } from '../src/engine/types';
 import { buildRecord, newSigningKey, verifyRecord, type ReleaseRecord } from '../src/record/record';
 import { sha256 } from '../playground/shims/sha256';
 import { Buffer as WebBuffer } from '../playground/shims/buffer';
-import { browserOptions, pageHtml } from '../playground/build';
+import { browserOptions, gapsSvg, pageHtml } from '../playground/build';
 
 const root = join(__dirname, '..');
 const SAMPLE: ReleaseRecord = JSON.parse(readFileSync(join(root, 'eval/records/sample-record.json'), 'utf8'));
@@ -126,6 +126,24 @@ describe('docs/index.html', () => {
   it('is exactly what playground/build.ts makes from the current source', async () => {
     expect(readFileSync(join(root, 'docs/index.html'), 'utf8') === (await pageHtml())).toBe(true);
   }, 60_000);
+
+  it('the README picture is what the recorded results draw: 19 let through, 19 blocked', () => {
+    const svg = readFileSync(join(root, 'docs/img/gaps.svg'), 'utf8');
+    expect(svg).toBe(gapsSvg());
+    expect(svg).toContain('A Done check blocks 0; Traceline blocks 19.');
+    expect(svg.match(/fill="#e5484d"/g)).toHaveLength(19);
+    expect(svg.match(/stroke="#4cc38a"/g)).toHaveLength(19);
+  });
+
+  it('the four cases give what their cards are for: blocked, ready, not guessed, not valid', async () => {
+    expect(web.evaluate(web.withTampers([0])).verdict).toBe('BLOCKED');
+    expect(web.evaluate(web.fairChange()).verdict).toBe('READY');
+    // The fair case is READY because of the re-test and re-approval, not because the edit is ignored.
+    expect(web.evaluate(web.applyFair(1)).verdict).toBe('BLOCKED');
+    expect(web.evaluate(web.applyFair(2)).verdict).toBe('BLOCKED');
+    expect(web.evaluate(web.withTampers([8])).verdict).toBe('INCONCLUSIVE');
+    expect((await web.checkRecordText(JSON.stringify(web.cheated(1)), CLI_KEY)).tone).toBe('bad');
+  });
 
   it('runs the same ten tamper changes as eval/judge.ts, and the clean release is READY', () => {
     expect(web.TAMPERS.map((t) => t.change)).toHaveLength(10);

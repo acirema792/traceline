@@ -1,12 +1,34 @@
 # Traceline
 
-**A release gate for regulated software in Jira.** For every requirement in a release, Traceline
-checks the whole chain: requirement → risk control → a test that passed *on this version* → an
-approval by someone allowed to give it. **Code decides; Rovo explains.**
+[![tests](https://github.com/acirema792/traceline/actions/workflows/tests.yml/badge.svg)](https://github.com/acirema792/traceline/actions/workflows/tests.yml)
+
+**"Done" is not proof.** A dosing formula is reworded after its test passed. Every ticket still says Done, so the
+insulin app ships with a rule nobody tested. Traceline is a release gate inside Jira that catches it.
+
+For every requirement in a release, Traceline checks the whole chain: requirement → risk control → a test that
+passed *on this version* → an approval by someone allowed to give it. **Code decides; Rovo explains.**
+
+**[Try it in your browser](https://acirema792.github.io/traceline/#cases)** (four cases, ten seconds each, no account)
+· [Judge guide](JUDGES.md) · [Every number and its source](FACTS.md) · [What isn't finished](#what-isnt-finished)
+
+![The browser playground: a clean release is READY; edited after sign-off it is BLOCKED; tested and approved again it is READY; with a test nobody can see it is INCONCLUSIVE](docs/img/cases.gif)
 
 > On 36 pre-registered cases (expected verdicts committed before the scorer and its first results): **36/36 correct verdicts, 0 false READY**.
 > A "requirements and tests all Done" gate blocked **0 of 19** planted gaps; Traceline blocked **19 of 19**.
 > ([eval/results/latest.md](eval/results/latest.md), rerun with `npm run eval`)
+
+![19 releases with planted gaps: a check that everything is Done let all 19 through, Traceline blocked all 19](docs/img/gaps.svg)
+
+**Who it is for:** the quality lead or release manager who signs that a regulated release is complete, and the
+engineers who need to know what to fix before that. **Why it matters:** in the FDA's analysis of medical device recalls from 1992
+to 1998, 192 of the 242 attributed to software (79%) came from changes made after the software was first released
+([source and details](#the-problem)).
+
+**Built on Atlassian Forge:** a project page, an issue panel, a workflow validator that makes Jira itself refuse the
+release, a Rovo agent with two read-only actions, event triggers and app storage. No external server
+([what each part does and how it was checked](#whats-in-the-app)).
+
+## In Jira
 
 ![Traceline on the GlucoDose sample: release 2.4.0 is blocked with 12 gaps to close, although every requirement and test is Done](docs/img/release-gate.png)
 

@@ -475,6 +475,33 @@ footer li { padding: 3px 0; }
 .sc-f a { color: #9db4ff; }
 
 /* The numbers */
+.cases { position: relative; padding: 88px 0 40px; scroll-margin-top: 40px; }
+.cases h2 { font-size: clamp(34px, 4.6vw, 56px); font-weight: 600; letter-spacing: -.04em; line-height: 1.05; color: #eef2fb; margin-bottom: 34px; }
+.caserow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 1000px) { .caserow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .cases { padding: 56px 0 24px; } .caserow { grid-template-columns: minmax(0, 1fr); } }
+.case { display: flex; flex-direction: column; text-align: left; gap: 8px; padding: 20px; border-radius: 16px; border: 1px solid rgba(125, 149, 255, .24); background: rgba(13, 22, 42, .78); color: #e6ebf7; cursor: pointer; font: inherit; transition: border-color .15s, transform .15s; }
+.case:hover { border-color: rgba(157, 180, 255, .7); transform: translateY(-2px); }
+.case .cn { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: rgba(125, 149, 255, .18); color: #c3d3ff; font-weight: 700; font-size: 14px; }
+.case b { font-size: 17px; letter-spacing: -.01em; }
+.case .cd { font-size: 14px; line-height: 1.5; color: #b3bed6; }
+.case .cf { margin-top: auto; padding-top: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.case .ct { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: #9db4ff; }
+.case .ct svg { width: 15px; height: 15px; }
+.cv { font-size: 11.5px; font-weight: 750; letter-spacing: .03em; padding: 3px 9px; border-radius: 999px; background: #4a1a20; color: #ffb3b6; }
+.cv:empty { visibility: hidden; }
+.cv.ready, .cv.valid { background: #10382a; color: #8ff0bd; }
+.cv.inconclusive, .cv.not-checked { background: #43310a; color: #ffd98a; }
+.sq { margin-top: 28px; padding: 24px; border-radius: 16px; border: 1px solid rgba(125, 149, 255, .24); background: rgba(13, 22, 42, .78); }
+.sqh { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 10px; }
+.sqh h3 { font-size: 17px; color: #eef2fb; } .sqh a { color: #9db4ff; font-size: 14px; }
+.sql { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin: 18px 0 8px; font-size: 14.5px; color: #c9d2e8; }
+.sql .r { color: #ff8a8e; } .sql .g { color: #6fe0a3; }
+.sqs { display: grid; grid-template-columns: repeat(19, minmax(0, 1fr)); gap: 6px; }
+@media (max-width: 560px) { .sqs { grid-template-columns: repeat(10, minmax(0, 1fr)); } }
+.sqs i { aspect-ratio: 1; border-radius: 6px; max-height: 52px; }
+.sqs .through { background: #e5484d; } .sqs .stopped { border: 2px solid #4cc38a; background: rgba(76, 195, 138, .1); }
+.sq p { margin-top: 14px; font-size: 13.5px; color: #aeb9d3; }
 .nums { position: relative; padding: 104px 0 124px; }
 .nums h2 { margin-bottom: 44px; }
 .bignums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid rgba(125, 149, 255, .28); }
@@ -541,7 +568,7 @@ footer li { padding: 3px 0; }
         </div>
         <div class="cta">
           <button class="btn primary lg" type="button" id="tour-start"><svg class="i" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8Z"/></svg>Take the 1-minute tour</button>
-          <a class="btn lg" href="#gate">Break it yourself</a>
+          <a class="btn lg" href="#cases">Pick a case</a>
           <a class="btn ghost lg" href="#jira">Install in Jira <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></a>
         </div>
         <p class="honest"><a href="https://github.com/acirema792/traceline#whats-real-and-whats-sample">What's real and what's sample</a> · <a href="https://github.com/acirema792/traceline#what-isnt-finished">What isn't finished</a> · <a href="https://github.com/acirema792/traceline/blob/main/FACTS.md">Every number and its source</a></p>
@@ -566,6 +593,27 @@ footer li { padding: 3px 0; }
           </div>
         </div>
         <div class="compare-foot">From the installable sample project. Below, a smaller release you can change yourself.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cases" id="cases" aria-labelledby="cs">
+    <div class="wrap">
+      <div class="chap"><span>Start here</span><i></i>Ten seconds each</div>
+      <h2 id="cs">Four cases. <em>One should ship.</em></h2>
+      <div class="caserow">
+        <button class="case" type="button" data-case="edit"><span class="cn">1</span><b>Edited after sign-off</b><span class="cd">Quality approves an alarm requirement. One minute later someone rewords it. Every status still says Done.</span><span class="cf"><span class="cv" id="case-edit"></span><span class="ct">Open it <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></span></span></button>
+        <button class="case" type="button" data-case="fair"><span class="cn">2</span><b>Edited, then done properly</b><span class="cd">The same edit, but the test is run again and the approval given again. This one is fair.</span><span class="cf"><span class="cv" id="case-fair"></span><span class="ct">Open it <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></span></span></button>
+        <button class="case" type="button" data-case="hidden"><span class="cn">3</span><b>A test you can't see</b><span class="cd">The person checking has no access to the alarm's test, so nobody can say it passed.</span><span class="cf"><span class="cv" id="case-hidden"></span><span class="ct">Open it <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></span></span></button>
+        <button class="case" type="button" data-case="forge"><span class="cn">4</span><b>A forged sign-off</b><span class="cd">Someone swaps the approver in the signed record, then recomputes every hash to hide it.</span><span class="cf"><span class="cv" id="case-forge"></span><span class="ct">Open it <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></span></span></button>
+      </div>
+      <div class="sq" id="without">
+        <div class="sqh"><h3>The same {{GAPS_OF}} bad releases, with and without Traceline</h3><a href="https://github.com/acirema792/traceline/blob/main/eval/results/latest.md">Every case</a></div>
+        <div class="sql"><span>A check that everything is Done</span><b class="r">{{GAPS_STATUS}} of {{GAPS_OF}} blocked</b></div>
+        <div class="sqs" role="img" aria-label="A Done check blocked {{GAPS_STATUS}} of {{GAPS_OF}}">{{SQ_DONE}}</div>
+        <div class="sql"><span>Traceline</span><b class="g">{{GAPS_T}} of {{GAPS_OF}} blocked</b></div>
+        <div class="sqs" role="img" aria-label="Traceline blocked {{GAPS_T}} of {{GAPS_OF}}">{{SQ_TRACELINE}}</div>
+        <p>Red: let through as ready. Green outline: blocked. Point at a square to see what was wrong with that release.</p>
       </div>
     </div>
   </section>

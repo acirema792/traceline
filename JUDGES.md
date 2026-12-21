@@ -2,8 +2,10 @@
 
 **In a hurry, or no Jira site?** [The playground](https://acirema792.github.io/traceline/) runs
 Traceline's engine and signed-record verifier in your browser, with nothing to install and no
-account: tick changes a person could make in Jira and watch which rule catches each, or tamper
-with a signed record. The Jira app below is the full product.
+account. Start with its [four cases](https://acirema792.github.io/traceline/#cases), ten seconds each:
+an edit after sign-off (BLOCKED), the same edit tested and approved again (READY, as it should be), a
+test the checker can't see (INCONCLUSIVE, never guessed) and a forged signature (NOT VALID). Then tick
+any other change a person could make in Jira, or tamper with the record yourself. The Jira app below is the full product.
 
 ## Install (about two minutes)
 

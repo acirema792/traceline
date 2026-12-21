@@ -475,6 +475,33 @@ footer li { padding: 3px 0; }
 .sc-f a { color: #9db4ff; }
 
 /* The numbers */
+.cases { position: relative; padding: 88px 0 40px; scroll-margin-top: 40px; }
+.cases h2 { font-size: clamp(34px, 4.6vw, 56px); font-weight: 600; letter-spacing: -.04em; line-height: 1.05; color: #eef2fb; margin-bottom: 34px; }
+.caserow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 1000px) { .caserow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .cases { padding: 56px 0 24px; } .caserow { grid-template-columns: minmax(0, 1fr); } }
+.case { display: flex; flex-direction: column; text-align: left; gap: 8px; padding: 20px; border-radius: 16px; border: 1px solid rgba(125, 149, 255, .24); background: rgba(13, 22, 42, .78); color: #e6ebf7; cursor: pointer; font: inherit; transition: border-color .15s, transform .15s; }
+.case:hover { border-color: rgba(157, 180, 255, .7); transform: translateY(-2px); }
+.case .cn { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: rgba(125, 149, 255, .18); color: #c3d3ff; font-weight: 700; font-size: 14px; }
+.case b { font-size: 17px; letter-spacing: -.01em; }
+.case .cd { font-size: 14px; line-height: 1.5; color: #b3bed6; }
+.case .cf { margin-top: auto; padding-top: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.case .ct { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: #9db4ff; }
+.case .ct svg { width: 15px; height: 15px; }
+.cv { font-size: 11.5px; font-weight: 750; letter-spacing: .03em; padding: 3px 9px; border-radius: 999px; background: #4a1a20; color: #ffb3b6; }
+.cv:empty { visibility: hidden; }
+.cv.ready, .cv.valid { background: #10382a; color: #8ff0bd; }
+.cv.inconclusive, .cv.not-checked { background: #43310a; color: #ffd98a; }
+.sq { margin-top: 28px; padding: 24px; border-radius: 16px; border: 1px solid rgba(125, 149, 255, .24); background: rgba(13, 22, 42, .78); }
+.sqh { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 10px; }
+.sqh h3 { font-size: 17px; color: #eef2fb; } .sqh a { color: #9db4ff; font-size: 14px; }
+.sql { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin: 18px 0 8px; font-size: 14.5px; color: #c9d2e8; }
+.sql .r { color: #ff8a8e; } .sql .g { color: #6fe0a3; }
+.sqs { display: grid; grid-template-columns: repeat(19, minmax(0, 1fr)); gap: 6px; }
+@media (max-width: 560px) { .sqs { grid-template-columns: repeat(10, minmax(0, 1fr)); } }
+.sqs i { aspect-ratio: 1; border-radius: 6px; max-height: 52px; }
+.sqs .through { background: #e5484d; } .sqs .stopped { border: 2px solid #4cc38a; background: rgba(76, 195, 138, .1); }
+.sq p { margin-top: 14px; font-size: 13.5px; color: #aeb9d3; }
 .nums { position: relative; padding: 104px 0 124px; }
 .nums h2 { margin-bottom: 44px; }
 .bignums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid rgba(125, 149, 255, .28); }
@@ -541,7 +568,7 @@ footer li { padding: 3px 0; }
         </div>
         <div class="cta">
           <button class="btn primary lg" type="button" id="tour-start"><svg class="i" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8Z"/></svg>Take the 1-minute tour</button>
-          <a class="btn lg" href="#gate">Break it yourself</a>
+          <a class="btn lg" href="#cases">Pick a case</a>
           <a class="btn ghost lg" href="#jira">Install in Jira <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></a>
         </div>
         <p class="honest"><a href="https://github.com/acirema792/traceline#whats-real-and-whats-sample">What's real and what's sample</a> · <a href="https://github.com/acirema792/traceline#what-isnt-finished">What isn't finished</a> · <a href="https://github.com/acirema792/traceline/blob/main/FACTS.md">Every number and its source</a></p>
@@ -566,6 +593,27 @@ footer li { padding: 3px 0; }
           </div>
         </div>
         <div class="compare-foot">From the installable sample project. Below, a smaller release you can change yourself.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cases" id="cases" aria-labelledby="cs">
+    <div class="wrap">
+      <div class="chap"><span>Start here</span><i></i>Ten seconds each</div>
+      <h2 id="cs">Four cases. <em>One should ship.</em></h2>
+      <div class="caserow">
+        <button class="case" type="button" data-case="edit"><span class="cn">1</span><b>Edited after sign-off</b><span class="cd">Quality approves an alarm requirement. One minute later someone rewords it. Every status still says Done.</span><span class="cf"><span class="cv" id="case-edit"></span><span class="ct">Open it <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></span></span></button>
+        <button class="case" type="button" data-case="fair"><span class="cn">2</span><b>Edited, then done properly</b><span class="cd">The same edit, but the test is run again and the approval given again. This one is fair.</span><span class="cf"><span class="cv" id="case-fair"></span><span class="ct">Open it <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></span></span></button>
+        <button class="case" type="button" data-case="hidden"><span class="cn">3</span><b>A test you can't see</b><span class="cd">The person checking has no access to the alarm's test, so nobody can say it passed.</span><span class="cf"><span class="cv" id="case-hidden"></span><span class="ct">Open it <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></span></span></button>
+        <button class="case" type="button" data-case="forge"><span class="cn">4</span><b>A forged sign-off</b><span class="cd">Someone swaps the approver in the signed record, then recomputes every hash to hide it.</span><span class="cf"><span class="cv" id="case-forge"></span><span class="ct">Open it <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></span></span></button>
+      </div>
+      <div class="sq" id="without">
+        <div class="sqh"><h3>The same 19 bad releases, with and without Traceline</h3><a href="https://github.com/acirema792/traceline/blob/main/eval/results/latest.md">Every case</a></div>
+        <div class="sql"><span>A check that everything is Done</span><b class="r">0 of 19 blocked</b></div>
+        <div class="sqs" role="img" aria-label="A Done check blocked 0 of 19"><i class="through" title="Requirement with no test link at all"></i><i class="through" title="Test linked as 'relates to' instead of 'verifies'"></i><i class="through" title="Latest run failed"></i><i class="through" title="Latest run blocked"></i><i class="through" title="Test never executed"></i><i class="through" title="Test passed only on the previous version"></i><i class="through" title="Requirement edited after its test passed"></i><i class="through" title="Requirement edited after approval but before the test"></i><i class="through" title="No approval"></i><i class="through" title="Approved by the product owner"></i><i class="through" title="Class B requirement approved by its author, who is in Quality"></i><i class="through" title="Class C control requirement self-approved, so its hazard is unverified"></i><i class="through" title="Open Major defect without residual-risk rationale"></i><i class="through" title="Open Critical defect without rationale on the safety control"></i><i class="through" title="Hazard with no risk control"></i><i class="through" title="Control requirement's test failed, so its hazard is unverified"></i><i class="through" title="Two tests verify one requirement; one fails"></i><i class="through" title="Hazard controlled via a 'mitigates' link whose requirement has no test"></i><i class="through" title="Issues all Done, but three separate gaps"></i></div>
+        <div class="sql"><span>Traceline</span><b class="g">19 of 19 blocked</b></div>
+        <div class="sqs" role="img" aria-label="Traceline blocked 19 of 19"><i class="stopped" title="Requirement with no test link at all"></i><i class="stopped" title="Test linked as 'relates to' instead of 'verifies'"></i><i class="stopped" title="Latest run failed"></i><i class="stopped" title="Latest run blocked"></i><i class="stopped" title="Test never executed"></i><i class="stopped" title="Test passed only on the previous version"></i><i class="stopped" title="Requirement edited after its test passed"></i><i class="stopped" title="Requirement edited after approval but before the test"></i><i class="stopped" title="No approval"></i><i class="stopped" title="Approved by the product owner"></i><i class="stopped" title="Class B requirement approved by its author, who is in Quality"></i><i class="stopped" title="Class C control requirement self-approved, so its hazard is unverified"></i><i class="stopped" title="Open Major defect without residual-risk rationale"></i><i class="stopped" title="Open Critical defect without rationale on the safety control"></i><i class="stopped" title="Hazard with no risk control"></i><i class="stopped" title="Control requirement's test failed, so its hazard is unverified"></i><i class="stopped" title="Two tests verify one requirement; one fails"></i><i class="stopped" title="Hazard controlled via a 'mitigates' link whose requirement has no test"></i><i class="stopped" title="Issues all Done, but three separate gaps"></i></div>
+        <p>Red: let through as ready. Green outline: blocked. Point at a square to see what was wrong with that release.</p>
       </div>
     </div>
   </section>
@@ -2098,7 +2146,7 @@ footer li { padding: 3px 0; }
       recomputed: again[index].hash
     };
   }
-  var BASE, SAMPLE_KEY_ID, SAMPLE_RECORD, copy, at, RECORD_CHEATS, ed25519, LINK_OF, day, ATTACK_NOTES, CHEAT_NOTES, rulesIn;
+  var BASE, SAMPLE_KEY_ID, SAMPLE_RECORD, FAIR_OPS, applyFair, fairChange, copy, at, RECORD_CHEATS, ed25519, LINK_OF, day, ATTACK_NOTES, CHEAT_NOTES, rulesIn;
   var init_core = __esm({
     "playground/core.ts"() {
       "use strict";
@@ -2113,6 +2161,13 @@ footer li { padding: 3px 0; }
       BASE = cases_default.base;
       SAMPLE_KEY_ID = "7416a03843666ae4d14278d5641477a0d29150af86fb4ccf66c3d3473749d029";
       SAMPLE_RECORD = sample_record_default;
+      FAIR_OPS = [
+        ...TAMPERS[0].ops,
+        { path: "tests/0/runs/0/executedAt", value: "2026-11-22T09:00:00Z" },
+        { path: "approvals/0/approvedAt", value: "2026-11-23T09:00:00Z" }
+      ];
+      applyFair = (n) => applyOps(BASE, FAIR_OPS.slice(0, n));
+      fairChange = () => applyFair(FAIR_OPS.length);
       copy = (x) => JSON.parse(JSON.stringify(x));
       at = (x, id) => x.entries.find((e) => e.id === id).data;
       RECORD_CHEATS = [
@@ -2236,6 +2291,7 @@ footer li { padding: 3px 0; }
       };
       var on = /* @__PURE__ */ new Set();
       var custom = null;
+      var fair = false;
       var tried = /* @__PURE__ */ new Set();
       var caught = /* @__PURE__ */ new Set();
       var lastVerdict = "";
@@ -2269,6 +2325,7 @@ footer li { padding: 3px 0; }
         drawMatrix(r);
         drawAttacks();
         $("custom-note").hidden = !custom;
+        $("custom-note").textContent = fair ? "Case 2: EV-1 edited, then its test run again and approved again, in that order. Turn a switch, or go back to the clean release, to leave it." : "Showing your own edit. Turn a switch, or go back to the clean release, to leave it.";
         if (announce !== void 0) noteAttempt(announce, r);
         updateHash();
       }
@@ -2422,6 +2479,7 @@ footer li { padding: 3px 0; }
       }
       function toggle(i) {
         custom = null;
+        fair = false;
         const want = !on.has(i);
         if (want) on.add(i);
         else on.delete(i);
@@ -2447,7 +2505,7 @@ footer li { padding: 3px 0; }
             c.textContent = `${a.verdict === "INCONCLUSIVE" ? "Not decided" : a.verdict === "READY" ? "Not caught" : "Caught"}: ${a.rules.map((x) => RULE_LABEL[x]).join(" \xB7 ")}`;
           } else c.textContent = "";
         });
-        $("on-count").textContent = custom ? "your edit" : `${on.size} on`;
+        $("on-count").textContent = fair ? "fair change" : custom ? "your edit" : `${on.size} on`;
       }
       function noteAttempt(i, r) {
         tried.add(i);
@@ -2477,6 +2535,7 @@ footer li { padding: 3px 0; }
       function resetGate() {
         on.clear();
         custom = null;
+        fair = false;
         drawGate();
       }
       function setupTabs() {
@@ -2502,10 +2561,15 @@ footer li { padding: 3px 0; }
         return (id) => select($(id));
       }
       function updateHash() {
-        const h = custom ? "" : on.size ? `#t=${[...on].sort((a, b) => a - b).join(",")}` : "";
-        if (h !== location.hash && (h || location.hash.startsWith("#t="))) history.replaceState(null, "", h || location.pathname + location.search);
+        const h = fair ? "#fair" : custom ? "" : on.size ? `#t=${[...on].sort((a, b) => a - b).join(",")}` : "";
+        if (h !== location.hash && (h || location.hash.startsWith("#t=") || location.hash === "#fair")) history.replaceState(null, "", h || location.pathname + location.search);
       }
       function readHash() {
+        if (location.hash === "#fair") {
+          custom = fairChange();
+          fair = true;
+          return;
+        }
         const m = /^#t=([\d,]+)$/.exec(location.hash);
         if (!m) return;
         for (const s of m[1].split(",")) {
@@ -2631,6 +2695,7 @@ ${e.hash}`;
       var only = (...xs) => {
         on.clear();
         custom = null;
+        fair = false;
         xs.forEach((x) => on.add(x));
         drawGate();
         if (xs.length) noteAttempt(xs[0], evaluate(withTampers(xs)));
@@ -3020,6 +3085,44 @@ ${e.hash}`;
           }
         }));
       }
+      function setupCases() {
+        const show = (id) => {
+          const e = $(id);
+          e.scrollIntoView({ behavior: smooth(), block: "center" });
+          e.classList.remove("spot");
+          void e.offsetWidth;
+          e.classList.add("spot");
+        };
+        const gate = (load) => () => {
+          load();
+          selectTab("tab-trace");
+          show("verdict");
+        };
+        const run = {
+          edit: gate(() => only(0)),
+          fair: gate(() => {
+            on.clear();
+            custom = fairChange();
+            fair = true;
+            drawGate();
+          }),
+          hidden: gate(() => only(8)),
+          forge: () => {
+            applyCheat(1);
+            show("cert");
+          }
+        };
+        const chip = (k, word) => {
+          const c = $(`case-${k}`);
+          c.textContent = word;
+          c.className = `cv ${word.toLowerCase().replace(" ", "-")}`;
+        };
+        chip("edit", evaluate(withTampers([0])).verdict);
+        chip("fair", evaluate(fairChange()).verdict);
+        chip("hidden", evaluate(withTampers([8])).verdict);
+        void checkRecordText(JSON.stringify(cheated(1)), SAMPLE_KEY_ID).then((v) => chip("forge", v.tone === "warn" ? "NOT CHECKED" : v.tone === "bad" ? "NOT VALID" : "VALID"));
+        document.querySelectorAll("[data-case]").forEach((b) => b.addEventListener("click", () => run[b.dataset.case]()));
+      }
       function setupTheme() {
         const stored = (() => {
           try {
@@ -3054,12 +3157,12 @@ ${e.hash}`;
         $("reset-gate").addEventListener("click", resetGate);
         $("share").addEventListener("click", async () => {
           updateHash();
-          const note = custom ? "Your hand edits to the release data are not in the link; only switches are." : "It opens this page with the same changes turned on.";
+          const note = custom && !fair ? "Your hand edits to the release data are not in the link; only switches are." : "It opens this page with the same changes turned on.";
           try {
             await navigator.clipboard.writeText(location.href);
             toast("ok", "Link copied", note);
           } catch {
-            toast("inc", "Copy the address bar", custom ? "The switches are in the page address; your hand edits are not." : "The scenario is in the page address.");
+            toast("inc", "Copy the address bar", custom && !fair ? "The switches are in the page address; your hand edits are not." : "The scenario is in the page address.");
           }
         });
         let t2;
@@ -3068,10 +3171,12 @@ ${e.hash}`;
           t2 = window.setTimeout(() => {
             try {
               const v = JSON.parse($("release-json").value);
+              fair = false;
               custom = v && typeof v === "object" && !Array.isArray(v) ? v : {};
               if (custom === v) drawGate();
               else showGateError("The release data must be a JSON object.");
             } catch (e) {
+              fair = false;
               custom = {};
               showGateError(`Not valid JSON yet: ${e?.message ?? e}`);
             }
@@ -3093,6 +3198,7 @@ ${e.hash}`;
         startField();
         buildStory();
         setupChapterLinks();
+        setupCases();
         $("tour-start").addEventListener("click", () => showStep(0));
         $("tour-next").addEventListener("click", () => step >= STEPS.length - 1 ? endTour() : showStep(step + 1));
         $("tour-back").addEventListener("click", () => showStep(step - 1));

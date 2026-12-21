@@ -4,7 +4,7 @@
 
 import {
   BASE, cheated, ENGINE_VERSION, evaluate, gapsToClose, RECORD_CHEATS, RULE_FIX, RULE_LABEL, SAMPLE_KEY_ID, SAMPLE_RECORD,
-  TAMPERS, checkRecordText, tracePicture, withTampers, ATTACK_NOTES, CHEAT_NOTES, storyStale, storyForgery,
+  TAMPERS, checkRecordText, tracePicture, withTampers, ATTACK_NOTES, CHEAT_NOTES, fairChange, storyStale, storyForgery,
   type Finding, type LinkName, type RecordView, type ReleaseRecord, type ReleaseResult, type ReleaseSnapshot, type RuleId,
 } from './core';
 
@@ -66,7 +66,8 @@ const LINK_LABEL: Record<LinkName, [string, string]> = {
 // ---------- State ----------
 
 const on = new Set<number>();
-let custom: ReleaseSnapshot | null = null; // set when the person edits the release data by hand
+let custom: ReleaseSnapshot | null = null; // set when the person edits the release data by hand, or opens the fair change
+let fair = false; // custom is the fair change (case 2)
 const tried = new Set<number>();
 const caught = new Set<number>();
 let lastVerdict = '';
@@ -90,6 +91,9 @@ function drawGate(announce?: number) {
   drawMatrix(r);
   drawAttacks();
   $('custom-note').hidden = !custom;
+  $('custom-note').textContent = fair
+    ? 'Case 2: EV-1 edited, then its test run again and approved again, in that order. Turn a switch, or go back to the clean release, to leave it.'
+    : 'Showing your own edit. Turn a switch, or go back to the clean release, to leave it.';
   if (announce !== undefined) noteAttempt(announce, r);
   updateHash();
 }
@@ -248,7 +252,7 @@ function buildAttacks() {
 }
 
 function toggle(i: number) {
-  custom = null;
+  custom = null; fair = false;
   const want = !on.has(i);
   if (want) on.add(i); else on.delete(i);
   drawGate(want ? i : undefined);
@@ -276,7 +280,7 @@ function drawAttacks() {
       c.textContent = `${a.verdict === 'INCONCLUSIVE' ? 'Not decided' : a.verdict === 'READY' ? 'Not caught' : 'Caught'}: ${a.rules.map((x) => RULE_LABEL[x]).join(' · ')}`;
     } else c.textContent = '';
   });
-  $('on-count').textContent = custom ? 'your edit' : `${on.size} on`;
+  $('on-count').textContent = fair ? 'fair change' : custom ? 'your edit' : `${on.size} on`;
 }
 
 function noteAttempt(i: number, r: ReleaseResult) {
@@ -305,7 +309,7 @@ function toast(kind: 'ok' | 'bad' | 'inc', title: string, detail: string) {
 }
 
 function resetGate() {
-  on.clear(); custom = null;
+  on.clear(); custom = null; fair = false;
   drawGate();
 }
 
@@ -337,10 +341,11 @@ function setupTabs() {
 // ---------- Share link (the scenario lives in the page address; nothing is sent) ----------
 
 function updateHash() {
-  const h = custom ? '' : on.size ? `#t=${[...on].sort((a, b) => a - b).join(',')}` : '';
-  if (h !== location.hash && (h || location.hash.startsWith('#t='))) history.replaceState(null, '', h || location.pathname + location.search);
+  const h = fair ? '#fair' : custom ? '' : on.size ? `#t=${[...on].sort((a, b) => a - b).join(',')}` : '';
+  if (h !== location.hash && (h || location.hash.startsWith('#t=') || location.hash === '#fair')) history.replaceState(null, '', h || location.pathname + location.search);
 }
 function readHash() {
+  if (location.hash === '#fair') { custom = fairChange(); fair = true; return; }
   const m = /^#t=([\d,]+)$/.exec(location.hash);
   if (!m) return;
   for (const s of m[1].split(',')) { if (s === '') continue; const i = Number(s); if (Number.isInteger(i) && i >= 0 && i < TAMPERS.length) on.add(i); }
@@ -452,7 +457,7 @@ interface Step { title: string; text: string; go: () => void; spot: string }
 let selectTab: (id: string) => void = () => {};
 const smooth = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth') as ScrollBehavior;
 const only = (...xs: number[]) => {
-  on.clear(); custom = null; xs.forEach((x) => on.add(x));
+  on.clear(); custom = null; fair = false; xs.forEach((x) => on.add(x));
   drawGate();
   if (xs.length) noteAttempt(xs[0], evaluate(withTampers(xs)));
 };
@@ -700,6 +705,26 @@ function setupChapterLinks() {
   }));
 }
 
+// ---------- The numbered cases under the hero ----------
+
+/** Each case's outcome is computed when the page loads, never typed in. */
+function setupCases() {
+  const show = (id: string) => { const e = $(id); e.scrollIntoView({ behavior: smooth(), block: 'center' }); e.classList.remove('spot'); void e.offsetWidth; e.classList.add('spot'); };
+  const gate = (load: () => void) => () => { load(); selectTab('tab-trace'); show('verdict'); };
+  const run: Record<string, () => void> = {
+    edit: gate(() => only(0)),
+    fair: gate(() => { on.clear(); custom = fairChange(); fair = true; drawGate(); }),
+    hidden: gate(() => only(8)),
+    forge: () => { applyCheat(1); show('cert'); },
+  };
+  const chip = (k: string, word: string) => { const c = $(`case-${k}`); c.textContent = word; c.className = `cv ${word.toLowerCase().replace(' ', '-')}`; };
+  chip('edit', evaluate(withTampers([0])).verdict);
+  chip('fair', evaluate(fairChange()).verdict);
+  chip('hidden', evaluate(withTampers([8])).verdict);
+  void checkRecordText(JSON.stringify(cheated(1)), SAMPLE_KEY_ID).then((v) => chip('forge', v.tone === 'warn' ? 'NOT CHECKED' : v.tone === 'bad' ? 'NOT VALID' : 'VALID'));
+  document.querySelectorAll<HTMLButtonElement>('[data-case]').forEach((b) => b.addEventListener('click', () => run[b.dataset.case!]()));
+}
+
 // ---------- Theme ----------
 
 function setupTheme() {
@@ -730,9 +755,9 @@ function start() {
   $('reset-gate').addEventListener('click', resetGate);
   $('share').addEventListener('click', async () => {
     updateHash();
-    const note = custom ? 'Your hand edits to the release data are not in the link; only switches are.' : 'It opens this page with the same changes turned on.';
+    const note = custom && !fair ? 'Your hand edits to the release data are not in the link; only switches are.' : 'It opens this page with the same changes turned on.';
     try { await navigator.clipboard.writeText(location.href); toast('ok', 'Link copied', note); }
-    catch { toast('inc', 'Copy the address bar', custom ? 'The switches are in the page address; your hand edits are not.' : 'The scenario is in the page address.'); }
+    catch { toast('inc', 'Copy the address bar', custom && !fair ? 'The switches are in the page address; your hand edits are not.' : 'The scenario is in the page address.'); }
   });
   let t: number | undefined;
   $('release-json').addEventListener('input', () => {
@@ -740,10 +765,11 @@ function start() {
     t = window.setTimeout(() => {
       try {
         const v = JSON.parse($<HTMLTextAreaElement>('release-json').value);
+        fair = false;
         custom = v && typeof v === 'object' && !Array.isArray(v) ? v : ({} as ReleaseSnapshot);
         if (custom === v) drawGate(); else showGateError('The release data must be a JSON object.');
       }
-      catch (e: any) { custom = {} as ReleaseSnapshot; showGateError(`Not valid JSON yet: ${e?.message ?? e}`); }
+      catch (e: any) { fair = false; custom = {} as ReleaseSnapshot; showGateError(`Not valid JSON yet: ${e?.message ?? e}`); }
     }, 250);
   });
   readHash();
@@ -760,6 +786,7 @@ function start() {
   startField();
   buildStory();
   setupChapterLinks();
+  setupCases();
   $('tour-start').addEventListener('click', () => showStep(0));
   $('tour-next').addEventListener('click', () => (step >= STEPS.length - 1 ? endTour() : showStep(step + 1)));
   $('tour-back').addEventListener('click', () => showStep(step - 1));
