@@ -156,6 +156,10 @@ entry in the list.
 - Test results come from CI through Jira comments, or from the Traceline panel; importing them directly from Xray or Zephyr is not built.
 - Approvers and testers are per-project lists of people, not Jira groups or project roles.
 - The MCP tools are unit-tested and deployed, but have not been called from an external MCP client.
+- Traceline is one control among several, not a quality system. A regulated team would have to validate it for its own intended use first, and there is no validation kit yet.
+- There is no exception path for an urgent fix: the release stays BLOCKED, and the deviation has to be recorded in your own quality system.
+- Requirements kept outside Jira (in Confluence, for example) aren't seen. Test results from before the install aren't imported.
+- The 36 evaluation cases are the author's own, and no outside party has audited them.
 - One project per check; hazards linked by Relates or Blocks that the checker can't see are not counted (see Limits).
 
 ## A literal entry, and what Traceline does instead
