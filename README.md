@@ -44,7 +44,7 @@ next step.
 |---|---|---|
 | 0 minutes | **[The playground](https://acirema792.github.io/traceline/)**, in your browser | Nothing: no Jira, no account, no install. The same engine and signed-record verifier as the app; break a release or tamper with a record and see what catches it |
 | 2 minutes | The command line ([below](#verify-it-yourself-in-4-commands-offline-no-jira-no-keys)) | Node 20+ and a clone of this repo |
-| 5 minutes | **The Jira app** | A Jira Cloud site where you're an admin ([a free developer site works](https://www.atlassian.com/ondemand/signup/form?developer=true)), the installation link on the Devpost page, then **Apps → Traceline → Create the GlucoDose sample project** |
+| 5 minutes | **The Jira app** | A Jira Cloud site where you're an admin ([a free developer site works](https://www.atlassian.com/try/cloud/signup?developer=true)), the installation link on the Devpost page, then **Apps → Traceline → Create the GlucoDose sample project** |
 
 ## For judges: five minutes
 

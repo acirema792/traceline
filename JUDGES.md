@@ -11,7 +11,7 @@ any other change a person could make in Jira, or tamper with the record yourself
 
 1. Open the **installation link** on the Devpost page and pick your Jira Cloud site. You need to
    be a site admin to install. No site? Atlassian gives developers a free one:
-   [developer signup](https://www.atlassian.com/ondemand/signup/form?developer=true).
+   [developer signup](https://www.atlassian.com/try/cloud/signup?developer=true).
 2. Accept the permissions. What each one is for:
 
    | Scope | Used for |
@@ -27,8 +27,9 @@ any other change a person could make in Jira, or tamper with the record yourself
    sample button is right there. Afterwards, **Traceline** is also a tab in each project's
    navigation (under **More** if the tab bar is full).
 
-**The Rovo agent and the MCP tools need a site with Rovo turned on.** Some free and trial sites don't
-have it; `forge site provision` creates a free one that does. Everything else works without Rovo.
+**The Rovo agent and the MCP tools need a site with Rovo turned on.** Some free, trial and
+developer sites don't have it; `forge site provision` creates a free one that does. Everything else
+works without Rovo. Traceline makes no Forge LLM calls, so the hourly Forge LLM quota can't stop it.
 
 ## Create the sample (one minute)
 
