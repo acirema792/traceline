@@ -4,7 +4,7 @@ import { jiraAsApp, jiraAsUser, kvsSecrets, kvsStore } from './forge/adapters';
 import { compareWithNow, comparisonText, getRecord, hasRecords, listRecords, publicKeyInfo, signRelease } from './record/sign';
 import { newSeedState, SEED_STEPS, SeedState, seedStep } from './jira/seed';
 import {
-  acceptRemoval, approve, assertCanCreateSample, lastSample, checkRelease, requirementEdited, validateIssueRelease, getSettings, issueState, recordRun, Refused, reportText, requirementReport, saveSettings, setRationale, setRole,
+  acceptRemoval, approve, assertCanCreateSample, lastSample, checkRelease, requirementEdited, validateIssueRelease, getSettings, issueState, recordRun, Refused, reportText, requirementReport, createFixTask, saveSettings, setRationale, setRole,
 } from './service';
 
 const now = () => new Date();
@@ -134,6 +134,14 @@ export async function checkReleaseAction(payload: any): Promise<string> {
       if (!(e instanceof Refused)) drift = `\n\nSigned release record: could not be checked (${String(e?.message ?? e).slice(0, 200)}).`;
     }
     return reportText(out) + drift;
+  } catch (e) { return actionError(e); }
+}
+
+/** The agent's only write. Not offered as an MCP tool. */
+export async function createFixTaskAction(payload: any): Promise<string> {
+  try {
+    const projectKey = String(payload.projectKey ?? payload.context?.jira?.projectKey ?? '').trim().toUpperCase();
+    return await createFixTask(userDeps(), projectKey, String(payload.version ?? '').trim(), String(payload.issueKey ?? '').trim().toUpperCase());
   } catch (e) { return actionError(e); }
 }
 

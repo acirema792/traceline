@@ -80,6 +80,8 @@ export const keys = {
   anomaly: (issueId: string) => `bug-${issueId}`,
   hazard: (issueId: string) => `hazard-${issueId}`,
   config: (projectKey: string) => `config-${projectKey}`,
+  /** The Jira task filed for one issue's gaps in one release, so asking twice doesn't file it twice. */
+  fixTask: (issueKey: string, version: string) => `fixtask-${issueKey}-${createHash('sha256').update(version).digest('hex').slice(0, 24)}`,
   /** Version names may hold characters storage keys can't, so the name is hashed. */
   scope: (projectKey: string, version: string) => `scope-${projectKey}-${createHash('sha256').update(version).digest('hex').slice(0, 24)}`,
 };

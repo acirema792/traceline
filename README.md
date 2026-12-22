@@ -25,7 +25,7 @@ to 1998, 192 of the 242 attributed to software (79%) came from changes made afte
 ([source and details](#the-problem)).
 
 **Built on Atlassian Forge:** a project page, an issue panel, a workflow validator that makes Jira itself refuse the
-release, a Rovo agent with two read-only actions, event triggers and app storage. No external server
+release, a Rovo agent with three actions (two read, one creates a fix task), event triggers and app storage. No external server
 ([what each part does and how it was checked](#whats-in-the-app)).
 
 ## In Jira
@@ -55,6 +55,7 @@ next step.
 | 3 | Read the banner and the **Gaps to close** tab | **2.4.0 is blocked: 12 gaps to close**, and "Why a status check misses this" |
 | 4 | Open **GLU-2**, open the **Traceline** panel (apps button under the title), click **Approve for release** | The approval is recorded; the stale-test gap stays, because approving doesn't re-run a test |
 | 5 | Ask Rovo (your site needs Rovo turned on; everything else works without it): switch to the **Traceline** agent and ask "Is GLU 2.4.0 ready to release?" | **BLOCKED**, "Gaps to close" with the page's number, fixes in safety order, citing only real keys |
+| 6 | Still in Rovo, say "Create the fix task for GLU-2" and press **Confirm selected** | A new Jira task with the exact gap and next step. The release is still **BLOCKED**: the agent can hand out work, never evidence |
 
 Step-by-step setup, what the sample changes on your site, and more things to try:
 [JUDGES.md](JUDGES.md). Every number on this page and where it comes from: [FACTS.md](FACTS.md).
@@ -132,7 +133,7 @@ release gains a gap, 12 to 13 on a fresh sample (as the named tester the sample 
 
 ### Break a protection: what catches it
 
-Each of 159 protections (every rule in the engine, every refusal in the server code
+Each of 166 protections (every rule in the engine, every refusal in the server code
 `src/service.ts`, `src/index.ts` and `src/record/sign.ts`, the guards on hidden issues and edits,
 every check in the signed record and its verifier, every check on CI result comments, every guard on taking a requirement out of a release, the Apps page's sample checks, and the browser playground's crypto stand-ins) is removed alone in a scratch copy, and the whole suite runs
 ([loop/mutation/sweep.py](loop/mutation/sweep.py), list in [loop/protections.json](loop/protections.json)).
@@ -146,7 +147,8 @@ new guards had no test that caught them (among them "a check writes onto a fresh
 acceptance survives"), and two mutations were broken (one could never be caught, one changed nothing);
 all were fixed before the final sweep. On the Apps page, the check that seeding has finished before the sample is offered had no test until the independent verifier found it. The 32 protections that no test exercised,
 such as "approving reads the issue as the user" and "the workflow validator also blocks
-INCONCLUSIVE", now each have a test that fails without the guard: **159 of 159**
+INCONCLUSIVE", now each have a test that fails without the guard: **166 of 166**
+(159 in the full sweep of 17 December; the 7 guards on the agent's fix task on 22 December)
 ([loop/mutation.json](loop/mutation.json)). A test fails if a refusal in any of those files has no
 entry in the list.
 
@@ -172,7 +174,7 @@ entry in the list.
 | Dropping a failing requirement | Move it to the next release (or delete it) and the release looks clean | A `SCOPE_REMOVED` gap in its place until an approver accepts the removal with a reason |
 | The release decision | A comment or a status change: "approved by Priya" | A signed, hash-chained record of the exact evidence, checkable offline, compared with Jira on demand: what changed after sign-off, entry by entry |
 | Missing information | Ignored, so the release looks fine | **INCONCLUSIVE, never READY**: hidden requirements, tests, defects and hazards (except a hidden hazard linked only by Relates or Blocks: see Limits), unreadable history, deleted approvers |
-| The AI part | The model reads the issues and says "looks ready" | Code decides the verdict and the gap count; the Rovo agent explains from the engine's result: rule codes and issue keys, with summaries and names passed only as quoted data |
+| The AI part | The model reads the issues and says "looks ready" | Code decides the verdict and the gap count; the Rovo agent explains from the engine's result: rule codes and issue keys, with summaries and names passed only as quoted data. It can create a fix task when you confirm; it can't approve, record a test, add a link or change the verdict |
 | Enforcement | A report someone may read | A workflow validator: Jira itself refuses the release transition while gaps remain |
 
 ## The problem
@@ -250,14 +252,19 @@ The Rovo agent and the MCP tools call the same engine. The action result states 
 the gap count; the agent's instructions forbid changing either or citing keys that aren't in the
 result.
 
+The agent has one write: **Create fix task**. Rovo shows what it will create and waits for you to
+confirm. Traceline then runs the check again and creates the task as you, with your Jira permissions,
+only for an issue that has a gap. The task has no fix version, no link and no Traceline role, so it can't
+move the verdict; asking twice doesn't create it twice. It isn't offered as an MCP tool.
+
 ## What's in the app
 
 | Surface | Forge module | What it does | Live or tested | Proof |
 |---|---|---|---|---|
 | Release gate | `jira:projectPage` | Verdict banner, gaps with next steps, trace matrix, how it decides; **Approvers** (project or Jira admins only) | Live on production | [FACTS.md](FACTS.md), "Verified live" |
 | Issue panel | `jira:issuePanel` | Mark an issue as requirement, test, hazard; approve; record a run; write a defect rationale | Approve verified live (earlier build); marking roles, recording runs and rationales unit-tested | [FACTS.md](FACTS.md), "Verified live"; `test/service.test.ts` |
-| Rovo agent | `rovo:agent` + 2 `action`s | Answers "is it ready, and what do we fix first?" from the engine's result | Verified live (development build) | [FACTS.md](FACTS.md), "Verified live" |
-| MCP tools | `rovo:mcp` | The same two actions as MCP tools ([skill](skills/traceline/SKILL.md)) | Deployed and unit-tested; not yet called from an external client | `test/handlers.test.ts` |
+| Rovo agent | `rovo:agent` + 3 `action`s | Answers "is it ready, and what do we fix first?" from the engine's result, then creates the Jira task for a gap when you ask and confirm | Verified live (development build); the fix task on 2026-12-22 | [FACTS.md](FACTS.md), "Verified live"; `test/fix-task.test.ts` |
+| MCP tools | `rovo:mcp` | The two read actions as MCP tools ([skill](skills/traceline/SKILL.md)) | Deployed and unit-tested; not yet called from an external client | `test/handlers.test.ts` |
 | Edit tracking | `trigger` on issue updates | Re-fingerprints a requirement when its summary or description changes | Summary edit verified live (earlier build); description edit unit-tested | [FACTS.md](FACTS.md), "Verified live"; `test/service.test.ts` |
 | Signed record | `jira:projectPage` tab + Forge secret store | Seals the release evidence with the installation's key; compares a record with Jira now | Live on production 2.4.0: signed, compared after an edit, and named by the Rovo agent, on the practice copy GLU4 (2026-12-16) | `test/record.test.ts`, `eval/verify-record.ts` |
 | Results from CI | `trigger` on `avi:jira:commented:issue` + `scripts/junit-to-jira.ts` | A named tester's `Traceline result:` comment on a test issue records a run with build and commit; the script turns JUnit XML into those comments | Live on production 2.5.0: a FAIL comment on the practice copy's GLU4-13 recorded "CI build 1843 @ 9f3c2e1" and the gate showed GLU4-1 "Test not passing" (2026-12-16); script dry run offline | `test/ci.test.ts`, `eval/ci/glucodose-junit.xml` |

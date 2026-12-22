@@ -53,6 +53,7 @@ modules:
       actions:
         - check-release-trace
         - trace-requirement
+        - create-fix-task
   action:
     - key: check-release-trace
       name: Check release trace
@@ -81,6 +82,27 @@ modules:
           type: string
           required: true
           description: The requirement's issue key, for example GLU-2.
+    - key: create-fix-task
+      name: Create fix task
+      function: create-fix-task-action
+      actionVerb: CREATE
+      description: Creates one Jira task for the gaps Traceline found on one issue in a release, naming the exact issue, rule and next step. Use it only when the user asks for a task. It never changes the verdict, evidence, links or approvals.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The Jira project key, for example GLU.
+        version:
+          title: Release
+          type: string
+          required: true
+          description: The fix version name, for example 2.4.0.
+        issueKey:
+          title: Issue with the gap
+          type: string
+          required: true
+          description: The key of the requirement or hazard that has the gap, exactly as in the check result, for example GLU-1.
   rovo:mcp:
     - key: traceline-mcp
       name: Traceline release gate
@@ -94,6 +116,8 @@ modules:
       handler: index.checkReleaseAction
     - key: trace-req-action
       handler: index.traceRequirementAction
+    - key: create-fix-task-action
+      handler: index.createFixTaskAction
     - key: on-issue-updated
       handler: index.onIssueUpdated
     - key: validator

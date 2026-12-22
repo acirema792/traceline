@@ -1113,6 +1113,55 @@
    "guard": "The page reports a record the verifier can't walk as NOT VALID, never as VALID",
    "find": "    return bad(`NOT VALID: the record could not be checked (${e?.message ?? e}).`);",
    "replace": "    return { tone: 'good', label: 'VALID', problems: [] };"
+  },
+  {
+   "id": "FT1",
+   "file": "src/service.ts",
+   "guard": "The fix task refuses anything that is not an issue key",
+   "find": "  if (!ISSUE_KEY.test(issueKey)) throw new Refused(`\"${oneLine(issueKey, 40)}\" is not an issue key.`);\n",
+   "replace": ""
+  },
+  {
+   "id": "FT2",
+   "file": "src/service.ts",
+   "guard": "No fix task for an issue the engine found no gap on",
+   "find": "  if (findings.length === 0) throw new Refused(`${issueKey} has no gap of its own in ${projectKey} ${quoted(version)}, so no task was created. ${standing}`);\n",
+   "replace": ""
+  },
+  {
+   "id": "FT3",
+   "file": "src/service.ts",
+   "guard": "Without permission to create issues, the person is told and no task is claimed",
+   "find": "  if (res.status === 401 || res.status === 403) throw new Refused(`You don't have permission to create issues in ${projectKey}. No task was created.`);\n",
+   "replace": ""
+  },
+  {
+   "id": "FT4",
+   "file": "src/service.ts",
+   "guard": "Asking twice does not file the same fix task twice",
+   "find": "    if (open) return `${filed.key} is already open",
+   "replace": "    if (false) return `${filed.key} is already open"
+  },
+  {
+   "id": "FT5",
+   "file": "src/service.ts",
+   "guard": "A fix task never joins the release, so it can't touch the evidence",
+   "find": "    labels: ['traceline-fix'],",
+   "replace": "    labels: ['traceline-fix'], fixVersions: [{ name: version }],"
+  },
+  {
+   "id": "FT6",
+   "file": "src/service.ts",
+   "guard": "A task Jira did not confirm is never reported as created",
+   "find": "  if (!key) throw new Error('Jira did not confirm the task, so it may not exist. Check the board before asking again.');\n",
+   "replace": ""
+  },
+  {
+   "id": "FT7",
+   "file": "src/index.ts",
+   "guard": "The fix task is created as the person asking, not as the app",
+   "find": "createFixTask(userDeps(),",
+   "replace": "createFixTask(appDeps(),"
   }
  ]
 }

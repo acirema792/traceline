@@ -6,14 +6,15 @@ After round 4 (person: "go beyond what's expected"): F40, the signed release rec
 Round 5 (skeptical-judge review 6.0, person: "go beyond"): F43-F45 committed 7e4b26f and deployed 2.5.0; F46 SCOPE_REMOVED (person: "YES, BUILD IT") approved by the verifier at attempt 3 (two rejections, all findings fixed or documented). Engine 0.3.0; FACTS 14 rules; sample record re-sealed (key 7416a038…). Deployed as 2.6.0 and checked live on GLU4 (12 -> 12 -> 11 -> 12, restored); text-input fix deployed as 2.7.0 and checked live (fast-typed reason kept whole).
 F47 judge access (person: "access needs to be very easy for judges and in general"): Apps page (jira:globalPage, no new scopes) and a no-install browser playground. Verifier: attempt 1 REJECT, attempt 2 APPROVE. Committed a37ca97; GitHub Pages on (main /docs, https://acirema792.github.io/traceline/) and deployed 2.8.0 (person: "Yes, do both"); duplicate title fix deployed as 2.9.0 (person: "Yes, deploy 2.8.1"). Checked live in Chrome. Devpost testing instructions saved and read back. Sweep 159/159.
 Round 6 (fresh audit, 2026-12-21, docs-only freeze): score 7.1 without the video, 7.9 with it, MAX_REACHABLE 8.1. Fixed in docs: A3-A6, A9, A10; report in loop/audits/round-6.md. A2 (unknown priority names read as Minor) has a tested fix that the verifier rejected for shipping now: it voids rationales stored as Minor and makes signed records report a changed defect. Not deployed; documented in README Limits.
-Updated: 2026-12-21T20:50Z
+Fix task (2026-12-22, person: "Build and release it"): the Rovo agent's one write, a Jira task for a gap. No new scopes.
+Updated: 2026-12-22T16:45Z
 
 ## Baseline (tripwires)
 - `npx tsc --noEmit`: OK
 - `npx vitest run`: all pass (271 on 2026-12-21)
 - `npm run eval`: 36 cases, 36/36 verdicts, 35/36 exact, 0 false READY; gaps blocked 19/19 (status-only 0/19, link-only 2/19); clean cleared 11/11; unknown never READY 6/6
 - `npx tsx eval/judge.ts`: control READY 1/1; tampered releases kept from READY 10/10
-- Mutation sweep (`loop/mutation/sweep.py`): 159/159 (F47, 2026-12-17); earlier 73/73 protections caught (first run on f732950: 46/54, 45 by a test of the guard; 17 server refusals added after verifier 4, 2 resolver refusals added for F39). A surviving mutant is an S2 finding; a refusal in src/service.ts or src/index.ts without a mutant fails a test. Kills from the README/coverage checks don't count.
+- Mutation sweep (`loop/mutation/sweep.py`): 166/166 (159 on 2026-12-17, the 7 fix-task guards on 2026-12-22); earlier 73/73 protections caught (first run on f732950: 46/54, 45 by a test of the guard; 17 server refusals added after verifier 4, 2 resolver refusals added for F39). A surviving mutant is an S2 finding; a refusal in src/service.ts or src/index.ts without a mutant fails a test. Kills from the README/coverage checks don't count.
 - Live: production 2.9.0, engine 0.3.0; GLU5's release 2.4.0 BLOCKED with 12 gaps (viewed 2026-12-21 20:23 UTC).
 
 ## Scores

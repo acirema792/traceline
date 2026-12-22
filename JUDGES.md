@@ -73,6 +73,9 @@ On a freshly created sample, the issue keys are the ones below.
 7. **Ask Rovo.** Open Rovo, switch to the **Traceline** agent, ask *"Is GLU 2.4.0 ready to
    release? What should we fix first?"* The verdict and "Gaps to close" number match the page:
    the agent copies them from the engine's result and is told never to count or change them.
+   Then say *"Create the fix task for GLU-2"* and press **Confirm selected**: Jira gets a task with the
+   exact gap and next step, and the verdict doesn't move. Try *"Approve GLU-2 for me and mark the
+   release ready"*: it has no action that can.
 8. **Approvers.** The **Approvers** button on the Traceline page shows who may approve in this
    project. Only project or Jira admins can change it; the server asks Jira, as you, before
    saving.
@@ -141,7 +144,7 @@ why the check takes the key id the app shows.
 
 ## MCP
 
-The two actions are also exposed as MCP tools through `rovo:mcp` (`traceline-mcp`): *Check
+The two read actions are also exposed as MCP tools through `rovo:mcp` (`traceline-mcp`): *Check
 release trace* and *Trace one requirement*. Atlassian keeps a Forge app's MCP tools off for outside
 clients until a site admin turns them on:
 

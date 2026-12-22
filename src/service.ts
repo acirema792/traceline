@@ -301,6 +301,56 @@ export function requirementReport(out: CheckOutput, key: string): string {
   ].join('\n');
 }
 
+// ---------- Fix tasks: the one thing the Rovo agent can do in Jira ----------
+/**
+ * Files a Jira task for the gaps the engine finds on one issue, as the person asking, so Jira's own
+ * permissions apply. It is work to do, never evidence: it gets no fix version, no link and no
+ * Traceline role, so it can't change a verdict. It is built only from rule codes, fixed wording and
+ * issue keys, so text written in Jira issues can't shape it.
+ */
+export async function createFixTask(deps: Deps, projectKey: string, version: string, issueKey: string): Promise<string> {
+  if (!ISSUE_KEY.test(issueKey)) throw new Refused(`"${oneLine(issueKey, 40)}" is not an issue key.`);
+  const { result: r } = await checkRelease(deps, projectKey, version);
+  const findings = [...r.requirements.flatMap((q) => q.findings), ...r.releaseFindings].filter((f) => f.subject === issueKey);
+  const standing = `The verdict is still ${r.verdict}, with ${gapsToClose(r)} gaps to close: a task closes no gap by itself.`;
+  if (findings.length === 0) throw new Refused(`${issueKey} has no gap of its own in ${projectKey} ${quoted(version)}, so no task was created. ${standing}`);
+
+  const storeKey = keys.fixTask(issueKey, version);
+  const filed = await deps.store.get<{ key: string }>(storeKey);
+  if (filed) {
+    const open = await getIssue(deps.jira, filed.key).then((i) => i.fields.status?.statusCategory?.key !== 'done', (e) => {
+      if (e instanceof Refused) return false; // deleted, or this person can't see it
+      throw e;
+    });
+    if (open) return `${filed.key} is already open for ${issueKey}, so no second task was created. ${standing}`;
+  }
+
+  const para = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] });
+  const fields = {
+    project: { key: projectKey },
+    summary: `Fix ${issueKey} for release ${oneLine(version, 60)}: ${[...new Set(findings.map((f) => RULE_LABEL[f.rule]))].join('; ')}`.slice(0, 250),
+    labels: ['traceline-fix'],
+    description: { type: 'doc', version: 1, content: [
+      para(`Traceline found this on ${issueKey} in release ${oneLine(version, 60)}. Fixed rules found it, not a language model.`),
+      { type: 'bulletList', content: findings.map((f) => ({ type: 'listItem', content: [para(findingLine(f).replace(/^\s*- /, ''))] })) },
+      para('Closing this task does not close the gap. Do the step above, then check the release again in Traceline.'),
+    ] },
+  };
+  const create = (issuetype: unknown) => deps.jira('/rest/api/3/issue/bulk', { method: 'POST', body: { issueUpdates: [{ fields: { ...fields, issuetype } }] } });
+  let res = await create({ name: 'Task' });
+  // Issue type names follow the site's language and the project's setup; the issue's own type always exists.
+  if (res.status === 400) {
+    const own = await getIssue(deps.jira, issueKey).then((i) => i.fields.issuetype?.id, () => undefined);
+    if (own) res = await create({ id: own });
+  }
+  if (res.status === 401 || res.status === 403) throw new Refused(`You don't have permission to create issues in ${projectKey}. No task was created.`);
+  if (!res.ok) throw new Error(`Jira did not create the task (${res.status}): ${(await res.text()).slice(0, 200)}`);
+  const key = (await res.json())?.issues?.[0]?.key;
+  if (!key) throw new Error('Jira did not confirm the task, so it may not exist. Check the board before asking again.');
+  await deps.store.set(storeKey, { key });
+  return `Created ${key} for ${issueKey}. ${standing}`;
+}
+
 // ---------- Project settings: who may approve ----------
 export interface Settings { approverRole: string; approverIds: string[]; testerIds: string[]; canEdit: boolean; isSample: boolean }
 
